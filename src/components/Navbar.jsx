@@ -10,7 +10,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 const navItems = [
   { href: "/", label: "Home", section: "hero" },
-  { href: "/#about", label: "About", section: "about" },
+  { href: "/about", label: "About", section: null },
   { href: "/projects", label: "Projects", section: null }, // Always go to projects page
   { href: "/achievements", label: "Achievements", section: null }, // Always go to achievements page
   { href: "/resume", label: "Experience", section: null },
