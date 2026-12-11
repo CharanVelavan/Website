@@ -53,7 +53,7 @@ function stopKey(name) {
 }
 
 // ---------- the room: the baked model, plus invisible stand-ins to pick, walk on and bump into ----------
-const labRoom = { walls: [], walkables: [], picks: [], nodes: {}, ready: false, mixer: null, clipDur: 5, baT: 0, base: {} };
+const labRoom = { walls: [], walkables: [], picks: [], nodes: {}, mats: [], ready: false, mixer: null, clipDur: 5, baT: 0, base: {} };
 function buildRoom(g) {
   const inv = new THREE.MeshBasicMaterial({ visible: false });
   const proxy = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), inv); m.position.set(x, y, z); g.add(m); return m; };
@@ -97,7 +97,7 @@ function buildRoom(g) {
         if (!ga.normal) o.geometry.computeVertexNormals(); o.renderOrder = 2;
         o.material = new THREE.MeshPhysicalMaterial({ color: m.color, transparent: true, opacity: m.opacity, roughness: 0.04, metalness: 0, depthWrite: false, fog: false, envMapIntensity: 0.6 }); glass.push(o);
       } else {
-        if (m.map) m.map.anisotropy = aniso; o.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false, fog: false });
+        if (m.map) m.map.anisotropy = aniso; o.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false, fog: false }); labRoom.mats.push(o.material);
         if (ga.color && ga.normal) { o.geometry.setAttribute('gloss', ga.color); o.geometry.deleteAttribute('color'); glossy.push(o); }
       }
     });
@@ -118,9 +118,14 @@ function buildRoom(g) {
       gltf.animations.forEach((c) => { labRoom.clipDur = Math.max(1, c.duration); labRoom.mixer.clipAction(c).play(); });
       labRoom.mixer.setTime(0);
     }
+    { const lk = looked; looked = false; tintRoom(); looked = lk; } // the first tint is instant
     labRoom.ready = true; document.body.classList.add('lab-ready');
   };
 }
+// dark mode: the day bake dimmed to a cool night until the night bake exists (design/plan/v9-lab-plan.md 4.2)
+const ROOM_NIGHT = '#7A8296';
+function tintRoom() { const hex = isDark() ? ROOM_NIGHT : '#FFFFFF'; labRoom.mats.forEach((m) => toColor(m.color, hex)); }
+themeHooks.push(tintRoom); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tintRoom);
 // A compressed atlas goes to the GPU a band of rows at a time, about 1 MB a frame: in one piece a 4096 atlas held a
 // phone's main thread for a quarter second while the hero played. The finished texture is handed to three as uploaded.
 const BAND_BYTES = 1 << 20;

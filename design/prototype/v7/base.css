@@ -1,9 +1,9 @@
 /* Layout: the one-screen bento hero sits on top; scrolling dissolves its tiles into a fixed WebGL world told in chapters. */
 :root {
-  /* Bottle and yellow, light. theme.js rewrites these for the chosen theme; these are the no-JS defaults. */
-  --bg: #F7F7F7; --tile: #EBEBEB; --solid: #FCFCFC; --card: rgba(252,252,252,.84); --line: rgba(13,42,28,.12);
-  --ink: #0D2A1C; --sub: #2D4337; --mute: #5F6B64; --inv: #0D2A1C; --invfg: #FCFCFC;
-  --acc: #0D2A1C; --ac: #F6E016; --ai: #0D2A1C; --accd: #F4D96C; --det: #D9342B;
+  /* Sheet and biro, light: white and blue. settings.js rewrites these for the chosen theme; these are the no-JS defaults. */
+  --bg: #FFFFFF; --tile: #F4F4F4; --solid: #FFFFFF; --card: rgba(255,255,255,.84); --line: rgba(17,17,17,.12);
+  --ink: #111111; --sub: #3E3E3E; --mute: #6B6B6B; --inv: #111111; --invfg: #FFFFFF;
+  --acc: #1A4BE0; --ac: #1A4BE0; --ai: #FFFFFF; --accd: #6F95FF; --det: #D9342B;
   /* type: five sizes, two weights (400, 600) */
   --t1: 14px; --t2: 17px; --t3: 21px; --t4: clamp(30px, 1.5vw + 18px, 40px); --t5: clamp(48px, 3.4vw + 8px, 80px);
   --font-body: 'Switzer', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -13,13 +13,13 @@
   --ease-out: cubic-bezier(.23,1,.32,1); --ease-in-out: cubic-bezier(.645,.045,.355,1); --ease-drawer: cubic-bezier(.32,.72,0,1);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #10241A; --tile: #183223; --solid: #142B1F; --card: rgba(20,43,31,.82); --line: rgba(255,255,255,.1);
-  --ink: #E8E6D8; --sub: #C9CDBF; --mute: #9FAE9F; --inv: #E8E6D8; --invfg: #142B1F;
-  --acc: #F4D96C; --ac: #F4D96C; --ai: #10241A; --det: #FF5A4E; color-scheme: dark } }
+  --bg: #111111; --tile: #1C1C1C; --solid: #171717; --card: rgba(23,23,23,.82); --line: rgba(255,255,255,.1);
+  --ink: #F2F2F2; --sub: #C4C4C4; --mute: #8F8F8F; --inv: #F2F2F2; --invfg: #171717;
+  --acc: #6F95FF; --ac: #6F95FF; --ai: #111111; --det: #FF5A4E; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #10241A; --tile: #183223; --solid: #142B1F; --card: rgba(20,43,31,.82); --line: rgba(255,255,255,.1);
-  --ink: #E8E6D8; --sub: #C9CDBF; --mute: #9FAE9F; --inv: #E8E6D8; --invfg: #142B1F;
-  --acc: #F4D96C; --ac: #F4D96C; --ai: #10241A; --det: #FF5A4E; color-scheme: dark }
+  --bg: #111111; --tile: #1C1C1C; --solid: #171717; --card: rgba(23,23,23,.82); --line: rgba(255,255,255,.1);
+  --ink: #F2F2F2; --sub: #C4C4C4; --mute: #8F8F8F; --inv: #F2F2F2; --invfg: #171717;
+  --acc: #6F95FF; --ac: #6F95FF; --ai: #111111; --det: #FF5A4E; color-scheme: dark }
 html, body { background: var(--bg); color: var(--ink); }
 body { font-family: var(--font-body); font-size: var(--t2); line-height: 1.47; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }

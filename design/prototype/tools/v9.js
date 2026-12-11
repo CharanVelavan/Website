@@ -76,6 +76,42 @@ const SUITES = {
     ok('no page errors (tour)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   }
+  ,
+  async theme(b) {
+    const accent = (p) => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ac').trim().toUpperCase());
+    const bg = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const mode = async (p, m) => { await p.evaluate((m) => { localStorage.setItem('lab-theme', m); }, m); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => document.body.classList.contains('lab-ready'), null, { timeout: 120000 }); await sleep(800); };
+    let p = await open(b); await toStop(p, 0); await sleep(1500);
+    await p.click('#setBtn'); await sleep(400);
+    const sheet = await p.evaluate(() => ({ theme: document.querySelector('[aria-labelledby="setTheme"]').hidden, modes: [...document.querySelectorAll('[data-set^="mode:"]')].filter((x) => x.offsetParent).length }));
+    ok('one theme', sheet.theme && sheet.modes === 3, JSON.stringify(sheet));
+    await p.keyboard.press('Escape');
+    await mode(p, 'light'); await toStop(p, 0); await sleep(2500);
+    ok('light colors', await bg(p) === 'rgb(255, 255, 255)' && await accent(p) === '#1A4BE0', `${await bg(p)} ${await accent(p)}`);
+    // mean brightness of a screenshot of the room's centre (the WebGL buffer itself is cleared after each frame)
+    const lum = async () => { const v = p.viewportSize(), buf = await p.screenshot({ clip: { x: v.width / 2 - 100, y: v.height / 2 - 100, width: 200, height: 200 } }); return p.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const g = document.createElement('canvas'); g.width = im.width; g.height = im.height; const x = g.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, g.width, g.height).data; let t = 0; for (let k = 0; k < d.length; k += 4) t += d[k] + d[k + 1] + d[k + 2]; return t / (d.length / 4) / 3; }, buf.toString('base64')); };
+    const lightLum = await lum();
+    await mode(p, 'dark'); await toStop(p, 0); await sleep(2500);
+    ok('dark colors', await bg(p) === 'rgb(17, 17, 17)' && await accent(p) === '#6F95FF', `${await bg(p)} ${await accent(p)}`);
+    const darkLum = await lum();
+    ok('room dims in dark', darkLum < lightLum * 0.75, `light ${lightLum.toFixed(1)}, dark ${darkLum.toFixed(1)}`);
+    await mode(p, 'light'); await toStop(p, 0); await sleep(1500);
+    const mb = await p.$('#modeBtn');
+    if (!mb) ok('mode button', false, 'no #modeBtn');
+    else {
+      await p.click('#modeBtn'); await sleep(300); const a = await p.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('lab-theme')]);
+      await p.click('#modeBtn'); await sleep(300); const c = await p.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('lab-theme')]);
+      ok('mode button', a[0] === 'dark' && a[1] === 'dark' && c[0] === 'light' && c[1] === 'light', `${a} then ${c}`);
+    }
+    const yellow = await p.evaluate(() => { const bad = new Set(['rgb(246, 224, 22)', 'rgb(244, 217, 108)']); const hits = []; document.querySelectorAll('body *').forEach((e) => { if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') return; const cs = getComputedStyle(e); for (const k of ['color', 'backgroundColor', 'borderTopColor']) if (bad.has(cs[k])) hits.push((e.id || e.className || e.tagName) + ' ' + k); }); return hits.slice(0, 5); });
+    ok('no yellow', !yellow.length, yellow.join(', '));
+    ok('no page errors (theme)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+    p = await open(b, { init: () => { localStorage.setItem('lab-palette', 'bottle'); localStorage.setItem('lab-theme', 'light'); } });
+    ok('old palette', !p.errs.length && await bg(p) === 'rgb(255, 255, 255)', `${await bg(p)} ${p.errs.join(' | ')}`);
+    await p.close();
+  }
+
 };
 
 (async () => {

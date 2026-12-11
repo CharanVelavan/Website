@@ -1,7 +1,12 @@
-// ===================== themes: eight looks, each with a light and a dark version =====================
+// ===================== themes: one look (Sheet and biro) in light and dark; seven more are commented out =====================
 // Per mode: page (bg), surface (sf), ink, secondary text (mu), accent fill (ac), text on the accent (ai), accent text (at),
 // and an optional second accent (a2) that the 3D links use. Cards, lines and the 3D ground are derived from these.
+// Light and dark only since 2026-12-12: white or black, with blue. The other themes are kept below, off; uncomment one to bring it back.
 const THEMES = [
+  { id: 'sheet', name: 'Sheet and biro',
+    L: { bg: '#FFFFFF', sf: '#F4F4F4', ink: '#111111', mu: '#6B6B6B', ac: '#1A4BE0', ai: '#FFFFFF', at: '#1A4BE0' },
+    D: { bg: '#111111', sf: '#1C1C1C', ink: '#F2F2F2', mu: '#8F8F8F', ac: '#6F95FF', ai: '#111111', at: '#6F95FF' } }
+  /* other themes, off on 2026-12-12
   { id: 'bottle', name: 'Bottle and yellow',
     L: { bg: '#F7F7F7', sf: '#EBEBEB', ink: '#0D2A1C', mu: '#5F6B64', ac: '#F6E016', ai: '#0D2A1C', at: '#0D2A1C' },
     D: { bg: '#10241A', sf: '#183223', ink: '#E8E6D8', mu: '#9FAE9F', ac: '#F4D96C', ai: '#10241A', at: '#F4D96C' } },
@@ -14,9 +19,6 @@ const THEMES = [
   { id: 'blueprint', name: 'Blueprint',
     L: { bg: '#DFDEDB', sf: '#D3D2CE', ink: '#26251E', mu: '#5A5850', ac: '#2456D6', ai: '#FFFFFF', at: '#214FC5' },
     D: { bg: '#0A0D14', sf: '#131824', ink: '#E9EDF3', mu: '#8891A1', ac: '#5A9BFC', ai: '#0A0D14', at: '#5A9BFC' } },
-  { id: 'sheet', name: 'Sheet and biro',
-    L: { bg: '#FFFFFF', sf: '#F4F4F4', ink: '#111111', mu: '#6B6B6B', ac: '#1A4BE0', ai: '#FFFFFF', at: '#1A4BE0' },
-    D: { bg: '#111111', sf: '#1C1C1C', ink: '#F2F2F2', mu: '#8F8F8F', ac: '#6F95FF', ai: '#111111', at: '#6F95FF' } },
   { id: 'slate', name: 'Slate and teal',
     L: { bg: '#F7F9FA', sf: '#ECF0F2', ink: '#1F3038', mu: '#5D6B72', ac: '#0D7480', ai: '#FFFFFF', at: '#0D7480' },
     D: { bg: '#161C1A', sf: '#1F2725', ink: '#E3E2DA', mu: '#8E948D', ac: '#7CC4C9', ai: '#161C1A', at: '#7CC4C9' } },
@@ -26,6 +28,7 @@ const THEMES = [
   { id: 'signal', name: 'Signal',
     L: { bg: '#FFFFFF', sf: '#F2F2F2', ink: '#0A0A0A', mu: '#6B6B6B', ac: '#D92B21', ai: '#FFFFFF', at: '#D02920' },
     D: { bg: '#18191B', sf: '#222427', ink: '#EFF0F1', mu: '#9C9EA3', ac: '#FF4A1F', ai: '#18191B', at: '#FF4A1F' } }
+  */
 ];
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const mixHex = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
@@ -71,6 +74,8 @@ const setPanel = document.getElementById('settings'), setBtn = document.getEleme
 let onLabLayout = null;
 const swatch = (t) => `<i style="background:${t.bg};border-color:${hexA(t.ink, 0.18)}"><b style="background:${t.ac}"></b></i>`;
 function renderSettings() {
+  // with one theme there is nothing to pick: only System, Light and Dark show
+  setPanel.querySelector('[aria-labelledby="setTheme"]').hidden = THEMES.length === 1;
   setPanel.querySelector('.themes').innerHTML = THEMES.map((p, i) => `<button type="button" class="theme" data-theme-id="${p.id}" aria-pressed="${p === THEME}"><span class="sw" aria-hidden="true">${swatch(p.L)}${swatch(p.D)}</span><span class="tn">${p.name}${i === 0 ? '<small>Default</small>' : ''}</span></button>`).join('');
   const cur = { mode: themeMode, exp: LITE ? 'lite' : '3d', sound: Sound.on ? 'on' : 'off', lab: store.get('lab-layout') || 'ring' };
   setPanel.querySelectorAll('[data-set]').forEach((b) => { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', String(cur[k] === v)); });
@@ -86,6 +91,11 @@ function toggleSettings(open = setPanel.hidden || setPanel.classList.contains('c
   if (open) { renderSettings(); help.hidden = true; setPanel.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); }
   else if (setPanel.contains(document.activeElement) || document.activeElement === document.body) setBtn.focus({ preventScroll: true });
 }
+// the sun/moon button in the bar: one press flips light and dark (Settings still offers System)
+const modeBtn = document.getElementById('modeBtn');
+const syncModeBtn = () => { const d = isDark(); modeBtn.classList.toggle('dark', d); modeBtn.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); };
+modeBtn.addEventListener('click', (e) => { e.stopPropagation(); const m = isDark() ? 'light' : 'dark'; applyMode(m); store.set('lab-theme', m); track('mode', { mode: m, via: 'bar' }); syncModeBtn(); if (!setPanel.hidden) renderSettings(); });
+themeHooks.push(syncModeBtn); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncModeBtn); syncModeBtn();
 // a click that comes from Enter or Space has detail 0: the sheet then appears without animating
 setBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSettings(setPanel.hidden, e.detail === 0); });
 setPanel.addEventListener('click', (e) => {
