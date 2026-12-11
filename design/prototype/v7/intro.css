@@ -61,7 +61,7 @@ body.booting:not(.booted) .intro .islide > * { animation-play-state: paused; }
   .intro { height: 300svh; }
   .intro-pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding-top: 76px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); row-gap: 18px; align-items: start; }
   .intro-photo { grid-column: 1; grid-row: 1; width: min(58vw, 300px); justify-self: start; border-radius: 22px; }
-  .intro-photo figcaption { left: 8px; bottom: 8px; padding: 6px 10px; font-size: 11px; }
+  .intro-photo figcaption { left: 8px; bottom: 8px; padding: 6px 10px; font-size: 12px; }
   .intro-copy { grid-row: 2; min-height: 0; align-self: start; }
   .intro-foot { grid-row: 3; }
   .iname { font-size: clamp(44px, 13vw, 64px); }
