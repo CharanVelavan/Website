@@ -157,6 +157,52 @@ const SUITES = {
     await p.close();
   }
 
+  ,
+  async enter(b) {
+    const cam = (p) => p.evaluate(() => { const c = window.__cc.camera, d = c.getWorldDirection(new c.position.constructor()); return d.toArray(); });
+    const angle = (a, c) => Math.acos(Math.max(-1, Math.min(1, a[0] * c[0] + a[1] * c[1] + a[2] * c[2]))) * 180 / Math.PI;
+    const st = (p) => p.evaluate(() => ({ y: scrollY, entered: document.body.classList.contains('entered'), on: !!(window.__nav.enter && window.__nav.enter.on), ex: window.__ex.on, at: window.__nav.at }));
+    let p = await open(b); await toStop(p, 1); await sleep(2500);
+    if (!await p.$('#enterBtn')) { ok('enter locks scroll', false, 'no #enterBtn'); await p.close(); return; }
+    const y0 = await p.evaluate(() => scrollY);
+    await p.click('#enterBtn'); await sleep(1500);
+    const s1 = await st(p);
+    await p.mouse.move(700, 400); await p.mouse.wheel(0, 500); await sleep(800);
+    const s2 = await st(p);
+    ok('enter locks scroll', s1.entered && s2.entered && Math.abs(s2.y - s1.y) < 2, JSON.stringify([s1, s2]));
+    // scrolling inside never leaves the mode
+    for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, 300); await sleep(200); }
+    await sleep(1000); const s3 = await st(p);
+    ok('scroll inside does not leave', s3.on && s3.ex && s3.entered, JSON.stringify(s3));
+    // three more views, then Escape: the page is back where it was
+    await p.evaluate(() => { const N = window.__nav; [0, 3, 6].forEach((k) => N.go(N.views.findIndex((v) => v.id.startsWith('floor')) + k, true)); }); await sleep(500);
+    await p.keyboard.press('Escape'); await sleep(1000);
+    const s4 = await st(p);
+    ok('exit restores', !s4.entered && !s4.on && !s4.ex && Math.abs(s4.y - y0) < 2, `y0 ${y0} ${JSON.stringify(s4)}`);
+    // the exit button
+    await p.click('#enterBtn'); await sleep(1200);
+    const eb = await p.evaluate(() => { const e = document.getElementById('exitLab'); if (!e) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, vis: getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' }; });
+    if (eb && eb.vis) { await p.click('#exitLab'); await sleep(800); }
+    const s5 = await st(p);
+    ok('exit button', eb && eb.vis && eb.w >= 44 && eb.h >= 44 && !s5.entered, JSON.stringify([eb, s5]));
+    ok('no page errors (enter)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+    // phone: a sideways swipe turns the view, a tap on a ring moves there
+    p = await open(b, { viewport: { width: 412, height: 915 }, touch: true }); await toStop(p, 1); await sleep(2500);
+    await p.tap('#enterBtn'); await sleep(1500);
+    const cdp = await p.context().newCDPSession(p);
+    const touch = async (pts) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] }); for (const q of pts.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [q] }); await sleep(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+    const d0 = await cam(p);
+    await touch(Array.from({ length: 11 }, (_, i) => ({ x: 130 + i * 15, y: 520 }))); await sleep(1200);
+    const d1 = await cam(p), sp = await st(p);
+    ok('phone swipe turns', sp.entered && angle(d0, d1) > 8, `turned ${angle(d0, d1).toFixed(1)} deg ${JSON.stringify(sp)}`);
+    const ring = await p.evaluate(() => { const N = window.__nav, c = window.__cc.camera; for (const r of N.rings.children) { const q = r.position.clone().project(c); const x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight; if (q.z < 1 && x > 30 && x < innerWidth - 30 && y > 200 && y < innerHeight - 140) return { x, y, view: r.userData.view }; } return null; });
+    let rOk = false, rWhy = JSON.stringify(ring);
+    if (ring) { const a0 = sp.at; await p.touchscreen.tap(ring.x, ring.y); await sleep(1200); const a1 = await p.evaluate(() => window.__nav.at); rOk = a1 !== a0 && a1 >= 0; rWhy += ` at ${a0} -> ${a1}`; }
+    ok('phone tap a ring', rOk, rWhy);
+    await p.close();
+  }
+
 };
 
 (async () => {

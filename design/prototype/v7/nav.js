@@ -23,7 +23,7 @@ function buildViews() {
   for (const x of [-2.4, -1.2, 0, 1.2, 2.4]) for (const z of [-1.2, 0, 1.2, 2.2]) {
     const p = V3(x, EYE, z);
     if (blocks.some((b) => b.min.x < x && x < b.max.x && b.min.z < z && z < b.max.z && b.max.y > 0.3 && b.min.y < EYE)) continue;
-    add(`floor${V.length}`, p, z > -1 ? V3(x * 0.4, 1.0, -2.2) : V3(x, 1.0, z - 2));
+    add(`floor${V.length}`, p, z > -1 ? V3(x * 0.4, 0.75, -2.2) : V3(x, 0.75, z - 2));
   }
   // two viewpoints link when they are within 3.5 m and nothing stands between them
   const walls = [...labRoom.walls, ...labRoom.walkables.slice(1)];
@@ -40,7 +40,8 @@ function goView(i, instant) {
   enterExplore(); NAV.at = i; lookFrom(v.pos, v.look, !instant && !reduced); placeRings(); track('lab_view', { id: v.id });
 }
 const viewIndex = (id) => { if (!NAV.built) buildViews(); return NAV.views.findIndex((v) => v.id === id); };
-function viewNear(p) { let best = -1, bd = 1e9; NAV.views.forEach((v, i) => { if (!grounded(v)) return; const d = Math.hypot(v.pos.x - p.x, v.pos.z - p.z); if (d < bd) { bd = d; best = i; } }); return best; }
+// standing: only the open-floor spots, not the project close-ups (Enter starts there)
+function viewNear(p, standing) { let best = -1, bd = 1e9; NAV.views.forEach((v, i) => { if (!grounded(v) || (standing && !/^(floor|desk|bench)/.test(v.id))) return; const d = Math.hypot(v.pos.x - p.x, v.pos.z - p.z); if (d < bd) { bd = d; best = i; } }); return best; }
 // the rings show where you can go from here; from the high corners, the closest viewpoints
 function placeRings() {
   NAV.rings.clear(); if (!NAV.built) return;
@@ -73,3 +74,38 @@ function navFrame(dt, t, inLab) {
   if (NAV.hover) marker.position.copy(NAV.hover).add(V3(0, 0.012, 0));
 }
 themeHooks.push(() => { NAV.rings.children.forEach((r) => r.material.color.set(css('--ac'))); marker.material.color.set(css('--ac')); });
+
+// ===================== Enter the lab: the page is held still, the room is yours =====================
+const exitEl = document.createElement('button'); exitEl.type = 'button'; exitEl.id = 'exitLab'; exitEl.hidden = true;
+exitEl.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg> Exit lab';
+exitEl.setAttribute('aria-label', 'Exit the lab (Escape)'); document.body.appendChild(exitEl);
+function enterLab() {
+  if (ENTER.on || route) return;
+  // from outside the lab (the card at its entry): line the page up with the overview first
+  if (!labRange(window.__p || 0)) syncScrollTo(0);
+  Tour.stopNow(); closePanel(); if (!gridEl.hidden) toggleGrid(false);
+  ENTER.on = true; ENTER.y = scrollY; document.body.classList.add('entered');
+  // you come in at the door, facing the room
+  if (!NAV.built) buildViews(); enterExplore(); goView(viewNear(V3(0, 0, 2.6), true));
+  exitEl.hidden = false; exitEl.focus({ preventScroll: true }); track('lab_enter', {});
+}
+function exitLab() {
+  if (!ENTER.on) return; ENTER.on = false;
+  document.body.classList.remove('entered'); exitEl.hidden = true;
+  scrollTo({ top: ENTER.y, behavior: 'instant' }); EX.anchor = scrollY;
+  leaveExplore(); document.getElementById('enterBtn').focus({ preventScroll: true });
+}
+NAV.enter = ENTER; NAV.enterLab = enterLab; NAV.exitLab = exitLab;
+exitEl.addEventListener('click', exitLab);
+document.getElementById('enterCard').addEventListener('click', enterLab);
+// inside, the wheel zooms the lens and never scrolls the page
+addEventListener('wheel', (e) => { if (!ENTER.on) return; e.preventDefault(); if (!e.target.closest || !e.target.closest('#lpanel, #lgrid')) cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
+// the keys that scroll a page do nothing inside (the arrows walk and turn, in lab.js)
+const SCROLL_KEYS = [' ', 'PageUp', 'PageDown', 'Home', 'End'];
+addEventListener('keydown', (e) => { if (ENTER.on && SCROLL_KEYS.includes(e.key) && !(e.target.closest && e.target.closest('input, textarea, button, #lpanel'))) e.preventDefault(); });
+// Escape leaves, once nothing smaller is open (a panel, the project grid, the photo viewer close first)
+addEventListener('keydown', (e) => {
+  if (!ENTER.on || e.key !== 'Escape') return;
+  if (panelEl.classList.contains('on') || !gridEl.hidden || !lightbox.hidden) return;
+  e.preventDefault(); exitLab();
+}, true);

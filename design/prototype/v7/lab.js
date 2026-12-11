@@ -309,6 +309,8 @@ cc.minDistance = cc.maxDistance = FP_DIST; cc.minPolarAngle = 0.35; cc.maxPolarA
 function lookFrom(pos, look, smooth) { const t = look.clone().sub(pos).normalize().multiplyScalar(FP_DIST).add(pos); cc.setLookAt(pos.x, pos.y, pos.z, t.x, t.y, t.z, smooth); }
 // EX.on: the visitor is driving; w: how much of the camera is theirs (it eases back to the tour when they scroll)
 const EX = { on: false, w: 0, anchor: 0, focus: null };
+// Enter the lab (nav.js): the page is held still and every input drives the camera, until Exit or Escape
+const ENTER = { on: false, y: 0 };
 // the page position explore started from: a real scroll moves it, a stale scroll reading (phones, right after a jump) does not
 let hoverId = null, lastCam = { pos: V3(0, 5, 8), look: V3() };
 const labRange = (sp) => !route && layId === 'lab' && sp > 0.75 && sp < RN_ + 0.35;
@@ -317,12 +319,11 @@ function enterExplore() {
   lookFrom(lastCam.pos, lastCam.look, false); cc.update(0);
   EX.on = true; EX.w = 1; EX.anchor = scrollY; document.body.classList.add('exploring');
 }
-function leaveExplore() { if (!EX.on) return; EX.on = false; EX.focus = null; cc.zoomTo(1, !reduced); closePanel(); document.body.classList.remove('exploring'); }
+function leaveExplore() { if (ENTER.on) { exitLab(); return; } if (!EX.on) return; EX.on = false; EX.focus = null; cc.zoomTo(1, !reduced); closePanel(); document.body.classList.remove('exploring'); }
 const tmpP = V3(), tmpT = V3();
 function labCamera(cam, dt, sp) {
-  if (!labRange(sp) && EX.on) leaveExplore();
-  // any scroll hands the camera back to the tour, from wherever the visitor walked
-  if (EX.on && Math.abs(scrollY - EX.anchor) > 24) leaveExplore();
+  // any scroll hands the camera back to the tour, from wherever the visitor walked (not inside: the page is held still there)
+  if (!ENTER.on && EX.on && (!labRange(sp) || Math.abs(scrollY - EX.anchor) > 24)) leaveExplore();
   let out = cam;
   if (EX.on || EX.w > 0.001) {
     cc.update(dt); cc.getPosition(tmpP, false); cc.getTarget(tmpT, false);
@@ -483,7 +484,7 @@ panelEl.addEventListener('click', (e) => {
 
 // ---------- the toolbar: every project, the tour, zoom, and back to the whole room ----------
 const barEl = document.createElement('div'); barEl.id = 'labbar'; barEl.setAttribute('role', 'toolbar'); barEl.setAttribute('aria-label', 'Lab controls');
-barEl.innerHTML = `<button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to move · Click a project</span>`;
+barEl.innerHTML = `<button type="button" id="enterBtn" data-bar="enter"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14V3.5L8 1.5l6 2V14M6 14V9h4v5"/></svg> Enter the lab</button><button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to move · Click a project</span><span class="hint in">Drag to look · Click a ring to move · Esc to leave</span>`;
 document.body.appendChild(barEl);
 const gridEl = document.createElement('div'); gridEl.id = 'lgrid'; gridEl.hidden = true; gridEl.setAttribute('role', 'dialog'); gridEl.setAttribute('aria-label', 'All projects');
 gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt=""><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>10 – 12 · Coming soon, on the top shelf</p>';
@@ -495,7 +496,8 @@ addEventListener('pointerdown', (e) => { if (!gridEl.hidden && !gridEl.contains(
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gridEl.hidden) { toggleGrid(false); barEl.querySelector('[data-bar="all"]').focus(); } });
 barEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-bar]'); if (!b) return; const a = b.dataset.bar;
-  if (a === 'all') toggleGrid(gridEl.hidden);
+  if (a === 'enter') enterLab();
+  else if (a === 'all') toggleGrid(gridEl.hidden);
   // Tour: plays the stops one after another; the same button pauses it
   else if (a === 'tour') { if (Tour.state === 'playing') Tour.pause(); else Tour.play(); }
   else if (a === 'in' || a === 'out') { enterExplore(); cc.zoom(a === 'in' ? 0.3 : -0.3, true); }
