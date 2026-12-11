@@ -402,6 +402,7 @@ const labTags = Object.fromEntries(Object.keys(EXHIBITS).map((id) => {
 function labTagsHide() { Object.values(labTags).forEach((el) => { tagOp(el, 0); el._pe = false; el.style.pointerEvents = 'none'; }); }
 const anchorOf = (id) => { const e = EXHIBITS[id], d = id === 'ba' && labRoom.nodes.ba_drone; return d ? wpos(d, V3(0, 0.32, 0)) : V3(e.F[0], e.P[1] + e.top + 0.06, e.F[2]); };
 function labFrame(dt, t, sp, front) {
+  Tour.tick(sp);
   const inLab = labRange(sp), q = sp - 1, k = Math.round(q), stop = TOUR[k], near = Math.abs(q - k) < 0.25;
   const wide = !EX.on && near && (stop === 'over' || stop === 'back'), shelf = !EX.on && near && stop === 'shelf';
   const ctr = EX.on ? cc.getTarget(tmpT, false) : null, frontId = front >= 0 ? plinths[front].id : null;
@@ -485,7 +486,7 @@ panelEl.addEventListener('click', (e) => {
 
 // ---------- the toolbar: every project, the tour, zoom, and back to the whole room ----------
 const barEl = document.createElement('div'); barEl.id = 'labbar'; barEl.setAttribute('role', 'toolbar'); barEl.setAttribute('aria-label', 'Lab controls');
-barEl.innerHTML = `<button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour"><span aria-hidden="true">▶</span> Tour</button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to walk · Click a project</span>`;
+barEl.innerHTML = `<button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to walk · Click a project</span>`;
 document.body.appendChild(barEl);
 const gridEl = document.createElement('div'); gridEl.id = 'lgrid'; gridEl.hidden = true; gridEl.setAttribute('role', 'dialog'); gridEl.setAttribute('aria-label', 'All projects');
 gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt=""><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>10 – 12 · Coming soon, on the top shelf</p>';
@@ -498,11 +499,54 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gridEl.hidden) {
 barEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-bar]'); if (!b) return; const a = b.dataset.bar;
   if (a === 'all') toggleGrid(gridEl.hidden);
-  // Tour: back to the tour where you are, or on to its next stop
-  else if (a === 'tour') { const cur = Math.max(0, Math.round((window.__p || 1) - 1)), was = EX.on; leaveExplore(); scrollToStop(Math.min(TOUR.length - 1, was ? cur : cur + 1)); }
+  // Tour: plays the stops one after another; the same button pauses it
+  else if (a === 'tour') { if (Tour.state === 'playing') Tour.pause(); else Tour.play(); }
   else if (a === 'in' || a === 'out') { enterExplore(); cc.dolly(a === 'in' ? 0.7 : -0.7, true); }
-  else if (a === 'reset') { leaveExplore(); scrollToStop(0); }
+  else if (a === 'reset') { Tour.stopNow(); leaveExplore(); scrollToStop(0); }
 });
+// ---------- Tour: plays the stops one after another until the visitor takes over ----------
+// It waits for the camera to arrive at a stop, holds there TOUR_HOLD ms of real time, then moves on; any wheel, touch, key or press on the
+// room pauses it. At the last stop it ends and the button offers a replay.
+const TOUR_HOLD = 4500;
+const TOUR_ICONS = { play: '<path d="M4 2.5v11l9-5.5z"/>', pause: '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>', replay: '<path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.5.5A4 4 0 1 0 8 4v2L4.5 3.2 8 .5z"/>' };
+const Tour = {
+  state: 'idle', stop: 0, held: 0,
+  label() {
+    const [icon, text] = { idle: ['play', 'Tour'], playing: ['pause', 'Pause'], paused: ['play', 'Play'], done: ['replay', 'Replay'] }[this.state];
+    const b = barEl.querySelector('[data-bar="tour"]');
+    b.innerHTML = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">${TOUR_ICONS[icon]}</svg> ${text}`;
+    b.setAttribute('aria-pressed', String(this.state === 'playing')); b.setAttribute('aria-label', this.state === 'playing' ? 'Pause the tour' : 'Play the tour');
+  },
+  set(st) { if (this.state !== st) { this.state = st; this.label(); } },
+  play() {
+    const last = TOUR.length - 1, p = window.__p || 0, cur = Math.round(p - 1);
+    // from the lab's entry or its end, from the start; after a pause, from where it stopped; otherwise from the next stop
+    this.stop = p < 0.9 || cur >= last || this.state === 'done' ? 0 : this.state === 'paused' ? Math.max(0, cur) : Math.min(last, cur + 1);
+    leaveExplore(); closePanel(); tourShut = -1; this.held = 0; this.set('playing'); scrollToStop(this.stop); track('tour_play', { from: this.stop });
+  },
+  pause() { if (this.state === 'playing') this.set('paused'); },
+  stopNow() { this.set('idle'); },
+  tick(sp) {
+    if (this.state === 'idle') return;
+    if (!labRange(sp)) { this.set('idle'); return; }
+    if (this.state !== 'playing') return;
+    // smoothP is the camera's own position along the tour (frame.js); hold only once it has arrived
+    // real time, not frame time: a slow device must not stretch the hold (frame time is capped at 50 ms a frame)
+    const now = performance.now();
+    if (Math.abs(smoothP - (this.stop + 1)) > 0.05) { this.held = 0; return; }
+    if (!this.held) this.held = now; if (now - this.held < TOUR_HOLD) return;
+    if (this.stop >= TOUR.length - 1) { this.set('done'); return; }
+    this.stop++; this.held = 0; scrollToStop(this.stop);
+  }
+};
+Tour.label();
+const tourInput = (e) => {
+  if (Tour.state !== 'playing') return;
+  if (e.type === 'keydown' && (['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key) || (e.target.closest && e.target.closest('[data-bar="tour"]')))) return;
+  Tour.pause();
+};
+addEventListener('wheel', tourInput, { passive: true }); addEventListener('touchstart', tourInput, { passive: true }); addEventListener('keydown', tourInput);
+canvas.addEventListener('pointerdown', tourInput);
 // the card's project chips open the overview here instead of jumping straight into the case study
 document.querySelectorAll('#labChips [data-open]').forEach((b) => { b.dataset.lp = b.dataset.open; delete b.dataset.open; });
 document.getElementById('labChips').addEventListener('click', (e) => { const b = e.target.closest('[data-lp]'); if (b) selectProject(b.dataset.lp); });

@@ -173,7 +173,9 @@ body.in-lab .hero { pointer-events: none; }
 #labbar button:hover, #labbar button[aria-expanded="true"] { background: var(--tile); }
 #labbar .hint { padding: 0 12px 0 8px; font-size: var(--t1); color: var(--mute); white-space: nowrap; }
 /* only the lab has it: off with an overview open and in a case study (the lab's frame, which turns it off, doesn't run there) */
-body.lp-open #labbar, body.proj #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
+body.proj #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
+/* an open overview keeps the toolbar (the tour's Pause lives there); on a wide screen it moves left of the panel */
+@media (min-width: 861px) { body.lp-open #labbar { left: calc(50% - 226px); } body.lp-open #labbar .hint { display: none; } }
 /* while you walk round, or a project's overview is open, the chapter card steps aside */
 body.motion.lp-open .ringch .card, body.motion.exploring .ringch .card { opacity: 0; transform: translateY(12px); pointer-events: none; }
 body.grid-open .ringch .card { visibility: hidden; }

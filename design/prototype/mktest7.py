@@ -5,6 +5,7 @@ s = s.replace("drone.rotation.order = 'YXZ';", "drone.rotation.order = 'YXZ'; wi
 s = s.replace("const car = { off: 0,", "const car = window.__car = { off: 0,")
 s = s.replace("const LAYS = {};", "const LAYS = window.__lays = {};")
 s = s.replace("let scrollP = 0, smoothP = 0;", "let scrollP = 0, smoothP = 0; window.__sp = () => [scrollP, smoothP, route];")
+s = s.replace("const Tour = {", "const Tour = window.__tour = {")
 s = s.replace("const EX = { on: false,", "const EX = window.__ex = { on: false,")
 s = s.replace("const cc = new CameraControls(camera);", "const cc = window.__cc = new CameraControls(camera);")
 s = s.replace("const labRoom = {", "const labRoom = window.__room = {")
