@@ -325,7 +325,8 @@ function projectFrame(dt, t, sp) {
   if (!dragging) { spinYaw += spinVel * dt * 60; spinVel *= Math.exp(-5 * dt); if (!canSpin) spinYaw *= 1 - damp(3, dt); }
   if (Math.abs(spinYaw * spinW) > 1e-4) camera.position.sub(look).applyAxisAngle(V3(0, 1, 0), spinYaw * spinW).add(look);
   spinHint.classList.toggle('on', canSpin && Math.abs(spinYaw) < 0.05 && !reduced);
-  if (canSpin) { spinHint.style.left = r.x + (r.w - g.shift) / 2 + 'px'; spinHint.style.top = r.y + r.h - (phone ? 34 : 64) + 'px'; }
+  // desktop: just above the chapter caption, which sits bottom left
+  if (canSpin) { spinHint.style.left = r.x + (r.w - g.shift) / 2 + 'px'; spinHint.style.top = (phone ? r.y + r.h - 34 : Math.min(r.y + r.h - 64, H - 24 - plabel.offsetHeight - 44)) + 'px'; }
   canvas.classList.toggle('spin', canSpin);
   // phone tilt: a small parallax around the look point
   if (phone && (tiltX || tiltY) && !reduced && sp > 0.5) { const rgt = V3().subVectors(camera.position, look).cross(V3(0, 1, 0)).normalize(), d = camera.position.distanceTo(look); camera.position.addScaledVector(rgt, -tiltX * d * 0.06).add(V3(0, tiltY * d * 0.04, 0)); }

@@ -280,6 +280,17 @@ const SUITES = {
         const panel = p.locator('#lpanel.on[data-id="p10"] #lpTitle');
         const title = await panel.textContent();
         ok(`All projects opens DeskBot (${label})`, title === 'DeskBot', title);
+        if (!touch) {
+          // the "drag to turn" hint stays clear of the chapter caption
+          await p.evaluate(() => { location.hash = '#/projects/deskbot'; }); await sleep(3000);
+          await p.locator('#proj [data-goto="explode"]').first().click();
+          await p.waitForFunction(() => document.getElementById('spinhint').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
+          const hit = await p.evaluate(() => {
+            const a = document.getElementById('spinhint').getBoundingClientRect(), b = document.getElementById('plabel').getBoundingClientRect();
+            return { on: document.getElementById('spinhint').classList.contains('on'), overlap: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom };
+          });
+          ok('spin hint clear of the caption (desktop)', hit.on && !hit.overlap, JSON.stringify(hit));
+        }
         if (touch) {
           // a tapped chip lights as soon as the page stops on its section, not when the camera catches up
           await p.evaluate(() => { location.hash = '#/projects/deskbot'; }); await sleep(3000);
