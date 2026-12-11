@@ -2,7 +2,7 @@
 /* ---------- project view: the case study panel that scrolls into a 3D bay ---------- */
 #proj { display: none; }
 body.proj #proj { display: block; }
-body.proj .hero, body.proj main, body.proj footer.status, body.proj #veil, body.proj .dots { display: none; }
+body.proj .hero, body.proj .intro, body.proj main, body.proj footer.status, body.proj #veil, body.proj .dots { display: none; }
 #backBtn { display: none; }
 body.proj #backBtn { display: inline-flex; }
 body.proj #stage { z-index: 1; }
@@ -99,7 +99,8 @@ h4.sub { margin: 4px 0 -4px; font: 600 var(--t1) var(--font-body); color: var(--
 .deskbot-bom { max-width: 100%; overflow-x: auto; }
 .deskbot-bom th { text-align: left; }
 .deskbot-bom tbody th { font-weight: 400; }
-.deskbot-bom :is(td, th):nth-child(4) { white-space: nowrap; }
+.deskbot-bom :is(td, th):nth-child(3) { white-space: nowrap; }
+.deskbot-bom th small { display: block; margin-top: 2px; color: var(--mute); font-size: .86em; }
 .deskbot-explode .btn[aria-pressed="true"] { background: var(--inv); color: var(--invfg); }
 #litedoc .deskbot-explode { display: none; }
 .rbody.swap > .deskbot-explode { animation-duration: 200ms; animation-timing-function: cubic-bezier(.165,.84,.44,1); }

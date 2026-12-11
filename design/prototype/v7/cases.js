@@ -372,9 +372,9 @@ T.p10 = {
   explode: '<div class="actions deskbot-explode"><button class="btn" type="button" data-deskbot-explode aria-pressed="false" disabled>Explode parts</button></div>' +
     '<div class="actions">' + deskBotViewer + '</div>',
   bom: '<div class="deskbot-bom" role="region" aria-label="DeskBot parts and cost" tabindex="0"><table class="real">' +
-    '<thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Function</th><th scope="col">Target INR</th><th scope="col">Status</th></tr></thead><tbody>' +
-    DESKBOT_BOM.map((row) => `<tr><th scope="row">${deskBotEscape(row.item)}</th><td>${row.qty}</td><td>${deskBotEscape(row.function)}</td><td>${row.target_inr === null ? 'TBD' : deskBotCurrency.format(row.target_inr)}</td><td>${row.status}</td></tr>`).join('') +
-    `</tbody><tfoot><tr><th colspan="3" scope="row">Total allocated</th><td>${deskBotCurrency.format(deskBotTotal)}</td><td></td></tr></tfoot></table></div>` +
+    '<thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Target INR</th><th scope="col">Status</th></tr></thead><tbody>' +
+    DESKBOT_BOM.map((row) => `<tr><th scope="row">${deskBotEscape(row.item)}<small>${deskBotEscape(row.function)}</small></th><td>${row.qty}</td><td>${row.target_inr === null ? 'TBD' : deskBotCurrency.format(row.target_inr)}</td><td>${row.status}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><th colspan="2" scope="row">Total allocated</th><td>${deskBotCurrency.format(deskBotTotal)}</td><td></td></tr></tfoot></table></div>` +
     '<p class="note">The total excludes unpriced items and later estimates.</p>',
   recog: H.hl('Designed and simulated · build next') + '<p>The first prototype is the next step.</p>'
 };

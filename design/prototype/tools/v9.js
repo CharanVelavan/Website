@@ -413,9 +413,15 @@ const SUITES = {
     await p.evaluate(() => { const h = document.getElementById('top'); scrollTo({ top: h.offsetTop, behavior: 'instant' }); }); await sleep(800);
     ok('hero after intro', await p.evaluate(() => (window.__p || 0) < 0.05 && getComputedStyle(document.getElementById('veil')).clipPath === 'none'), 'lab moved or veil still clipped at the hero');
     // the ending: the contact card is the same terminal, and types the ASCII sign-off when it comes into view
-    await p.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' })); await sleep(3500);
+    await p.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' }));
+    await p.waitForFunction(() => document.getElementById('contact').classList.contains('typed'), null, { timeout: 12000 }).catch(() => {});
     const end = await p.evaluate(() => { const pre = document.querySelector('#contact .ascii'); return pre ? { text: pre.textContent, done: document.getElementById('contact').classList.contains('typed') } : null; });
     ok('ending types ascii', end && end.done && /\|____/.test(end.text) && /build --together/.test(end.text), JSON.stringify(end));
+    // a case study page hides the intro, like it hides the hero
+    await p.evaluate(() => { location.hash = '#/projects/deskbot'; }); await sleep(1500);
+    const caseIntro = await p.evaluate(() => getComputedStyle(document.getElementById('intro')).display);
+    ok('case page hides intro', caseIntro === 'none', 'intro display ' + caseIntro);
+    await p.evaluate(() => { location.hash = ''; }); await sleep(800);
     ok('no page errors (intro)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   }

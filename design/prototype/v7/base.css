@@ -195,7 +195,7 @@ kbd { font-family: var(--font-body); font-size: var(--t1); border: 0; border-rad
 :is(.btn, .pill, .chips button, .layer, .seg button, .theme, .tl li > button, .endc, .flow button, .media button, .proofl a, .arch button, .modes button, #chips button, .bom button, .skills button) { transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) ease, color var(--dur-2) ease; }
 @media (hover: hover) and (pointer: fine) {
   .cell:hover .ph img { transform: scale(1.03); }
-  :is(.btn:not(.primary), .pill, .chips button, .layer:not(.on), .endc, .flow button, .proofl a, .arch button, .modes button:not([aria-pressed="true"]), .bom button):hover { background: color-mix(in srgb, var(--tile) 82%, var(--ink)); }
+  :is(.btn:not(.primary):not([aria-pressed="true"]), .pill, .chips button, .layer:not(.on), .endc, .flow button, .proofl a, .arch button, .modes button:not([aria-pressed="true"]), .bom button):hover { background: color-mix(in srgb, var(--tile) 82%, var(--ink)); }
   .btn.primary:hover { background: color-mix(in srgb, var(--ac) 88%, var(--ink)); }
 }
 :is(.chips button, .endc, .flow button, .proofl a, .arch button, .bom button):focus-visible { background: color-mix(in srgb, var(--tile) 82%, var(--ink)); }
