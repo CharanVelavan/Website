@@ -252,7 +252,7 @@ function labLife(dt, t, hot) {
   if (!labRoom.ready) return;
   const R = labRoom, n = R.nodes, still = reduced;
   if (R.mixer) {
-    const want = hot === 'ba' && !still;
+    const want = (hot === 'ba' || piloting()) && !still;
     if (want || R.baT > 0) { R.baT += dt; if (R.baT >= R.clipDur) R.baT = want ? R.baT % R.clipDur : 0; }
     R.mixer.setTime(R.baT);
   }
@@ -359,7 +359,8 @@ function pickLab(e) {
   walkNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); walkRay.setFromCamera(walkNdc, camera);
   const hit = walkRay.intersectObjects(labRoom.picks, false)[0]; return hit ? hit.object.userData.id : null;
 }
-function labTap(e) { const id = pickLab(e); if (id) selectProject(id); else navTap(e); }
+// inside the lab, the drone itself flies (its label still opens the overview)
+function labTap(e) { if (piloting()) return; const id = pickLab(e); if (id === 'ba' && ENTER.on && labRoom.nodes.ba_drone) takeControl('drone'); else if (id) selectProject(id); else navTap(e); }
 // drag to look round, pinch or ctrl + scroll to zoom; a plain scroll still moves the page (the tour)
 const lptr = new Map(); let ldrag = null, lpinch = 0;
 canvas.addEventListener('pointerdown', (e) => {
@@ -372,6 +373,7 @@ addEventListener('pointermove', (e) => {
   if (lptr.size === 2 && lpinch) { const [a, b] = [...lptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); enterExplore(); cc.zoom((d - lpinch) * 0.004, false); lpinch = d; return; }
   if (ldrag && e.pointerId === ldrag.id) {
     const dx = e.clientX - ldrag.x, dy = e.clientY - ldrag.y; ldrag.x = e.clientX; ldrag.y = e.clientY; ldrag.moved += Math.abs(dx) + Math.abs(dy);
+    if (ldrag.moved > 4 && piloting()) { PILOT.yaw -= dx * 0.006; return; }
     if (ldrag.moved > 4) { enterExplore(); cc.rotate(-dx * 0.0038, -dy * 0.003, true); canvas.classList.add('grabbing'); }
     return;
   }
@@ -383,7 +385,7 @@ addEventListener('pointerup', lend); addEventListener('pointercancel', lend);
 canvas.addEventListener('wheel', (e) => { if (!labRange(window.__p || 0) || !e.ctrlKey) return; e.preventDefault(); enterExplore(); cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
 // keys: ← → turn, and ↑ ↓ walk once you are exploring (before that they scroll the tour); + − zoom
 addEventListener('keydown', (e) => {
-  if (!labRange(window.__p || 0) || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
+  if (!labRange(window.__p || 0) || piloting() || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
   if (e.key === 'Escape' && panelEl.classList.contains('on') && lightbox.hidden) { closePanel(true); return; }
   if (!EX.on && panelEl.dataset.tour && panelEl.classList.contains('on') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const s = TOUR.indexOf(panelEl.dataset.id) + (e.key === 'ArrowLeft' ? -1 : 1); if (s >= 0 && s < TOUR.length) { e.preventDefault(); scrollToStop(s); } return; }
   const turn = { ArrowLeft: 0.22, ArrowRight: -0.22 }[e.key], walk = { ArrowUp: 0.45, ArrowDown: -0.45 }[e.key], zoom = { '+': 0.6, '=': 0.6, '-': -0.6 }[e.key];

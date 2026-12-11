@@ -67,11 +67,12 @@ function navStep(dir) {
 }
 // each frame: rings only while you look round; the hover ring under the pointer
 function navFrame(dt, t, inLab) {
-  const on = inLab && EX.on; NAV.rings.visible = on;
+  const on = inLab && EX.on; NAV.rings.visible = on && !piloting();
   if (on) NAV.rings.children.forEach((r, k) => { r.material.opacity = 0.55 + 0.2 * Math.sin(t * 3 + k); });
   if (!on && NAV.at >= 0) NAV.at = -1;
   const want = inLab && NAV.hover ? 0.55 : 0; marker.material.opacity += (want - marker.material.opacity) * damp(12, dt);
   if (NAV.hover) marker.position.copy(NAV.hover).add(V3(0, 0.012, 0));
+  pilotFrame();
 }
 themeHooks.push(() => { NAV.rings.children.forEach((r) => r.material.color.set(css('--ac'))); marker.material.color.set(css('--ac')); });
 
@@ -90,13 +91,13 @@ function enterLab() {
   exitEl.hidden = false; exitEl.focus({ preventScroll: true }); track('lab_enter', {});
 }
 function exitLab() {
-  if (!ENTER.on) return; ENTER.on = false;
+  if (!ENTER.on) return; if (piloting()) releaseControl(); ENTER.on = false;
   document.body.classList.remove('entered'); exitEl.hidden = true;
   scrollTo({ top: ENTER.y, behavior: 'instant' }); EX.anchor = scrollY;
   leaveExplore(); document.getElementById('enterBtn').focus({ preventScroll: true });
 }
 NAV.enter = ENTER; NAV.enterLab = enterLab; NAV.exitLab = exitLab;
-exitEl.addEventListener('click', exitLab);
+exitEl.addEventListener('click', () => (piloting() ? releaseControl() : exitLab()));
 document.getElementById('enterCard').addEventListener('click', enterLab);
 // inside, the wheel zooms the lens and never scrolls the page
 addEventListener('wheel', (e) => { if (!ENTER.on) return; e.preventDefault(); if (!e.target.closest || !e.target.closest('#lpanel, #lgrid')) cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
@@ -106,6 +107,8 @@ addEventListener('keydown', (e) => { if (ENTER.on && SCROLL_KEYS.includes(e.key)
 // Escape leaves, once nothing smaller is open (a panel, the project grid, the photo viewer close first)
 addEventListener('keydown', (e) => {
   if (!ENTER.on || e.key !== 'Escape') return;
+  // flying: Escape lands first
+  if (piloting()) { e.preventDefault(); e.stopImmediatePropagation(); releaseControl(); return; }
   if (panelEl.classList.contains('on') || !gridEl.hidden || !lightbox.hidden) return;
   e.preventDefault(); exitLab();
 }, true);

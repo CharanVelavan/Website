@@ -203,6 +203,61 @@ const SUITES = {
     await p.close();
   }
 
+  ,
+  async pilot(b) {
+    const S = (p) => p.evaluate(() => { const P = window.__pilot && window.__pilot.PILOT; if (!P) return null; const d = window.__room.nodes.ba_drone, w = d.getWorldPosition(d.position.clone()), c = window.__cc.camera.position; return { craft: P.craft, x: w.x, y: w.y, z: w.z, yaw: P.yaw, cam: c.distanceTo(w), entered: document.body.classList.contains('entered') }; });
+    const hold = async (p, key, ms) => { await p.keyboard.down(key); await sleep(ms); await p.keyboard.up(key); await sleep(300); };
+    // inside the lab, at the drone's view, a click on the drone takes control
+    const takeByClick = async (p, tap) => {
+      await p.evaluate(() => { window.__nav.enterLab(); const N = window.__nav; N.go(N.views.findIndex((v) => v.id === 'ba'), true); }); await sleep(1500);
+      const pt = await p.evaluate(() => { const d = window.__room.nodes.ba_drone, w = d.getWorldPosition(d.position.clone()).project(window.__cc.camera); return { x: (w.x + 1) / 2 * innerWidth, y: (1 - w.y) / 2 * innerHeight }; });
+      if (tap) await p.touchscreen.tap(pt.x, pt.y); else await p.mouse.click(pt.x, pt.y);
+      await sleep(1800);
+    };
+    let p = await open(b); await toStop(p, 1); await sleep(2000);
+    if (!await p.evaluate(() => !!window.__pilot)) { ok('take control', false, 'window.__pilot is undefined'); await p.close(); return; }
+    await takeByClick(p, false);
+    const s0 = await S(p);
+    ok('take control', s0.craft === 'drone' && s0.entered, JSON.stringify(s0));
+    const fwd = await p.evaluate(() => window.__pilot.fwd().toArray());
+    await hold(p, 'w', 1000); const s1 = await S(p);
+    const along = (s1.x - s0.x) * fwd[0] + (s1.z - s0.z) * fwd[2];
+    ok('fly forward', along > 0.4, `moved ${along.toFixed(2)} m along facing`);
+    ok('camera follows', s1.cam > 0.8 && s1.cam < 2.0, `camera ${s1.cam.toFixed(2)} m from the drone`);
+    await hold(p, 'e', 1000); const s2 = await S(p);
+    await hold(p, 'q', 600); const s3 = await S(p);
+    ok('climb', s2.y - s1.y > 0.3 && s3.y < s2.y - 0.1, `up ${(s2.y - s1.y).toFixed(2)}, down ${(s2.y - s3.y).toFixed(2)}`);
+    // 8 s straight on: it never leaves the room, never touches a wall
+    await hold(p, 'w', 8000); const s4 = await S(p);
+    const wallGap = await p.evaluate(() => { const d = window.__room.nodes.ba_drone, w = d.getWorldPosition(d.position.clone()); let m = 9; window.__room.walls.forEach((o) => { const bx = new window.__THREE_Box3().setFromObject(o); m = Math.min(m, bx.distanceToPoint(w)); }); return m; });
+    ok('boundary', s4.x >= -3.001 && s4.x <= 3.001 && s4.z >= -2.201 && s4.z <= 2.201 && s4.y <= 2.301 && wallGap >= 0.249, `at ${[s4.x, s4.y, s4.z].map((v) => v.toFixed(2))}, wall gap ${wallGap.toFixed(3)}`);
+    await hold(p, 'q', 5000); const s5 = await S(p);
+    ok('floor', s5.y >= 0.15, `y ${s5.y.toFixed(3)}`);
+    // Escape once lands it (the drone glides home), twice leaves the lab
+    const home = await p.evaluate(() => window.__pilot.home.toArray());
+    await p.keyboard.press('Escape'); await sleep(2000);
+    const s6 = await S(p), back = Math.hypot(s6.x - home[0], s6.y - home[1], s6.z - home[2]);
+    await p.keyboard.press('Escape'); await sleep(800); const s7 = await S(p);
+    ok('release', s6.craft === null && s6.entered && back < 0.05 && !s7.entered, `craft ${s6.craft}, ${back.toFixed(3)} m from its stand, entered after 2nd Esc ${s7.entered}`);
+    ok('no page errors (pilot)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+    // phone: the pad's left thumb flies, its right thumb turns
+    p = await open(b, { viewport: { width: 412, height: 915 }, touch: true }); await toStop(p, 1); await sleep(2000);
+    await takeByClick(p, true);
+    const pad = await p.evaluate(() => { const e = document.getElementById('pad'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.height > 40 }; });
+    const cdp = await p.context().newCDPSession(p);
+    const thumb = async (x, y, dx, dy, ms) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 6, y: y + dy * i / 6 }] }); await sleep(16); } await sleep(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(300); };
+    let padOk = false, why = JSON.stringify(pad);
+    if (pad && pad.vis) {
+      const a = await S(p); await thumb(pad.x + pad.w * 0.25, pad.y + pad.h / 2, 0, -50, 900); const c = await S(p);
+      await thumb(pad.x + pad.w * 0.75, pad.y + pad.h / 2, 50, 0, 700); const d = await S(p);
+      const moved = Math.hypot(c.x - a.x, c.z - a.z), turned = Math.abs(d.yaw - c.yaw);
+      padOk = a.craft === 'drone' && moved > 0.2 && turned > 0.3; why += ` craft ${a.craft} moved ${moved.toFixed(2)} turned ${turned.toFixed(2)}`;
+    }
+    ok('touch pad', padOk, why);
+    await p.close();
+  }
+
 };
 
 (async () => {
