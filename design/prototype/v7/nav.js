@@ -1,0 +1,75 @@
+
+// ===================== Street View: fixed viewpoints in the room. A drag turns the view in place; a ring, a floor click or
+// the arrow keys glide to the next viewpoint. The camera never orbits, so it never swings through a wall. =====================
+const EYE = 1.55;
+const NAV = { at: -1, views: [], links: [], built: false, hover: null, rings: new THREE.Group(), go: (i, instant) => goView(i, instant), build: () => buildViews() };
+scene.add(NAV.rings);
+const ringGeo = new THREE.RingGeometry(0.13, 0.18, 40).rotateX(-Math.PI / 2);
+const navRay = new THREE.Raycaster(), navNdc = new THREE.Vector2(), DOWN = V3(0, -1, 0);
+// where a viewpoint stands on the floor (or the bench top under it)
+function floorBelow(p) { navRay.set(V3(p.x, 3, p.z), DOWN); navRay.far = 4; const h = navRay.intersectObjects(labRoom.walkables, false)[0]; return V3(p.x, (h ? h.point.y : 0) + 0.012, p.z); }
+// the high corner views look over the room; the rest stand in it
+const grounded = (v) => v.id !== 'over' && v.id !== 'back';
+function buildViews() {
+  if (!labRoom.walls.length) return;
+  const V = [], add = (id, pos, look) => V.push({ id, pos: pos.clone(), look: look.clone() });
+  ['over', 'back', 'shelf'].forEach((id) => { const k = stopKey(id); add(id, k.pos, k.look); });
+  TOUR.filter((id) => CASES[id] && EXHIBITS[id]).forEach((id) => add(id, keyFor(id, 'tour').pos, exV(id, 'F')));
+  add('desk', V3(0, EYE, -0.9), V3(0, 1.0, -2.3));
+  add('bench', V3(-1.9, EYE, -0.2), V3(-3.1, 1.0, -0.2));
+  // standing points on a 1.2 m grid, kept clear of the walls, the benches and the exhibits
+  labRoom.walls[0].parent.updateMatrixWorld(true);
+  const blocks = [...labRoom.walls, ...labRoom.walkables.slice(1), ...labRoom.picks].map((m) => new THREE.Box3().setFromObject(m).expandByScalar(0.4));
+  for (const x of [-2.4, -1.2, 0, 1.2, 2.4]) for (const z of [-1.2, 0, 1.2, 2.2]) {
+    const p = V3(x, EYE, z);
+    if (blocks.some((b) => b.min.x < x && x < b.max.x && b.min.z < z && z < b.max.z && b.max.y > 0.3 && b.min.y < EYE)) continue;
+    add(`floor${V.length}`, p, z > -1 ? V3(x * 0.4, 1.0, -2.2) : V3(x, 1.0, z - 2));
+  }
+  // two viewpoints link when they are within 3.5 m and nothing stands between them
+  const walls = [...labRoom.walls, ...labRoom.walkables.slice(1)];
+  const clear = (a, b) => { const d = b.clone().sub(a), len = d.length(); navRay.set(a, d.normalize()); navRay.far = len; return !navRay.intersectObjects(walls, false).length; };
+  const L = V.map(() => []);
+  V.forEach((a, i) => V.forEach((b, j) => { if (j > i && a.pos.distanceTo(b.pos) < 3.5 && clear(a.pos, b.pos)) { L[i].push(j); L[j].push(i); } }));
+  // a viewpoint left alone links to its nearest neighbour it can see
+  L.forEach((l, i) => { if (l.length) return; const j = V.map((b, k) => [k, b.pos.distanceTo(V[i].pos)]).filter(([k]) => k !== i && clear(V[i].pos, V[k].pos)).sort((a, b) => a[1] - b[1])[0]; if (j) { l.push(j[0]); L[j[0]].push(i); } });
+  NAV.views = V; NAV.links = L; NAV.built = true;
+}
+// glide to viewpoint i, facing what it looks at
+function goView(i, instant) {
+  if (!NAV.built) buildViews(); const v = NAV.views[i]; if (!v) return;
+  enterExplore(); NAV.at = i; lookFrom(v.pos, v.look, !instant && !reduced); placeRings(); track('lab_view', { id: v.id });
+}
+const viewIndex = (id) => { if (!NAV.built) buildViews(); return NAV.views.findIndex((v) => v.id === id); };
+function viewNear(p) { let best = -1, bd = 1e9; NAV.views.forEach((v, i) => { if (!grounded(v)) return; const d = Math.hypot(v.pos.x - p.x, v.pos.z - p.z); if (d < bd) { bd = d; best = i; } }); return best; }
+// the rings show where you can go from here; from the high corners, the closest viewpoints
+function placeRings() {
+  NAV.rings.clear(); if (!NAV.built) return;
+  const here = camera.position, ids = NAV.at >= 0 ? NAV.links[NAV.at] : NAV.views.map((v, i) => [i, v.pos.distanceTo(here)]).filter(([i]) => grounded(NAV.views[i])).sort((a, b) => a[1] - b[1]).slice(0, 6).map(([i]) => i);
+  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(css('--ac')), transparent: true, opacity: 0.7, depthWrite: false, fog: false });
+  ids.filter((j) => grounded(NAV.views[j])).forEach((j) => { const r = new THREE.Mesh(ringGeo, mat); r.position.copy(floorBelow(NAV.views[j].pos)); r.userData.view = j; NAV.rings.add(r); });
+}
+// the pointer on the floor: the hover ring follows it, and a click goes to the viewpoint nearest that spot
+function floorHit(e) {
+  navNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); navRay.setFromCamera(navNdc, camera); navRay.far = 40;
+  return navRay.intersectObjects(labRoom.walkables, false).find((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).y > 0.6) || null;
+}
+function navTap(e) { if (!NAV.built) buildViews(); const h = floorHit(e); if (!h) return; const i = viewNear(h.point); if (i >= 0) goView(i); }
+function navHover(e) { const h = e && floorHit(e); NAV.hover = h ? h.point : null; }
+// arrow up / down: the linked viewpoint most in front of (or behind) the camera
+function navStep(dir) {
+  if (!NAV.built) buildViews();
+  const here = camera.position, fwd = camera.getWorldDirection(V3()).setY(0).normalize();
+  const pool = NAV.at >= 0 ? NAV.links[NAV.at] : NAV.views.map((_, i) => i);
+  let best = -1, bs = 0.3;
+  pool.forEach((j) => { if (!grounded(NAV.views[j])) return; const d = NAV.views[j].pos.clone().sub(here).setY(0); if (d.length() < 0.2) return; const s = d.normalize().dot(fwd) * dir; if (s > bs) { bs = s; best = j; } });
+  if (best >= 0) goView(best);
+}
+// each frame: rings only while you look round; the hover ring under the pointer
+function navFrame(dt, t, inLab) {
+  const on = inLab && EX.on; NAV.rings.visible = on;
+  if (on) NAV.rings.children.forEach((r, k) => { r.material.opacity = 0.55 + 0.2 * Math.sin(t * 3 + k); });
+  if (!on && NAV.at >= 0) NAV.at = -1;
+  const want = inLab && NAV.hover ? 0.55 : 0; marker.material.opacity += (want - marker.material.opacity) * damp(12, dt);
+  if (NAV.hover) marker.position.copy(NAV.hover).add(V3(0, 0.012, 0));
+}
+themeHooks.push(() => { NAV.rings.children.forEach((r) => r.material.color.set(css('--ac'))); marker.material.color.set(css('--ac')); });

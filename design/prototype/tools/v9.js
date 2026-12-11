@@ -112,6 +112,51 @@ const SUITES = {
     await p.close();
   }
 
+  ,
+  async nav(b) {
+    const cam = (p) => p.evaluate(() => { const c = window.__cc.camera, d = c.getWorldDirection(new c.position.constructor()); return { p: c.position.toArray(), d: d.toArray() }; });
+    const dist = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]);
+    const angle = (a, c) => Math.acos(Math.max(-1, Math.min(1, a[0] * c[0] + a[1] * c[1] + a[2] * c[2]))) * 180 / Math.PI;
+    let p = await open(b); await toStop(p, 0); await sleep(2500);
+    const hasNav = await p.evaluate(() => !!window.__nav);
+    if (!hasNav) { ok('views exist', false, 'window.__nav is undefined'); await p.close(); return; }
+    await p.evaluate(() => window.__nav.build());
+    const info = await p.evaluate(() => ({ n: window.__nav.views.length, ids: window.__nav.views.map((v) => v.id) }));
+    const need = ['ba', 'ne', 'sw', 'tz', 'or', 'de', 'wb', 'ss', 'sa'];
+    ok('views exist', info.n >= 12 && need.every((id) => info.ids.includes(id)), `${info.n} views: ${info.ids.join(',')}`);
+    const clear = await p.evaluate(() => { const N = window.__nav, T = N.views[0].pos.constructor, rc = new (window.__THREE_Raycaster)(); let bad = []; N.links.forEach((l, i) => l.forEach((j) => { const a = N.views[i].pos, c = N.views[j].pos, d = c.clone().sub(a), len = d.length(); rc.set(a, d.normalize()); rc.far = len; if (rc.intersectObjects(window.__room.walls, false).length) bad.push(i + '-' + j); })); return { bad, isolated: N.links.filter((l) => !l.length).length }; });
+    ok('links clear', !clear.bad.length && !clear.isolated, JSON.stringify(clear));
+    // a click on the floor below the centre glides to the nearest viewpoint
+    await toStop(p, 0); await sleep(2000);
+    const c0 = await cam(p), v = p.viewportSize();
+    await p.mouse.click(v.width / 2, v.height * 0.72); await sleep(1800);
+    const c1 = await cam(p), at1 = await p.evaluate(() => window.__nav.at);
+    ok('click floor glides', at1 >= 0 && dist(c0.p, c1.p) > 0.5, `at ${at1}, moved ${dist(c0.p, c1.p).toFixed(2)} m`);
+    // a drag turns the view in place; dragging right turns to look left, as in Street View
+    const still = async () => { let a = await cam(p); for (let k = 0; k < 40; k++) { await sleep(300); const c = await cam(p); if (dist(a.p, c.p) < 0.003 && angle(a.d, c.d) < 0.3) return c; a = c; } return a; };
+    const c2 = await still(); await drag(p, 120, 0); const c3 = await still();
+    const turnedLeft = c2.d[2] * c3.d[0] - c2.d[0] * c3.d[2] < 0;
+    ok('drag turns in place', dist(c2.p, c3.p) < 0.02 && angle(c2.d, c3.d) > 10 && turnedLeft, `moved ${dist(c2.p, c3.p).toFixed(3)} m, turned ${angle(c2.d, c3.d).toFixed(1)} deg, left ${turnedLeft}`);
+    const box = await p.evaluate(async () => { const N = window.__nav, out = []; for (let k = 0; k < 30; k++) { N.go(Math.floor(Math.random() * N.views.length), true); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const q = window.__cc.camera.position; if (q.x < -3.5 || q.x > 3.5 || q.z < -2.6 || q.y < 0.1) out.push(q.toArray().map((x) => x.toFixed(2)).join(',')); } return out; });
+    ok('never in a wall', !box.length, box.join(' | '));
+    // keys: up moves to a linked view in front
+    await p.evaluate(() => window.__nav.go(window.__nav.views.findIndex((v) => v.id === 'ne'), true)); await sleep(600);
+    const k0 = await cam(p), atK0 = await p.evaluate(() => window.__nav.at);
+    await p.keyboard.press('ArrowUp'); await sleep(1800);
+    const k1 = await cam(p), atK1 = await p.evaluate(() => window.__nav.at), mv = [k1.p[0] - k0.p[0], 0, k1.p[2] - k0.p[2]];
+    ok('keys move', atK1 !== atK0 && mv[0] * k0.d[0] + mv[2] * k0.d[2] > 0, `at ${atK0} -> ${atK1}`);
+    ok('no page errors (nav)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+    // phone: a vertical swipe on the room scrolls the page and does not start looking round
+    p = await open(b, { viewport: { width: 412, height: 915 }, touch: true }); await toStop(p, 1); await sleep(2500);
+    const y0 = await p.evaluate(() => scrollY);
+    const cdp = await p.context().newCDPSession(p);
+    await cdp.send('Input.synthesizeScrollGesture', { x: 206, y: 600, yDistance: -300, speed: 800, gestureSourceType: 'touch' }); await sleep(800);
+    const y1 = await p.evaluate(() => scrollY), ex = await p.evaluate(() => window.__ex.on);
+    ok('phone vertical swipe scrolls', y1 - y0 > 150 && !ex, `scrolled ${y1 - y0}, exploring ${ex}`);
+    await p.close();
+  }
+
 };
 
 (async () => {

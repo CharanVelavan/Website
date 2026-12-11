@@ -302,8 +302,11 @@ LAYS.lab = {
 // ---------- explore: one camera-controls rig, driven by our own input so the page can still scroll ----------
 const cc = new CameraControls(camera);
 cc.smoothTime = reduced ? 0.0001 : 0.32; cc.draggingSmoothTime = reduced ? 0.0001 : 0.1;
-cc.minDistance = 0.35; cc.maxDistance = 10; cc.minPolarAngle = 0.15; cc.maxPolarAngle = 1.5;
-cc.setBoundary(new THREE.Box3(V3(-3.2, 0.15, -2.4), V3(3.2, 2.4, 2.4)));
+// first person (Street View): the target sits FP_DIST in front of the camera, so a drag turns the view in place and never
+// orbits it through a wall; zoom is the lens (camera.zoom), not a dolly
+const FP_DIST = 0.01;
+cc.minDistance = cc.maxDistance = FP_DIST; cc.minPolarAngle = 0.35; cc.maxPolarAngle = 2.6; cc.minZoom = 1; cc.maxZoom = 2.5;
+function lookFrom(pos, look, smooth) { const t = look.clone().sub(pos).normalize().multiplyScalar(FP_DIST).add(pos); cc.setLookAt(pos.x, pos.y, pos.z, t.x, t.y, t.z, smooth); }
 // EX.on: the visitor is driving; w: how much of the camera is theirs (it eases back to the tour when they scroll)
 const EX = { on: false, w: 0, anchor: 0, focus: null };
 // the page position explore started from: a real scroll moves it, a stale scroll reading (phones, right after a jump) does not
@@ -311,11 +314,10 @@ let hoverId = null, lastCam = { pos: V3(0, 5, 8), look: V3() };
 const labRange = (sp) => !route && layId === 'lab' && sp > 0.75 && sp < RN_ + 0.35;
 function enterExplore() {
   if (EX.on) return;
-  cc.colliderMeshes = labRoom.walls || [];
-  cc.setLookAt(lastCam.pos.x, lastCam.pos.y, lastCam.pos.z, lastCam.look.x, lastCam.look.y, lastCam.look.z, false); cc.update(0);
+  lookFrom(lastCam.pos, lastCam.look, false); cc.update(0);
   EX.on = true; EX.w = 1; EX.anchor = scrollY; document.body.classList.add('exploring');
 }
-function leaveExplore() { if (!EX.on) return; EX.on = false; EX.focus = null; closePanel(); document.body.classList.remove('exploring'); }
+function leaveExplore() { if (!EX.on) return; EX.on = false; EX.focus = null; cc.zoomTo(1, !reduced); closePanel(); document.body.classList.remove('exploring'); }
 const tmpP = V3(), tmpT = V3();
 function labCamera(cam, dt, sp) {
   if (!labRange(sp) && EX.on) leaveExplore();
@@ -345,27 +347,18 @@ function selectProject(id) {
   if (route || !EXHIBITS[id]) return;
   enterExplore(); syncScrollTo(tourStopOf(id));
   EX.focus = id; const k = keyFor(id, 'panel');
-  cc.setLookAt(k.pos.x, k.pos.y, k.pos.z, k.look.x, k.look.y, k.look.z, !reduced);
+  lookFrom(k.pos, k.look, !reduced); NAV.at = viewIndex(id); placeRings();
   openPanel(id); track('lab_select', { id });
 }
-// walking: a click on the floor or a bench top moves the point you look round to there
+// the hover ring under the pointer (nav.js moves it); a click on the floor goes to the nearest viewpoint
 const walkRay = new THREE.Raycaster(), walkNdc = new THREE.Vector2();
-const marker = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 40), new THREE.MeshBasicMaterial({ color: SLOT.link, transparent: true, opacity: 0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; scene.add(marker); let markerT = 9;
-function walkTo(e) {
-  walkNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); walkRay.setFromCamera(walkNdc, camera);
-  const hit = walkRay.intersectObjects(labRoom.walkables || [], false).find((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).y > 0.6);
-  if (!hit) return;
-  enterExplore(); EX.focus = null; closePanel();
-  const T = V3(THREE.MathUtils.clamp(hit.point.x, -3.1, 3.1), THREE.MathUtils.clamp(hit.point.y + 0.55, 0.55, 1.5), THREE.MathUtils.clamp(hit.point.z, -2.3, 2.3));
-  cc.moveTo(T.x, T.y, T.z, !reduced); if (cc.distance > 3.6) cc.dollyTo(2.6, !reduced);
-  marker.position.copy(hit.point).add(V3(0, 0.012, 0)); markerT = 0; track('lab_walk', {});
-}
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 40), new THREE.MeshBasicMaterial({ color: SLOT.link, transparent: true, opacity: 0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; scene.add(marker);
 // what the pointer is over: any exhibit, the coming-soon crates included
 function pickLab(e) {
   walkNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); walkRay.setFromCamera(walkNdc, camera);
   const hit = walkRay.intersectObjects(labRoom.picks, false)[0]; return hit ? hit.object.userData.id : null;
 }
-function labTap(e) { const id = pickLab(e); if (id) selectProject(id); else walkTo(e); }
+function labTap(e) { const id = pickLab(e); if (id) selectProject(id); else navTap(e); }
 // drag to look round, pinch or ctrl + scroll to zoom; a plain scroll still moves the page (the tour)
 const lptr = new Map(); let ldrag = null, lpinch = 0;
 canvas.addEventListener('pointerdown', (e) => {
@@ -375,18 +368,18 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 addEventListener('pointermove', (e) => {
   if (lptr.has(e.pointerId)) lptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (lptr.size === 2 && lpinch) { const [a, b] = [...lptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); enterExplore(); cc.dolly((d - lpinch) * 0.012, false); lpinch = d; return; }
+  if (lptr.size === 2 && lpinch) { const [a, b] = [...lptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); enterExplore(); cc.zoom((d - lpinch) * 0.004, false); lpinch = d; return; }
   if (ldrag && e.pointerId === ldrag.id) {
     const dx = e.clientX - ldrag.x, dy = e.clientY - ldrag.y; ldrag.x = e.clientX; ldrag.y = e.clientY; ldrag.moved += Math.abs(dx) + Math.abs(dy);
     if (ldrag.moved > 4) { enterExplore(); cc.rotate(-dx * 0.0038, -dy * 0.003, true); canvas.classList.add('grabbing'); }
     return;
   }
   if (!labRange(window.__p || 0)) return;
-  if (e.target === canvas) { hoverId = pickLab(e); canvas.style.cursor = hoverId ? 'pointer' : 'grab'; } else hoverId = null;
+  if (e.target === canvas) { hoverId = pickLab(e); canvas.style.cursor = hoverId ? 'pointer' : 'grab'; navHover(hoverId ? null : e); } else { hoverId = null; navHover(null); }
 });
 const lend = (e) => { lptr.delete(e.pointerId); if (lptr.size < 2) lpinch = 0; if (ldrag && e.pointerId === ldrag.id) { ldrag = null; canvas.classList.remove('grabbing'); } };
 addEventListener('pointerup', lend); addEventListener('pointercancel', lend);
-canvas.addEventListener('wheel', (e) => { if (!labRange(window.__p || 0) || !e.ctrlKey) return; e.preventDefault(); enterExplore(); cc.dolly(-e.deltaY * 0.02, true); }, { passive: false });
+canvas.addEventListener('wheel', (e) => { if (!labRange(window.__p || 0) || !e.ctrlKey) return; e.preventDefault(); enterExplore(); cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
 // keys: ← → turn, and ↑ ↓ walk once you are exploring (before that they scroll the tour); + − zoom
 addEventListener('keydown', (e) => {
   if (!labRange(window.__p || 0) || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
@@ -394,8 +387,8 @@ addEventListener('keydown', (e) => {
   if (!EX.on && panelEl.dataset.tour && panelEl.classList.contains('on') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const s = TOUR.indexOf(panelEl.dataset.id) + (e.key === 'ArrowLeft' ? -1 : 1); if (s >= 0 && s < TOUR.length) { e.preventDefault(); scrollToStop(s); } return; }
   const turn = { ArrowLeft: 0.22, ArrowRight: -0.22 }[e.key], walk = { ArrowUp: 0.45, ArrowDown: -0.45 }[e.key], zoom = { '+': 0.6, '=': 0.6, '-': -0.6 }[e.key];
   if (turn) { e.preventDefault(); enterExplore(); cc.rotate(turn, 0, true); }
-  else if (walk && EX.on) { e.preventDefault(); cc.forward(walk, true); }
-  else if (zoom) { e.preventDefault(); enterExplore(); cc.dolly(zoom, true); }
+  else if (walk && EX.on) { e.preventDefault(); navStep(Math.sign(walk)); }
+  else if (zoom) { e.preventDefault(); enterExplore(); cc.zoom(zoom * 0.4, true); }
 });
 
 // ---------- labels: every project numbered in the wide views, the one in front named in a close-up ----------
@@ -427,8 +420,7 @@ function labFrame(dt, t, sp, front) {
     if (el._mini !== mini) { el._mini = mini; el.classList.toggle('mini', mini); el._w = el._h = 0; }
     place(el, anchorOf(id), show); if (el._pe !== show) { el._pe = show; el.style.pointerEvents = show ? 'auto' : 'none'; }
   });
-  // the walk marker fades as the camera arrives
-  markerT += dt; marker.material.opacity = Math.max(0, 0.9 - markerT * 1.2) * (inLab ? 1 : 0);
+  navFrame(dt, t, inLab);
   barEl.classList.toggle('on', inLab); document.body.classList.toggle('in-lab', inLab);
   if (!inLab && panelEl.classList.contains('on')) closePanel();
 }
@@ -491,7 +483,7 @@ panelEl.addEventListener('click', (e) => {
 
 // ---------- the toolbar: every project, the tour, zoom, and back to the whole room ----------
 const barEl = document.createElement('div'); barEl.id = 'labbar'; barEl.setAttribute('role', 'toolbar'); barEl.setAttribute('aria-label', 'Lab controls');
-barEl.innerHTML = `<button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to walk · Click a project</span>`;
+barEl.innerHTML = `<button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to move · Click a project</span>`;
 document.body.appendChild(barEl);
 const gridEl = document.createElement('div'); gridEl.id = 'lgrid'; gridEl.hidden = true; gridEl.setAttribute('role', 'dialog'); gridEl.setAttribute('aria-label', 'All projects');
 gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt=""><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>10 – 12 · Coming soon, on the top shelf</p>';
@@ -506,7 +498,7 @@ barEl.addEventListener('click', (e) => {
   if (a === 'all') toggleGrid(gridEl.hidden);
   // Tour: plays the stops one after another; the same button pauses it
   else if (a === 'tour') { if (Tour.state === 'playing') Tour.pause(); else Tour.play(); }
-  else if (a === 'in' || a === 'out') { enterExplore(); cc.dolly(a === 'in' ? 0.7 : -0.7, true); }
+  else if (a === 'in' || a === 'out') { enterExplore(); cc.zoom(a === 'in' ? 0.3 : -0.3, true); }
   else if (a === 'reset') { Tour.stopNow(); leaveExplore(); scrollToStop(0); }
 });
 // ---------- Tour: plays the stops one after another until the visitor takes over ----------
