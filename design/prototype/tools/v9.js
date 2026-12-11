@@ -135,7 +135,8 @@ const SUITES = {
     const c1 = await cam(p), at1 = await p.evaluate(() => window.__nav.at);
     ok('click floor glides', at1 >= 0 && dist(c0.p, c1.p) > 0.5, `at ${at1}, moved ${dist(c0.p, c1.p).toFixed(2)} m`);
     // a drag turns the view in place; dragging right turns to look left, as in Street View
-    const still = async () => { let a = await cam(p); for (let k = 0; k < 40; k++) { await sleep(300); const c = await cam(p); if (dist(a.p, c.p) < 0.003 && angle(a.d, c.d) < 0.3) return c; a = c; } return a; };
+    // 700 ms between samples: under SwiftShader a frame can take over 300 ms, and two reads of one frame look still
+    const still = async () => { let a = await cam(p); for (let k = 0; k < 24; k++) { await sleep(700); const c = await cam(p); if (dist(a.p, c.p) < 0.003 && angle(a.d, c.d) < 0.3) return c; a = c; } return a; };
     const c2 = await still(); await drag(p, 120, 0); const c3 = await still();
     const turnedLeft = c2.d[2] * c3.d[0] - c2.d[0] * c3.d[2] < 0;
     ok('drag turns in place', dist(c2.p, c3.p) < 0.02 && angle(c2.d, c3.d) > 10 && turnedLeft, `moved ${dist(c2.p, c3.p).toFixed(3)} m, turned ${angle(c2.d, c3.d).toFixed(1)} deg, left ${turnedLeft}`);
@@ -206,6 +207,17 @@ const SUITES = {
   }
 
   ,
+  // the lab bar stays on screen and clear of an open project panel, at every width that puts the panel at the side
+  async barfit(b) {
+    for (const [w, h, touch] of [[952, 427, true], [900, 700, false], [861, 700, false], [1024, 768, true], [1280, 800, false], [1440, 900, false]]) {
+      const p = await open(b, { viewport: { width: w, height: h }, touch });
+      await toStop(p, 1); await p.waitForFunction(() => document.body.classList.contains('lp-open'), null, { timeout: 15000 }).catch(() => {}); await sleep(900);
+      const r = await p.evaluate(() => { const a = document.getElementById('labbar').getBoundingClientRect(), q = document.getElementById('lpanel').getBoundingClientRect(); return { open: document.body.classList.contains('lp-open'), l: Math.round(a.left), r: Math.round(a.right), t: Math.round(a.top), b: Math.round(a.bottom), pl: Math.round(q.left), pt: Math.round(q.top), pb: Math.round(q.bottom), side: q.left > innerWidth / 2 }; });
+      const clear = r.r <= r.pl + 4 || r.b <= r.pt || r.t >= r.pb || !r.side;
+      ok(`bar fits at ${w}x${h}`, r.open && r.l >= 0 && r.r <= w && clear, JSON.stringify(r));
+      await p.close();
+    }
+  },
   async deskbot(b) {
     const setups = [
       { viewport: { width: 1440, height: 900 }, touch: false, count: 4, label: 'desktop' },
@@ -234,6 +246,9 @@ const SUITES = {
             return { x, z, clearance };
           });
         });
+        // the bots share the lite model: the whole lab stays under a draw-call budget (the room alone is about 41)
+        const calls = await p.evaluate(() => window.__renderer.info.render.calls);
+        ok(`lab draw calls in budget (${label})`, calls <= (count > 1 ? 360 : 200), `${calls} calls`);
         ok(`roamers stay in bounds with wall and bench clearance (${label})`,
           floor.length === count && floor.every(({ x, z, clearance }) =>
             x >= -2.8 && x <= 2.8 && z >= -2 && z <= 2.2 && clearance >= 0.2), JSON.stringify(floor));
@@ -323,9 +338,10 @@ const SUITES = {
     p = await open(b, { viewport: { width: 1440, height: 900 }, touch: false });
     await p.evaluate(() => { const c = document.getElementById('enterCard'); scrollTo({ top: c.getBoundingClientRect().bottom + scrollY - innerHeight + 24, behavior: 'instant' }); }); await sleep(1500);
     const pre = await p.evaluate(() => ({ y: scrollY, p: window.__p }));
-    await p.click('#enterCard'); await sleep(1500); await p.keyboard.press('Escape'); await sleep(1000);
+    // the click may scroll the card fully into view first (it moves with the scroll): Exit returns to the spot it was clicked at
+    await p.click('#enterCard'); await sleep(1500); pre.saved = await p.evaluate(() => window.__nav.enter.y); await p.keyboard.press('Escape'); await sleep(1000);
     const back = await st(p);
-    ok('card entry restores', pre.p < 0.75 && !back.entered && Math.abs(back.y - pre.y) < 2 && back.active === 'enterCard', JSON.stringify({ pre, back }));
+    ok('card entry restores', pre.p < 0.75 && !back.entered && Math.abs(pre.saved - pre.y) < 60 && Math.abs(back.y - pre.saved) < 2 && back.active === 'enterCard', JSON.stringify({ pre, back }));
     // walking views stay inside the room (the two high corner views look in from outside on purpose)
     const views = async () => p.evaluate(() => { window.__nav.build(); return window.__nav.views.filter((v) => v.id !== 'over' && v.id !== 'back' && (v.pos.x < -3.05 || v.pos.x > 3.05 || v.pos.z < -2.25 || v.pos.z > 2.45 || v.pos.y > 2.35)).map((v) => v.id + ' ' + v.pos.toArray().map((x) => x.toFixed(2))); });
     const outD = await views();

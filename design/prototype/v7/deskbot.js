@@ -92,7 +92,9 @@ function stepDeskBotTracks(bot, distance) {
 }
 
 function startDeskBots(room) {
-  loadDeskBot().then((model) => {
+  // the lab uses the lite model for every bot (49 meshes, not 443); the case study loads the full one for its explode view
+  const lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => scene);
+  lite.then((model) => {
     const mount = deskBotRig(model.clone());
     mount.position.set(...deskBotSpot);
     const pan = mount.getObjectByName('db_neck_pan'), tilt = mount.getObjectByName('db_neck_tilt');
@@ -103,7 +105,7 @@ function startDeskBots(room) {
     room.add(mount);
   }).catch((error) => console.warn('DeskBot model', error));
 
-  deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene: model }) => {
+  lite.then((model) => {
     deskBotBlocks = [...labRoom.walls, ...labRoom.walkables.slice(1)].map((mesh) => {
       const box = new THREE.Box3().setFromObject(mesh).expandByScalar(0.2);
       box.min.y = -1;

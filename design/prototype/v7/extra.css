@@ -377,3 +377,5 @@ body.piloting.touchy #pad { position: fixed; z-index: 6; left: 0; right: 0; bott
 body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (max-width: 860px) { body.piloting #exitLab { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; } #pilotHint { top: auto; bottom: calc(204px + env(safe-area-inset-bottom, 0px)); white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; } }
 @media (prefers-reduced-motion: reduce) { #pilotHint, #pad .thumb i { transition: none; } }
+/* 861 to 1099 px (small laptops, big phones turned sideways): a narrower panel, and no zoom buttons beside it (the wheel and pinch still zoom), so the bar fits on its left */
+@media (min-width: 861px) and (max-width: 1099px) { #lpanel { width: 360px; } body.lp-open #labbar { left: calc(50% - 188px); } body.lp-open #labbar :is([data-bar="out"], [data-bar="in"]) { display: none; } }
