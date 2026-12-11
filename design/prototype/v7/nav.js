@@ -112,6 +112,8 @@ exitEl.addEventListener('click', () => (piloting() ? releaseControl() : exitLab(
 document.getElementById('enterCard').addEventListener('click', enterLab);
 // inside, the wheel zooms the lens and never scrolls the page
 addEventListener('wheel', (e) => { if (!ENTER.on) return; e.preventDefault(); if (!e.target.closest || !e.target.closest('#lpanel, #lgrid')) cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
+// Chrome sends some wheel and trackpad events as not cancelable: put the page back if one scrolls it
+addEventListener('scroll', () => { if (ENTER.on && Math.abs(scrollY - ENTER.y) > 1) scrollTo({ top: ENTER.y, behavior: 'instant' }); }, { passive: true });
 // the keys that scroll a page do nothing inside (the arrows walk and turn, in lab.js)
 const SCROLL_KEYS = [' ', 'PageUp', 'PageDown', 'Home', 'End'];
 addEventListener('keydown', (e) => { if (ENTER.on && SCROLL_KEYS.includes(e.key) && !(e.target.closest && e.target.closest('input, textarea, button, #lpanel'))) e.preventDefault(); });

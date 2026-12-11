@@ -217,8 +217,10 @@ const SUITES = {
     const h1 = await p.waitForFunction((H) => { const w = [...document.querySelectorAll(H + ' .w')].pop(); return w && getComputedStyle(w).opacity === '1'; }, H, { timeout: 10000 }).then(() => true, () => false);
     ok('heading splits and rises', h0.words >= 3 && h1 && h0.text === 'Five years, one route.', JSON.stringify({ h0, h1 }));
     await p.evaluate(() => { location.hash = '#/projects/ai-native-network-uav'; }); await sleep(2500);
-    await p.click('#tab-results'); await p.waitForFunction(() => document.querySelectorAll('#rbody .kpis strong').length === 4, null, { timeout: 10000 }).catch(() => {});
+    await p.click(await p.isVisible('#tab-results') ? '#tab-results' : '#chips [data-goto="results"]'); await p.waitForFunction(() => document.querySelectorAll('#rbody .kpis strong').length === 4, null, { timeout: 10000 }).catch(() => {});
     const kp = () => p.evaluate(() => [...document.querySelectorAll('#rbody .kpis strong')].map((e) => e.textContent));
+    // on phones the figures start below the screen; they count once they are in view
+    await p.evaluate(() => { const k = document.querySelector('#rbody .kpis'); if (k) k.scrollIntoView({ block: 'center', behavior: 'instant' }); }); await sleep(250);
     const mid = await kp(); await p.waitForFunction(() => [...document.querySelectorAll('#rbody .kpis strong')].map((e) => e.textContent).join('|') === '~98%|~147 MB|32–33%|<50 ms', null, { timeout: 10000 }).catch(() => {}); const end = await kp();
     ok('numbers count up', mid[0] !== '~98%' && end.join('|') === '~98%|~147 MB|32–33%|<50 ms', JSON.stringify({ mid, end }));
     ok('a range does not count', mid[2] === '32–33%', JSON.stringify(mid));
