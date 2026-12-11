@@ -56,7 +56,8 @@ body.booting:not(.booted) .intro .islide > * { animation-play-state: paused; }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(24px); } }
 
 /* on a phone: the photo above, the words below; the badges fill the screen in the last step */
-@media (max-width: 860px) {
+/* phones, and big phones turned sideways (a short landscape screen gets the phone layout) */
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   .intro { height: 300svh; }
   .intro-pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding-top: 76px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); row-gap: 18px; align-items: start; }
   .intro-photo { grid-column: 1; grid-row: 1; width: min(58vw, 300px); justify-self: start; border-radius: 22px; }
@@ -74,7 +75,7 @@ body.booting:not(.booted) .intro .islide > * { animation-play-state: paused; }
   .intro-copy { transition: transform var(--dur-5) var(--ease-out); }
   .intro[data-slide="2"] .intro-copy { transform: translateY(calc(-1 * (min(58vw, 300px) * 1.25 + 18px))); }
 }
-@media (max-width: 860px) and (orientation: landscape) {
+@media (max-width: 860px) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) {
   .intro[data-slide="2"] .intro-copy { transform: none; }
   #aboutBtn { flex: 0 1 auto; }
   .intro-pin { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; padding-top: 64px; }

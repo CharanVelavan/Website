@@ -76,7 +76,7 @@ function introLayout() {
   const foot = introEl.querySelector('.intro-foot').getBoundingClientRect(), head = introEl.querySelector('.islide[data-s="2"] .ihead').getBoundingClientRect();
   const copy = introEl.querySelector('.intro-copy').getBoundingClientRect(), pin = introEl.querySelector('.intro-pin').getBoundingClientRect();
   let R;
-  if (W > 860) R = { l: copy.right + 32, r: W - 24, t: pin.top + 100, b: pin.top + (foot.top - pin.top) - 16 };
+  if (W > 860 && !matchMedia('(max-height: 500px) and (orientation: landscape)').matches) R = { l: copy.right + 32, r: W - 24, t: pin.top + 100, b: pin.top + (foot.top - pin.top) - 16 };
   else if (W > H) R = { l: W * 0.5, r: W - 16, t: pin.top + 70, b: pin.top + (foot.top - pin.top) - 10 };
   else R = { l: 22, r: W - 22, t: pin.top + (head.bottom - pin.top) - 18 + 16, b: pin.top + (foot.top - pin.top) - 14 };
   R.t -= pin.top; R.b -= pin.top;
