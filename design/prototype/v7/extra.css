@@ -70,7 +70,7 @@ body.lite.proj .hero, body.lite.proj main, body.lite.proj footer.status { displa
 .doc .media { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .doc pre.code { display: block; }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   .tl { display: flex; gap: 6px; overflow-x: auto; border: 0; padding-bottom: 2px; scrollbar-width: none; }
   .tl li > * { display: flex; flex-direction: column; width: auto; border: 0; border-radius: 12px; padding: 6px 10px; white-space: nowrap; background: var(--tile); }
   .tl i { display: none; }
@@ -138,7 +138,7 @@ html.theming, html.theming *, html.theming *::before { transition: background-co
 .lockup { white-space: nowrap; } .lockup .ta { font-family: 'Anek Tamil', var(--font-body); font-weight: 600; margin-left: .35em; letter-spacing: 0; }
 /* the desktop card is narrow: the Tamil wraps to its own line as a whole; on phones the card is wide enough for one line */
 .profile .id .lockup .ta { opacity: .85; }
-@media (min-width: 861px) { .profile .id .lockup .ta { display: block; margin: 4px 0 0; } }
+@media (min-width: 861px) and (min-height: 501px), (min-width: 861px) and (orientation: portrait) { .profile .id .lockup .ta { display: block; margin: 4px 0 0; } }
 /* lab layouts: Settings shows the layout choice only with 3D; the carousel gets zoom buttons while the lab is on screen */
 body.lite #setLabSec { display: none; }
 /* once it wraps, the group hugs its pill buttons: their radius (half of 40px) plus the 3px padding */
@@ -152,7 +152,7 @@ body.lite #setLabSec { display: none; }
 #zoomctl span { padding: 0 12px 0 6px; font-size: var(--t1); color: var(--mute); }
 body.lay-carousel:not(.proj):not(.entered) #stage { touch-action: pan-y; }
 /* on phone the chapter card fills the lower half, so the buttons sit at the top of the 3D frame, under the header */
-@media (max-width: 860px) { #zoomctl { left: auto; right: 16px; bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translateY(-8px); } #zoomctl.on { transform: none; } #zoomctl span { display: none; } }
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) { #zoomctl { left: auto; right: 16px; bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translateY(-8px); } #zoomctl.on { transform: none; } #zoomctl span { display: none; } }
 
 /* ===================== the lab (v6): labels, toolbar, overview panel, project grid ===================== */
 button.cue { margin-inline: auto; border: 0; background: var(--solid); color: var(--ink); border-radius: 999px; min-height: 44px; padding: 0 18px; cursor: pointer; font-weight: 600; }
@@ -175,7 +175,7 @@ body.in-lab .hero { pointer-events: none; }
 /* only the lab has it: off with an overview open and in a case study (the lab's frame, which turns it off, doesn't run there) */
 body.proj #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 /* an open overview keeps the toolbar (the tour's Pause lives there); on a wide screen it moves left of the panel */
-@media (min-width: 861px) { body.lp-open #labbar { left: calc(50% - 226px); } body.lp-open #labbar .hint { display: none; } }
+@media (min-width: 861px) and (min-height: 501px), (min-width: 861px) and (orientation: portrait) { body.lp-open #labbar { left: calc(50% - 226px); } body.lp-open #labbar .hint { display: none; } }
 /* while you walk round, or a project's overview is open, the chapter card steps aside */
 body.motion.lp-open .ringch .card, body.motion.exploring .ringch .card { opacity: 0; transform: translateY(12px); pointer-events: none; }
 body.grid-open .ringch .card { visibility: hidden; }
@@ -207,7 +207,7 @@ body.grid-open .ringch .card { visibility: hidden; }
 #lgrid button:hover, #lgrid button:focus-visible { background: var(--tile); }
 #lgrid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
 #lgrid p { grid-column: 1 / -1; margin: 4px 6px; color: var(--mute); font-size: var(--t1); }
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   #labbar { top: calc(62px + env(safe-area-inset-top, 0px)); bottom: auto; transform: translate(-50%, -10px); }
   #labbar .hint { display: none; }
   #labbar button { padding: 0 11px; }
@@ -220,7 +220,7 @@ body.grid-open .ringch .card { visibility: hidden; }
   }
   /* narrow phones: five header pills in 354px. The back pill shows only its arrow (its name stays "Back to the lab") */
   @media (max-width: 400px) { header.bar .pill { padding: 0 11px; white-space: nowrap; } #backBtn .bl { display: none; } }
-  @media (max-width: 400px) { #labbar { max-width: calc(100vw - 16px); } #labbar button { padding: 0 9px; } #labbar [data-bar="out"], #labbar [data-bar="in"] { display: none; } }
+  @media (max-width: 520px) { #labbar { max-width: calc(100vw - 16px); } #labbar button { padding: 0 9px; } #labbar [data-bar="out"], #labbar [data-bar="in"] { display: none; } }
   #lpanel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 64vh; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform var(--dur-3) cubic-bezier(.23,1,.32,1), max-height var(--dur-3) cubic-bezier(.23,1,.32,1), visibility 0s linear var(--dur-3); }
   /* the compact sheet: number, name and one row of buttons, so the project above stays in view; a tap grows it */
   .lp-grab { display: block; position: sticky; top: 0; z-index: 2; width: 100%; height: 22px; margin: 0; padding: 0; border: 0; background: var(--solid); cursor: pointer; }
@@ -319,7 +319,7 @@ body.proj .tnav { display: none; }
 .jd ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--sub); }
 .jd .note { color: var(--mute); font-size: var(--t1); }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   /* phones and tablets: a label over each group, the logos in even columns */
   .logos { flex-direction: column; align-items: stretch; gap: 12px; }
   .lgroup { flex-direction: column; align-items: stretch; gap: 0; }
@@ -360,7 +360,7 @@ body.entered #labbar [data-bar="tour"], body.entered #labbar [data-bar="reset"],
 #exitLab:hover { background: var(--tile); }
 @keyframes lab-in { from { opacity: 0; transform: translateY(-6px); } }
 #labbar .hint.in, body.entered #labbar .hint:not(.in) { display: none; } body.entered #labbar .hint.in { display: inline; }
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   #exitLab { top: auto; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   body.entered #labbar .hint { display: none !important; }
 }
@@ -375,10 +375,10 @@ body.piloting.touchy #pad { position: fixed; z-index: 6; left: 0; right: 0; bott
 #pad .thumb::before { content: ''; position: absolute; width: 132px; height: 132px; border-radius: 50%; background: color-mix(in srgb, var(--solid) 55%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 14%, transparent); backdrop-filter: blur(6px); }
 #pad .thumb i { position: relative; width: 54px; height: 54px; border-radius: 50%; background: var(--ac); box-shadow: 0 6px 18px color-mix(in srgb, var(--ac) 40%, transparent); transition: transform 90ms linear; }
 body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
-@media (max-width: 860px) { body.piloting #exitLab { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; } #pilotHint { top: auto; bottom: calc(204px + env(safe-area-inset-bottom, 0px)); white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; } }
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) { body.piloting #exitLab { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; } #pilotHint { top: auto; bottom: calc(204px + env(safe-area-inset-bottom, 0px)); white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; } }
 @media (prefers-reduced-motion: reduce) { #pilotHint, #pad .thumb i { transition: none; } }
 /* 861 to 1099 px (small laptops, big phones turned sideways): a narrower panel, and no zoom buttons beside it (the wheel and pinch still zoom), so the bar fits on its left */
-@media (min-width: 861px) and (max-width: 1099px) { #lpanel { width: 360px; } body.lp-open #labbar { left: calc(50% - 188px); } body.lp-open #labbar :is([data-bar="out"], [data-bar="in"]) { display: none; } }
+@media (min-width: 861px) and (max-width: 1099px) and (min-height: 501px), (min-width: 861px) and (max-width: 1099px) and (orientation: portrait) { #lpanel { width: 360px; } body.lp-open #labbar { left: calc(50% - 188px); } body.lp-open #labbar :is([data-bar="out"], [data-bar="in"]) { display: none; } }
 /* motion.js: headings rise word by word once they come into view */
 .split .w { display: inline-block; opacity: 0; transform: translateY(.35em); transition: opacity 420ms cubic-bezier(.165,.84,.44,1), transform 420ms cubic-bezier(.165,.84,.44,1); transition-delay: calc(var(--i) * 45ms); }
 .split.in .w, section.ch .card.in .split .w { opacity: 1; transform: none; }

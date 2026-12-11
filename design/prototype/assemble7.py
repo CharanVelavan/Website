@@ -68,7 +68,7 @@ head = '''<meta charset="utf-8">
 <meta name="theme-color" content="#F7F7F7">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 '''
-out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + R('extra.css') + R('intro.css') + '@media (max-width: 860px) {\n' + R('proj-phone.css') + '}\n</style>\n' + R('body.html').replace('<!--@intrologos-->', intro_logos()).replace('<!--@about-->', about()) + '''<script type="importmap">
+out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + R('extra.css') + R('intro.css') + '@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {\n' + R('proj-phone.css') + '}\n</style>\n' + R('body.html').replace('<!--@intrologos-->', intro_logos()).replace('<!--@about-->', about()) + '''<script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",

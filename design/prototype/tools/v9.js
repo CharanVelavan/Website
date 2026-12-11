@@ -231,7 +231,7 @@ const SUITES = {
   },
   // the lab bar stays on screen and clear of an open project panel, at every width that puts the panel at the side
   async barfit(b) {
-    for (const [w, h, touch] of [[952, 427, true], [900, 700, false], [861, 700, false], [1024, 768, true], [1280, 800, false], [1440, 900, false]]) {
+    for (const [w, h, touch] of [[426, 844, true], [390, 844, true], [354, 780, true], [780, 354, true], [913, 323, true], [952, 427, true], [900, 700, false], [861, 700, false], [1024, 768, true], [1280, 800, false], [1440, 900, false]]) {
       const p = await open(b, { viewport: { width: w, height: h }, touch });
       await toStop(p, 1); await p.waitForFunction(() => document.body.classList.contains('lp-open'), null, { timeout: 15000 }).catch(() => {}); await sleep(900);
       const r = await p.evaluate(() => { const a = document.getElementById('labbar').getBoundingClientRect(), q = document.getElementById('lpanel').getBoundingClientRect(); return { open: document.body.classList.contains('lp-open'), l: Math.round(a.left), r: Math.round(a.right), t: Math.round(a.top), b: Math.round(a.bottom), pl: Math.round(q.left), pt: Math.round(q.top), pb: Math.round(q.bottom), side: q.left > innerWidth / 2 }; });

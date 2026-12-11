@@ -1,6 +1,7 @@
 // ===================== 3D or Lite =====================
 const BASE_TITLE = document.title;
-const narrow = () => matchMedia('(max-width: 860px)').matches;
+// phones, and big phones turned sideways (a short landscape screen gets the phone layout, as in the CSS)
+const narrow = () => matchMedia('(max-width: 860px), (max-height: 500px) and (orientation: landscape)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }

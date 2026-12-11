@@ -163,7 +163,7 @@ kbd { font-family: var(--font-body); font-size: var(--t1); border: 0; border-rad
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 12; transform: translate(-50%, 16px); opacity: 0; background: #15161A; color: #F4F2ED; border-radius: 14px; padding: 11px 15px; font-size: var(--t1); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); transition-duration: var(--dur-3); }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   /* cards scroll under the header on phone: fade the page colour in behind the buttons so text never runs under them */
   body:not(.proj) header.bar { background: linear-gradient(180deg, var(--bg) 62%, transparent); }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -189,6 +189,8 @@ kbd { font-family: var(--font-body); font-size: var(--t1); border: 0; border-rad
   .btn, .chips button, .tl li > button, .tabs button, .pill.sm, .modes button, .arch button, .flow button, .skills button, .proofl a, .recog a { min-height: 44px; box-sizing: border-box; }
   .btn, .chips button, .pill.sm, .modes button { display: inline-flex; align-items: center; }
 }
+/* a phone turned sideways: the profile card stays beside the page, not a full-width photo */
+@media (orientation: landscape) and (max-height: 500px) { .hero-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } .profile { align-self: start; } }
 /* press and hover: every button and tile answers a press; hover effects only where there is a real pointer */
 :is(.btn, .pill, .chips button, .layer, .seg button, .theme, .tl li > button, .endc, .flow button, .media button, .proofl a, .arch button, .modes button, #chips button, .bom button, .skills button):active, .cell:active .ph { transform: scale(.97); }
 .ph { transition: transform var(--dur-1) var(--ease-out); }
