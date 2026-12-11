@@ -95,3 +95,14 @@ h4.sub { margin: 4px 0 -4px; font: 600 var(--t1) var(--font-body); color: var(--
 .real tbody tr:nth-child(odd) td { background: var(--tile); }
 .real td:first-child { padding-left: 10px; border-radius: 8px 0 0 8px; } .real td:last-child { border-radius: 0 8px 8px 0; }
 .media .play { width: 9px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+
+.deskbot-bom { max-width: 100%; overflow-x: auto; }
+.deskbot-bom th { text-align: left; }
+.deskbot-bom tbody th { font-weight: 400; }
+.deskbot-bom :is(td, th):nth-child(4) { white-space: nowrap; }
+.deskbot-explode .btn[aria-pressed="true"] { background: var(--inv); color: var(--invfg); }
+#litedoc .deskbot-explode { display: none; }
+.rbody.swap > .deskbot-explode { animation-duration: 200ms; animation-timing-function: cubic-bezier(.165,.84,.44,1); }
+@media (prefers-reduced-motion: reduce) {
+  .rbody.swap > .deskbot-explode { animation: none; }
+}

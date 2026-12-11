@@ -60,9 +60,9 @@ def about():
 bays = [f for f in ['bay-ba.js', 'bay-ne.js', 'bay-sw.js', 'bay-tz.js', 'bay-or.js', 'bay-de.js', 'bay-wb.js', 'bay-ss.js', 'bay-sa.js'] if os.path.exists(f)]
 head = '''<meta charset="utf-8">
 <title>Living Lab 3D</title>
-<meta name="description" content="Charan Velavan — Embedded and firmware engineer. Nine projects, from circuit board to 5G link, in a 3D lab.">
+<meta name="description" content="Charan Velavan — Embedded and firmware engineer. Ten projects, from circuit board to 5G link, in a 3D lab.">
 <meta property="og:title" content="Charan Velavan — Embedded &amp; Firmware Engineer">
-<meta property="og:description" content="Drones, robots, 5G, THz filters and an Alexa skill: nine projects in a 3D lab.">
+<meta property="og:description" content="Drones, robots, 5G, THz filters and an Alexa skill: ten projects in a 3D lab.">
 <meta property="og:image" content="og/home.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F7F7F7">
@@ -76,6 +76,6 @@ out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + 
 } }
 </script>
 <script type="module">
-''' + R('cases.js') + R('ui.js').replace('// ===================== Lite stops here', R('settings.js') + '\n// ===================== Lite stops here') + R('scene.js') + R('core3d.js') + R('ring.js') + R('layouts.js') + labmeta() + R('lab.js') + R('nav.js') + R('pilot.js') + R('bays-blender.js') + ''.join(R(b) for b in bays) + R('intro.js') + R('frame.js') + '</script>\n'
+''' + 'const DESKBOT_BOM = ' + R('../../../src/content/deskbot-bom.json').strip() + ';\n' + R('cases.js') + R('ui.js').replace('// ===================== Lite stops here', R('settings.js') + '\n// ===================== Lite stops here') + R('scene.js') + R('core3d.js') + R('ring.js') + R('layouts.js') + labmeta() + R('lab.js') + R('nav.js') + R('pilot.js') + R('deskbot.js') + R('bays-blender.js') + ''.join(R(b) for b in bays) + R('intro.js') + R('frame.js') + '</script>\n'
 open('../living-lab-v7.html', 'w').write(out)
 print(len(out), bays)

@@ -52,6 +52,7 @@ const RING_OBJ = {
   tz: () => { thz.children.slice(1).forEach((c) => { c.visible = false; }); thz.scale.setScalar(6); thz.rotation.x = 0.6; return { o: thz, h: 0.62, top: 0.24 }; },
   sw: () => { holo.scale.setScalar(1.6); holo.position.y = 0.32; return { o: holo, h: 0.62, top: 0.5, idle: (t, dt) => { holo.rotation.y += dt * 0.3; } }; },
   ss: () => ({ o: buildSkimmer(), h: 0.42, top: 0.36 }),
+  p10: () => ({ o: new THREE.Group(), h: 0.42, top: 0.42 }),
   sa: () => ({ o: buildEcho(), h: 0.62, top: 0.48, idle: (t) => { echoRing.emissiveIntensity = 0.5 + 0.4 * Math.sin(t * 2.4); } })
 };
 const plinths = RING.map((r, k) => {
