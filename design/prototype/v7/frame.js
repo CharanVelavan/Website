@@ -342,6 +342,8 @@ function frame() {
   stepTweens(rawDt);
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
   cullTags();
+  // the intro, above the hero, draws its own scene
+  if (!route && introFrame(rawDt)) return;
   // while the hero covers the whole screen there is nothing to draw
   if (!route && ((smoothP < 0.004 && scrollP < 0.004) || covered)) return;
   // a new pixel ratio resizes (and so clears) the canvas: change it before drawing, never after

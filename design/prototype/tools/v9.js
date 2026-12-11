@@ -10,6 +10,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = TOUCH, init } = {}) {
   const c = await b.newContext({ viewport, isMobile: touch, hasTouch: touch });
+  // the boot terminal plays on a first visit only; the intro suite checks it
+  await c.addInitScript(() => { try { localStorage.setItem('boot-seen', '1'); } catch (e) {} });
   if (init) await c.addInitScript(init);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   await p.goto('file://' + path.resolve(file), { waitUntil: 'load' });
@@ -323,6 +325,52 @@ const SUITES = {
     p = await c.newPage(); await p.goto('file://' + path.resolve(file), { waitUntil: 'load' }); await sleep(1500);
     const lite = await p.evaluate(() => ({ lite: document.body.classList.contains('lite'), shown: [...document.querySelectorAll('#enterCard, #enterBtn')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => e.id) }));
     ok('lite hides enter', lite.lite && !lite.shown.length, JSON.stringify(lite));
+    await p.close();
+  }
+
+  ,
+  // step 3: the terminal boot, the 3D intro and its logo burst, the About panel
+  async intro(b) {
+    const vp = VP || { width: 1440, height: 900 };
+    const fresh = async () => { const c = await b.newContext({ viewport: vp, isMobile: TOUCH, hasTouch: TOUCH }); const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto('file://' + path.resolve(file), { waitUntil: 'domcontentloaded' }); return p; };
+    const bootOn = (p) => p.evaluate(() => { const e = document.getElementById('boot'); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; });
+    let p = await fresh();
+    const shown = await bootOn(p);
+    await p.waitForFunction(() => /whoami/.test(document.querySelector('#boot pre').textContent), null, { timeout: 5000 }).catch(() => {});
+    const typed = await p.evaluate(() => (document.querySelector('#boot pre') || {}).textContent || '');
+    const gone = await p.waitForFunction(() => document.getElementById('boot').hidden, null, { timeout: 6000 }).then(() => true, () => false);
+    ok('boot types whoami', shown && /whoami/.test(typed) && gone, JSON.stringify({ shown, typed: typed.slice(0, 60), gone }));
+    await p.reload({ waitUntil: 'domcontentloaded' }); await sleep(300);
+    ok('return visit skips boot', !await bootOn(p), 'boot showed again');
+    const q = await fresh(); await sleep(300); await q.keyboard.press('Enter'); await sleep(600);
+    ok('key skips boot', !await bootOn(q), 'boot still on 600 ms after a key'); await q.close();
+    // the slides follow the scroll
+    await p.waitForFunction(() => window.__intro && window.__intro.badges.length, null, { timeout: 60000 });
+    const at = async (f, ms = 900) => { await p.evaluate((f) => { const s = document.getElementById('intro'); scrollTo({ top: s.offsetTop + f * (s.offsetHeight - innerHeight), behavior: 'instant' }); }, f); await sleep(ms); return p.evaluate(() => document.getElementById('intro').dataset.slide); };
+    const slides = [await at(0.05), await at(0.45), await at(0.9)];
+    ok('slides follow scroll', slides.join() === '0,1,2', slides.join());
+    // the logos fly at the viewer on the way in, then land in a grid on screen
+    let near = 9;
+    for (let f = 0.55; f <= 0.9; f += 0.05) { await at(f, 350); near = Math.min(near, await p.evaluate(() => Math.min(...window.__intro.badges.filter((m) => m.visible).map((m) => m.position.distanceTo(window.__intro.cam.position))))); }
+    ok('badges pop out', near < 5, `closest ${near.toFixed(2)} m`);
+    await at(1, 2500);
+    const bd = await p.evaluate(() => window.__intro.badges.map((m) => { const v = m.position.clone().project(window.__intro.cam); return [m.visible, +v.x.toFixed(2), +v.y.toFixed(2), v.z < 1]; }));
+    ok('badges land on screen', bd.length === 7 && bd.every(([vis, x, y, z]) => vis && Math.abs(x) < 0.97 && Math.abs(y) < 0.97 && z), JSON.stringify(bd));
+    ok('intro draws', await p.evaluate(() => window.__intro.drawn > 0), 'no intro frames drawn');
+    // the About panel opens, Escape closes it, focus comes back
+    await p.click('#aboutBtn'); await sleep(500);
+    const open1 = await p.evaluate(() => { const d = document.getElementById('about'); return d.open && /Grundfos/.test(d.textContent) && /SSN/.test(d.textContent); });
+    await p.keyboard.press('Escape'); await sleep(400);
+    const shut = await p.evaluate(() => !document.getElementById('about').open && document.activeElement.id === 'aboutBtn');
+    ok('about panel', open1 && shut, JSON.stringify({ open1, shut }));
+    // past the intro the hero and the lab behave as before
+    await p.evaluate(() => { const h = document.getElementById('top'); scrollTo({ top: h.offsetTop, behavior: 'instant' }); }); await sleep(800);
+    ok('hero after intro', await p.evaluate(() => (window.__p || 0) < 0.05 && getComputedStyle(document.getElementById('veil')).clipPath === 'none'), 'lab moved or veil still clipped at the hero');
+    // the ending: the contact card is the same terminal, and types the ASCII sign-off when it comes into view
+    await p.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' })); await sleep(3500);
+    const end = await p.evaluate(() => { const pre = document.querySelector('#contact .ascii'); return pre ? { text: pre.textContent, done: document.getElementById('contact').classList.contains('typed') } : null; });
+    ok('ending types ascii', end && end.done && /\|____/.test(end.text) && /build --together/.test(end.text), JSON.stringify(end));
+    ok('no page errors (intro)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   }
 

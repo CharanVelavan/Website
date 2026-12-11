@@ -18,6 +18,61 @@
   </div>
 </header>
 
+<div id="boot" hidden aria-hidden="true"><div class="term"><div class="tbar"><i></i><i></i><i></i><span>charan@lab: ~</span></div><pre></pre></div></div>
+<script>
+// the boot terminal: first visit only, never with reduced motion; a key, a tap or the wheel skips it. Plain script, so it runs before the 3D loads.
+(function () {
+  var el = document.getElementById('boot'), pre = el.querySelector('pre'), seen = null;
+  try { seen = localStorage.getItem('boot-seen'); } catch (e) {}
+  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var P = '<b>charan@lab</b>:~$ ', steps = [[P, 0], ['whoami', 70], ['\nCharan Velavan', 0, 160], ['\nM.E. Communication Systems · SSN College of Engineering', 0, 120], ['\nEmbedded R&amp;D intern · Grundfos', 0, 120], ['\n' + P, 0, 260], ['./enter --lab', 45], ['\n<i>opening the lab ... ok</i>', 0, 220]];
+  var html = '', i = 0, k = 0, done = false, timer;
+  function end() {
+    if (done) return; done = true; clearTimeout(timer);
+    try { localStorage.setItem('boot-seen', '1'); } catch (e) {}
+    ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) { removeEventListener(t, end, true); });
+    el.classList.add('out'); document.body.classList.add('booted');
+    setTimeout(function () { el.hidden = true; }, 360);
+  }
+  function tick() {
+    var s = steps[i]; if (!s) { timer = setTimeout(end, 380); return; }
+    if (s[1]) { html += s[0][k++]; pre.innerHTML = html + '<span class="cur"></span>'; if (k < s[0].length) { timer = setTimeout(tick, s[1]); return; } }
+    else { html += s[0]; pre.innerHTML = html + '<span class="cur"></span>'; }
+    k = 0; i++; timer = setTimeout(tick, (steps[i] && steps[i][2]) || 140);
+  }
+  ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, end, { capture: true, passive: true }); });
+  el.hidden = false; document.body.classList.add('booting'); timer = setTimeout(tick, 200);
+})();
+</script>
+
+<section class="intro" id="intro" aria-labelledby="introName" data-slide="0">
+  <div class="intro-pin">
+    <figure class="intro-photo" id="introPhoto"><img src="img/photo.webp" alt="Charan Velavan" width="480" height="600"><figcaption><span class="dot" aria-hidden="true"></span> Open to work · Chennai</figcaption></figure>
+    <div class="intro-copy">
+      <div class="islide" data-s="0">
+        <p class="ikick">Hi, I am</p>
+        <h2 class="iname" id="introName">Charan <em>Velavan.</em></h2>
+        <p class="isub">M.E. Communication Systems at SSN<br>Embedded R&amp;D intern at Grundfos</p>
+      </div>
+      <div class="islide" data-s="1">
+        <p class="ikick">What I do</p>
+        <h2 class="ihead">I build embedded systems <em>end to end.</em></h2>
+        <ul class="ilayers"><li><b>01</b> Hardware</li><li><b>02</b> Firmware &amp; RTOS</li><li><b>03</b> On-device AI</li><li><b>04</b> The 5G link</li></ul>
+      </div>
+      <div class="islide" data-s="2">
+        <p class="ikick">Where I have been</p>
+        <h2 class="ihead">Worked at, and <em>won with.</em></h2>
+        <!--@intrologos-->
+      </div>
+    </div>
+    <div class="intro-foot">
+      <button type="button" class="btn primary" id="aboutBtn" aria-haspopup="dialog" aria-controls="about">Tap to know more about me</button>
+      <span class="iscroll" aria-hidden="true">Scroll <i></i></span>
+    </div>
+  </div>
+</section>
+<dialog id="about" aria-labelledby="aboutTitle"><!--@about--></dialog>
+
 <section class="hero" id="top" aria-label="Overview">
   <div class="hero-grid">
     <div class="aside">
@@ -57,8 +112,15 @@
   </section>
 <!--@chapters-->
   <section class="ch" data-ch="3" id="contact">
-    <div class="card">
-      <h2>Let's build <em>the next one.</em></h2>
+    <div class="card endterm">
+      <div class="tbar" aria-hidden="true"><i></i><i></i><i></i><span>charan@lab: ~</span></div>
+      <pre class="ascii" aria-hidden="true"><b>charan@lab</b>:~$ ./build --together
+ _        _   _      _         _ _    _ 
+| |   ___| |_( )___ | |__ _  _(_) |__| |
+| |__/ -_)  _|/(_-&lt; | '_ \ || | | / _` |
+|____\___|\__| /__/ |_.__/\_,_|_|_\__,_|
+<i>together.</i></pre>
+      <h2 class="vh">Let's build together.</h2>
       <p>Open to embedded, firmware and wireless engineering roles.</p>
       <div class="email" id="email">Charanvelavan12@gmail.com</div>
       <div class="actions">
