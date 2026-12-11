@@ -1,0 +1,1827 @@
+[
+  {
+    "node": "db_torso_shell",
+    "label": "Torso Shell",
+    "bom": null
+  },
+  {
+    "node": "db_chest_bezel",
+    "label": "Chest Bezel",
+    "bom": null
+  },
+  {
+    "node": "db_light_bar",
+    "label": "Light Bar",
+    "bom": null
+  },
+  {
+    "node": "db_side_accent_l",
+    "label": "Side Accent (left)",
+    "bom": null
+  },
+  {
+    "node": "db_side_accent_r",
+    "label": "Side Accent (right)",
+    "bom": null
+  },
+  {
+    "node": "db_speaker_membrane",
+    "label": "Speaker Membrane",
+    "bom": null
+  },
+  {
+    "node": "db_sensor_window_r",
+    "label": "Sensor Window (right)",
+    "bom": null
+  },
+  {
+    "node": "db_sensor_window_l",
+    "label": "Sensor Window (left)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_bearing_624_l",
+    "label": "Shoulder Bearing 624 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_felt_shoulder_l",
+    "label": "Felt Shoulder (left)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_bearing_624_r",
+    "label": "Shoulder Bearing 624 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_felt_shoulder_r",
+    "label": "Felt Shoulder (right)",
+    "bom": null
+  },
+  {
+    "node": "db_top_cap",
+    "label": "Top Cap",
+    "bom": null
+  },
+  {
+    "node": "db_gasket_cap",
+    "label": "Gasket Cap",
+    "bom": null
+  },
+  {
+    "node": "db_felt_pan",
+    "label": "Felt Pan",
+    "bom": null
+  },
+  {
+    "node": "db_m3x8_iso7380",
+    "label": "M3x8 ISO7380",
+    "bom": null
+  },
+  {
+    "node": "db_m3x8_iso7380_1",
+    "label": "M3x8 ISO7380 (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x8_iso7380_2",
+    "label": "M3x8 ISO7380 (2)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x8_iso7380_3",
+    "label": "M3x8 ISO7380 (3)",
+    "bom": null
+  },
+  {
+    "node": "db_rear_door",
+    "label": "Rear Door",
+    "bom": null
+  },
+  {
+    "node": "db_gasket_door",
+    "label": "Gasket Door",
+    "bom": null
+  },
+  {
+    "node": "db_usb_plug_tpu",
+    "label": "USB Plug TPU",
+    "bom": null
+  },
+  {
+    "node": "db_filter_frame_inlet",
+    "label": "Filter Frame Inlet",
+    "bom": null
+  },
+  {
+    "node": "db_filter_pad_inlet",
+    "label": "Filter Pad Inlet",
+    "bom": null
+  },
+  {
+    "node": "db_filter_frame_outlet",
+    "label": "Filter Frame Outlet",
+    "bom": null
+  },
+  {
+    "node": "db_filter_pad_outlet",
+    "label": "Filter Pad Outlet",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_iso7380",
+    "label": "M3x10 ISO7380",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_iso7380_1",
+    "label": "M3x10 ISO7380 (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_iso7380_2",
+    "label": "M3x10 ISO7380 (2)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_iso7380_3",
+    "label": "M3x10 ISO7380 (3)",
+    "bom": null
+  },
+  {
+    "node": "db_pan_servo_mg90s",
+    "label": "Pan Servo MG90S",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_shoulder_servo_l_mg90s",
+    "label": "Shoulder Servo L MG90S",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_shoulder_servo_r_mg90s",
+    "label": "Shoulder Servo R MG90S",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_drive_motor_l",
+    "label": "Drive Motor (left)",
+    "bom": "DRV-01"
+  },
+  {
+    "node": "db_drive_motor_r",
+    "label": "Drive Motor (right)",
+    "bom": "DRV-01"
+  },
+  {
+    "node": "db_battery_3s1p_21700",
+    "label": "21700 battery pack",
+    "bom": "PWR-01"
+  },
+  {
+    "node": "db_main_switch",
+    "label": "Main Switch",
+    "bom": "PWR-03"
+  },
+  {
+    "node": "db_estop",
+    "label": "E-stop switch",
+    "bom": "PWR-03"
+  },
+  {
+    "node": "db_esp32_devkit",
+    "label": "ESP32 DevKit",
+    "bom": "CTRL-01"
+  },
+  {
+    "node": "db_fuse_f0_holder",
+    "label": "Fuse F0 holder",
+    "bom": "PWR-03"
+  },
+  {
+    "node": "db_pi_active_cooler",
+    "label": "Pi Active Cooler",
+    "bom": "SBC-01"
+  },
+  {
+    "node": "db_ai_kit_hat_pcb",
+    "label": "AI Kit HAT board",
+    "bom": "SBC-02"
+  },
+  {
+    "node": "db_hailo8l_m2_2242",
+    "label": "Hailo8L M2 2242",
+    "bom": "SBC-02"
+  },
+  {
+    "node": "db_pan_bearing_6804",
+    "label": "Pan Bearing 6804",
+    "bom": "MECH-02"
+  },
+  {
+    "node": "db_pan_servo_horn",
+    "label": "Pan Servo Horn",
+    "bom": null
+  },
+  {
+    "node": "db_pi_rear_plate",
+    "label": "Pi Rear Plate",
+    "bom": null
+  },
+  {
+    "node": "db_battery_tray",
+    "label": "Battery Tray",
+    "bom": null
+  },
+  {
+    "node": "db_pcb_carrier",
+    "label": "PCB Carrier",
+    "bom": null
+  },
+  {
+    "node": "db_pca9685_shelf",
+    "label": "PCA9685 Shelf",
+    "bom": null
+  },
+  {
+    "node": "db_drv_bracket",
+    "label": "DRV Bracket",
+    "bom": null
+  },
+  {
+    "node": "db_esp32_cradle",
+    "label": "ESP32 Cradle",
+    "bom": null
+  },
+  {
+    "node": "db_pan_servo_mount",
+    "label": "Pan Servo Mount",
+    "bom": null
+  },
+  {
+    "node": "db_speaker_ring",
+    "label": "Speaker Ring",
+    "bom": null
+  },
+  {
+    "node": "db_pan_hub",
+    "label": "Pan Hub",
+    "bom": null
+  },
+  {
+    "node": "db_motor_face_plate_l",
+    "label": "Motor Face Plate (left)",
+    "bom": null
+  },
+  {
+    "node": "db_motor_face_plate_r",
+    "label": "Motor Face Plate (right)",
+    "bom": null
+  },
+  {
+    "node": "db_powerboard",
+    "label": "Power board",
+    "bom": "PCB-01"
+  },
+  {
+    "node": "db_pi5",
+    "label": "Raspberry Pi 5",
+    "bom": "SBC-01"
+  },
+  {
+    "node": "db_chest_lcd_12030",
+    "label": "Chest LCD",
+    "bom": "DSP-02"
+  },
+  {
+    "node": "db_pca9685",
+    "label": "PCA9685",
+    "bom": "DRV-02"
+  },
+  {
+    "node": "db_drv8871_l",
+    "label": "DRV8871 (left)",
+    "bom": "DRV-02"
+  },
+  {
+    "node": "db_drv8871_r",
+    "label": "DRV8871 (right)",
+    "bom": "DRV-02"
+  },
+  {
+    "node": "db_amp_max98357a",
+    "label": "MAX98357A amplifier",
+    "bom": "AUD-01"
+  },
+  {
+    "node": "db_speaker_3968",
+    "label": "3968 speaker",
+    "bom": "AUD-01"
+  },
+  {
+    "node": "db_tilt_servo_mg996r",
+    "label": "Tilt Servo MG996R",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_tilt_bracket",
+    "label": "Tilt Bracket",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_pan",
+    "label": "Screw M2 Pan",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_pan_1",
+    "label": "Screw M2 Pan (1)",
+    "bom": null
+  },
+  {
+    "node": "db_tilt_idler_pin_d4",
+    "label": "Tilt Idler Pin D4",
+    "bom": null
+  },
+  {
+    "node": "db_tilt_eclip",
+    "label": "Tilt Eclip",
+    "bom": null
+  },
+  {
+    "node": "db_rib_overservo",
+    "label": "Rib OverServo",
+    "bom": null
+  },
+  {
+    "node": "db_rib_fold_drop",
+    "label": "Rib Fold Drop",
+    "bom": null
+  },
+  {
+    "node": "db_harness_bundle_drop",
+    "label": "Harness Bundle Drop",
+    "bom": null
+  },
+  {
+    "node": "db_tpu_seal_static",
+    "label": "TPU Seal Static",
+    "bom": null
+  },
+  {
+    "node": "db_head_deck",
+    "label": "Head Deck",
+    "bom": null
+  },
+  {
+    "node": "db_tilt_bearing_624",
+    "label": "Tilt Bearing 624",
+    "bom": null
+  },
+  {
+    "node": "db_roll_servo_es9051",
+    "label": "Roll Servo ES9051",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_gimbal_cradle",
+    "label": "Gimbal Cradle",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_servo",
+    "label": "Screw M2 Servo",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_servo_1",
+    "label": "Screw M2 Servo (1)",
+    "bom": null
+  },
+  {
+    "node": "db_roll_pin_d4",
+    "label": "Roll Pin D4",
+    "bom": null
+  },
+  {
+    "node": "db_roll_eclip",
+    "label": "Roll Eclip",
+    "bom": null
+  },
+  {
+    "node": "db_brow_fascia",
+    "label": "Brow Fascia",
+    "bom": null
+  },
+  {
+    "node": "db_window_clay_ring",
+    "label": "Window Clay Ring",
+    "bom": null
+  },
+  {
+    "node": "db_window_clear",
+    "label": "Window Clear",
+    "bom": null
+  },
+  {
+    "node": "db_window_gasket",
+    "label": "Window Gasket",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_5_retain",
+    "label": "Screw M2.5 Retain",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_5_fascia",
+    "label": "Screw M2.5 Fascia",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_5_fascia_1",
+    "label": "Screw M2.5 Fascia (1)",
+    "bom": null
+  },
+  {
+    "node": "db_camera_carrier",
+    "label": "Camera Carrier",
+    "bom": null
+  },
+  {
+    "node": "db_camera_module3_pcb",
+    "label": "Camera Module3 PCB",
+    "bom": "CAM-01"
+  },
+  {
+    "node": "db_camera_af_body",
+    "label": "Camera AF Body",
+    "bom": "CAM-01"
+  },
+  {
+    "node": "db_camera_lens",
+    "label": "Camera Lens",
+    "bom": "CAM-01"
+  },
+  {
+    "node": "db_camera_fpc_connector",
+    "label": "Camera FPC Connector",
+    "bom": "CAM-01"
+  },
+  {
+    "node": "db_screw_m2_camera",
+    "label": "Screw M2 Camera",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_camera_1",
+    "label": "Screw M2 Camera (1)",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_camera_2",
+    "label": "Screw M2 Camera (2)",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_camera_3",
+    "label": "Screw M2 Camera (3)",
+    "bom": null
+  },
+  {
+    "node": "db_head_pod",
+    "label": "Head Pod",
+    "bom": null
+  },
+  {
+    "node": "db_eye_mount_cup_right",
+    "label": "Eye Mount Cup Right",
+    "bom": null
+  },
+  {
+    "node": "db_eye_mount_cup_left",
+    "label": "Eye Mount Cup Left",
+    "bom": null
+  },
+  {
+    "node": "db_cable_deck",
+    "label": "Cable Deck",
+    "bom": null
+  },
+  {
+    "node": "db_tpu_seal_pod",
+    "label": "TPU Seal Pod",
+    "bom": null
+  },
+  {
+    "node": "db_housing",
+    "label": "Left eye housing",
+    "bom": null
+  },
+  {
+    "node": "db_roll_bearing_624_a",
+    "label": "Left eye roll bearing 624 a",
+    "bom": null
+  },
+  {
+    "node": "db_roll_bearing_624_b",
+    "label": "Left eye roll bearing 624 b",
+    "bom": null
+  },
+  {
+    "node": "db_retaining_ring",
+    "label": "Left eye retaining ring",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_retain",
+    "label": "Left eye screw m2 retain",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_retain_1",
+    "label": "Left eye screw m2 retain (1)",
+    "bom": null
+  },
+  {
+    "node": "db_bulkhead",
+    "label": "Left eye bulkhead",
+    "bom": null
+  },
+  {
+    "node": "db_roll_horn",
+    "label": "Left eye roll horn",
+    "bom": null
+  },
+  {
+    "node": "db_faceplate",
+    "label": "Left eye faceplate",
+    "bom": null
+  },
+  {
+    "node": "db_glowring",
+    "label": "Left eye glowring",
+    "bom": null
+  },
+  {
+    "node": "db_sensor",
+    "label": "Left eye sensor",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_1",
+    "label": "Left eye screw m2 1",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_2",
+    "label": "Left eye screw m2 2",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_3",
+    "label": "Left eye screw m2 3",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_4",
+    "label": "Left eye screw m2 4",
+    "bom": null
+  },
+  {
+    "node": "db_ventmodule",
+    "label": "Left eye ventmodule",
+    "bom": null
+  },
+  {
+    "node": "db_lcd_glass_standin",
+    "label": "Left eye lcd glass standin",
+    "bom": "DSP-01"
+  },
+  {
+    "node": "db_lcd_pcb_standin",
+    "label": "Left eye lcd pcb standin",
+    "bom": "DSP-01"
+  },
+  {
+    "node": "db_eye_roll_skirt_right",
+    "label": "Left eye eye roll skirt right",
+    "bom": null
+  },
+  {
+    "node": "db_housing_2",
+    "label": "Right eye housing",
+    "bom": null
+  },
+  {
+    "node": "db_roll_bearing_624_a_2",
+    "label": "Right eye roll bearing 624 a",
+    "bom": null
+  },
+  {
+    "node": "db_roll_bearing_624_b_2",
+    "label": "Right eye roll bearing 624 b",
+    "bom": null
+  },
+  {
+    "node": "db_retaining_ring_2",
+    "label": "Right eye retaining ring",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_retain_2",
+    "label": "Right eye screw m2 retain",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_retain_1_2",
+    "label": "Right eye screw m2 retain (1)",
+    "bom": null
+  },
+  {
+    "node": "db_bulkhead_2",
+    "label": "Right eye bulkhead",
+    "bom": null
+  },
+  {
+    "node": "db_roll_horn_2",
+    "label": "Right eye roll horn",
+    "bom": null
+  },
+  {
+    "node": "db_faceplate_2",
+    "label": "Right eye faceplate",
+    "bom": null
+  },
+  {
+    "node": "db_glowring_2",
+    "label": "Right eye glowring",
+    "bom": null
+  },
+  {
+    "node": "db_sensor_2",
+    "label": "Right eye sensor",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_1_2",
+    "label": "Right eye screw m2 1",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_2_2",
+    "label": "Right eye screw m2 2",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_3_2",
+    "label": "Right eye screw m2 3",
+    "bom": null
+  },
+  {
+    "node": "db_screw_m2_4_2",
+    "label": "Right eye screw m2 4",
+    "bom": null
+  },
+  {
+    "node": "db_ventmodule_2",
+    "label": "Right eye ventmodule",
+    "bom": null
+  },
+  {
+    "node": "db_lcd_glass_standin_2",
+    "label": "Right eye lcd glass standin",
+    "bom": "DSP-01"
+  },
+  {
+    "node": "db_lcd_pcb_standin_2",
+    "label": "Right eye lcd pcb standin",
+    "bom": "DSP-01"
+  },
+  {
+    "node": "db_eye_roll_skirt_left",
+    "label": "Right eye eye roll skirt left",
+    "bom": null
+  },
+  {
+    "node": "db_palm_l",
+    "label": "Palm (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x16_journal_l",
+    "label": "M2x16 journal (left)",
+    "bom": null
+  },
+  {
+    "node": "db_finger_pad_tpu_l",
+    "label": "Finger Pad TPU (left)",
+    "bom": null
+  },
+  {
+    "node": "db_gripper_servo_9g_l",
+    "label": "Gripper Servo 9g (left)",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_m2x6_palm_servo_0_l",
+    "label": "M2x6 palm servo 0 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_palm_servo_1_l",
+    "label": "M2x6 palm servo 1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_palm_lid_l",
+    "label": "Palm Lid (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_palm_lid_0_l",
+    "label": "M2x6 palm lid 0 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_palm_lid_1_l",
+    "label": "M2x6 palm lid 1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_thumb_l",
+    "label": "Thumb (left)",
+    "bom": null
+  },
+  {
+    "node": "db_thumb_pad_tpu_l",
+    "label": "Thumb Pad TPU (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x4_thumb_l",
+    "label": "M2x4 thumb (left)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_hub_l",
+    "label": "Shoulder Hub (left)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_pin_d4_l",
+    "label": "Shoulder Pin D4 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_disc_l",
+    "label": "Shoulder Disc (left)",
+    "bom": null
+  },
+  {
+    "node": "db_forearm_shell_l",
+    "label": "Forearm Shell (left)",
+    "bom": null
+  },
+  {
+    "node": "db_forearm_lid_l",
+    "label": "Forearm Lid (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_0_l",
+    "label": "M2x6 lid 0 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_1_l",
+    "label": "M2x6 lid 1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_2_l",
+    "label": "M2x6 lid 2 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_3_l",
+    "label": "M2x6 lid 3 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_disc_0_l",
+    "label": "M2x6 disc 0 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_disc_1_l",
+    "label": "M2x6 disc 1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_roll_servo_9g_l",
+    "label": "Roll Servo 9g (left)",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_m2x8_roll_servo_0_l",
+    "label": "M2x8 roll servo 0 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x8_roll_servo_1_l",
+    "label": "M2x8 roll servo 1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_palm_r",
+    "label": "Palm (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x16_journal_r",
+    "label": "M2x16 journal (right)",
+    "bom": null
+  },
+  {
+    "node": "db_finger_pad_tpu_r",
+    "label": "Finger Pad TPU (right)",
+    "bom": null
+  },
+  {
+    "node": "db_gripper_servo_9g_r",
+    "label": "Gripper Servo 9g (right)",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_m2x6_palm_servo_0_r",
+    "label": "M2x6 palm servo 0 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_palm_servo_1_r",
+    "label": "M2x6 palm servo 1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_palm_lid_r",
+    "label": "Palm Lid (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_palm_lid_0_r",
+    "label": "M2x6 palm lid 0 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_palm_lid_1_r",
+    "label": "M2x6 palm lid 1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_thumb_r",
+    "label": "Thumb (right)",
+    "bom": null
+  },
+  {
+    "node": "db_thumb_pad_tpu_r",
+    "label": "Thumb Pad TPU (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x4_thumb_r",
+    "label": "M2x4 thumb (right)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_hub_r",
+    "label": "Shoulder Hub (right)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_pin_d4_r",
+    "label": "Shoulder Pin D4 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_shoulder_disc_r",
+    "label": "Shoulder Disc (right)",
+    "bom": null
+  },
+  {
+    "node": "db_forearm_shell_r",
+    "label": "Forearm Shell (right)",
+    "bom": null
+  },
+  {
+    "node": "db_forearm_lid_r",
+    "label": "Forearm Lid (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_0_r",
+    "label": "M2x6 lid 0 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_1_r",
+    "label": "M2x6 lid 1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_2_r",
+    "label": "M2x6 lid 2 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_lid_3_r",
+    "label": "M2x6 lid 3 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_disc_0_r",
+    "label": "M2x6 disc 0 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x6_disc_1_r",
+    "label": "M2x6 disc 1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_roll_servo_9g_r",
+    "label": "Roll Servo 9g (right)",
+    "bom": "ACT-01"
+  },
+  {
+    "node": "db_m2x8_roll_servo_0_r",
+    "label": "M2x8 roll servo 0 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m2x8_roll_servo_1_r",
+    "label": "M2x8 roll servo 1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_sprocket_drive_l",
+    "label": "Sprocket Drive (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_m3x4_grub_l",
+    "label": "M3x4 grub (left)",
+    "bom": null
+  },
+  {
+    "node": "db_idler_l",
+    "label": "Idler (left)",
+    "bom": null
+  },
+  {
+    "node": "db_track_frame_l",
+    "label": "Track Frame (left)",
+    "bom": null
+  },
+  {
+    "node": "db_drive_axle_l",
+    "label": "Drive Axle (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_drive_torso_l",
+    "label": "684 drive torso (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_drive_frame_l",
+    "label": "684 drive frame (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_idler_axle_l",
+    "label": "Idler Axle (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_e_clip_idler_l",
+    "label": "E clip idler (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_idler_l",
+    "label": "Spacer idler (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_drive_l",
+    "label": "Spacer drive (left)",
+    "bom": null
+  },
+  {
+    "node": "db_684_idler_1_l",
+    "label": "684 idler 1 (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_idler_2_l",
+    "label": "684 idler 2 (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_axle_rw1_l",
+    "label": "Axle RW1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_rw1_l",
+    "label": "Spacer A RW1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_rw1_l",
+    "label": "Spacer B RW1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_684_rw1_l_1",
+    "label": "684 RW1 L 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_rw1_l_2",
+    "label": "684 RW1 L 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_rw1_l_1",
+    "label": "Wheel Disc RW1 L 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_rw1_l_2",
+    "label": "Wheel Disc RW1 L 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_rw1_l",
+    "label": "E clip RW1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_axle_rw2_l",
+    "label": "Axle RW2 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_rw2_l",
+    "label": "Spacer A RW2 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_rw2_l",
+    "label": "Spacer B RW2 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_684_rw2_l_1",
+    "label": "684 RW2 L 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_rw2_l_2",
+    "label": "684 RW2 L 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_rw2_l_1",
+    "label": "Wheel Disc RW2 L 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_rw2_l_2",
+    "label": "Wheel Disc RW2 L 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_rw2_l",
+    "label": "E clip RW2 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_axle_rw3_l",
+    "label": "Axle RW3 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_rw3_l",
+    "label": "Spacer A RW3 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_rw3_l",
+    "label": "Spacer B RW3 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_684_rw3_l_1",
+    "label": "684 RW3 L 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_rw3_l_2",
+    "label": "684 RW3 L 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_rw3_l_1",
+    "label": "Wheel Disc RW3 L 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_rw3_l_2",
+    "label": "Wheel Disc RW3 L 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_rw3_l",
+    "label": "E clip RW3 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_tensioner_carrier_l",
+    "label": "Tensioner Carrier (left)",
+    "bom": null
+  },
+  {
+    "node": "db_axle_roller_l",
+    "label": "Axle ROLLER (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_roller_l",
+    "label": "Spacer A ROLLER (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_roller_l",
+    "label": "Spacer B ROLLER (left)",
+    "bom": null
+  },
+  {
+    "node": "db_684_roller_l_1",
+    "label": "684 ROLLER L 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_roller_l_2",
+    "label": "684 ROLLER L 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_roller_l_1",
+    "label": "Wheel Disc ROLLER L 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_roller_l_2",
+    "label": "Wheel Disc ROLLER L 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_roller_l",
+    "label": "E clip ROLLER (left)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_jack_l",
+    "label": "Insert M3 jack (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x16_jack_l",
+    "label": "M3x16 jack (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_jack_head_l",
+    "label": "M3 jack head (left)",
+    "bom": null
+  },
+  {
+    "node": "db_motor_shaft_env_l",
+    "label": "Motor Shaft env (left)",
+    "bom": null
+  },
+  {
+    "node": "db_pinion_17t_m1_l",
+    "label": "Pinion 17T m1 (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_m3x5_grub_pinion_17t_m1_l",
+    "label": "M3x5 grub Pinion 17T m1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_gear_23t_m1_l",
+    "label": "Gear 23T m1 (left)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_m3x8_grub_gear_23t_m1_l",
+    "label": "M3x8 grub Gear 23T m1 (left)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_gear_l",
+    "label": "Spacer gear (left)",
+    "bom": null
+  },
+  {
+    "node": "db_gear_cover_l",
+    "label": "Gear Cover (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x14_cover_screw_l",
+    "label": "M3x14 cover screw (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_cover_screw_head_l",
+    "label": "M3 cover screw head (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x14_cover_screw_l_1",
+    "label": "M3x14 cover screw L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_cover_screw_head_l_1",
+    "label": "M3 cover screw head L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_felt_washer_l",
+    "label": "Felt washer (left)",
+    "bom": null
+  },
+  {
+    "node": "db_felt_washer_l_1",
+    "label": "Felt washer L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_l",
+    "label": "Insert M3 wall (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_l",
+    "label": "M3x10 wall screw (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_l",
+    "label": "M3 wall screw head (left)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_l_1",
+    "label": "Insert M3 wall L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_l_1",
+    "label": "M3x10 wall screw L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_l_1",
+    "label": "M3 wall screw head L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_l_2",
+    "label": "Insert M3 wall L (2)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_l_2",
+    "label": "M3x10 wall screw L (2)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_l_2",
+    "label": "M3 wall screw head L (2)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_l_3",
+    "label": "Insert M3 wall L (3)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_l_3",
+    "label": "M3x10 wall screw L (3)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_l_3",
+    "label": "M3 wall screw head L (3)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_guard_l",
+    "label": "Insert M3 guard (left)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_guard_l_1",
+    "label": "Insert M3 guard L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_track_guard_l",
+    "label": "Track Guard (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x40_guard_screw_l",
+    "label": "M3x40 guard screw (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_guard_screw_head_l",
+    "label": "M3 guard screw head (left)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x40_guard_screw_l_1",
+    "label": "M3x40 guard screw L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_guard_screw_head_l_1",
+    "label": "M3 guard screw head L (1)",
+    "bom": null
+  },
+  {
+    "node": "db_track_led_strip_l",
+    "label": "Track LED Strip (left)",
+    "bom": null
+  },
+  {
+    "node": "db_hub_cap_rear_l",
+    "label": "Hub Cap Rear (left)",
+    "bom": null
+  },
+  {
+    "node": "db_hub_cap_front_l",
+    "label": "Hub Cap Front (left)",
+    "bom": null
+  },
+  {
+    "node": "db_sprocket_drive_r",
+    "label": "Sprocket Drive (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_m3x4_grub_r",
+    "label": "M3x4 grub (right)",
+    "bom": null
+  },
+  {
+    "node": "db_idler_r",
+    "label": "Idler (right)",
+    "bom": null
+  },
+  {
+    "node": "db_track_frame_r",
+    "label": "Track Frame (right)",
+    "bom": null
+  },
+  {
+    "node": "db_drive_axle_r",
+    "label": "Drive Axle (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_drive_torso_r",
+    "label": "684 drive torso (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_drive_frame_r",
+    "label": "684 drive frame (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_idler_axle_r",
+    "label": "Idler Axle (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_e_clip_idler_r",
+    "label": "E clip idler (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_idler_r",
+    "label": "Spacer idler (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_drive_r",
+    "label": "Spacer drive (right)",
+    "bom": null
+  },
+  {
+    "node": "db_684_idler_1_r",
+    "label": "684 idler 1 (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_idler_2_r",
+    "label": "684 idler 2 (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_axle_rw1_r",
+    "label": "Axle RW1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_rw1_r",
+    "label": "Spacer A RW1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_rw1_r",
+    "label": "Spacer B RW1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_684_rw1_r_1",
+    "label": "684 RW1 R 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_rw1_r_2",
+    "label": "684 RW1 R 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_rw1_r_1",
+    "label": "Wheel Disc RW1 R 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_rw1_r_2",
+    "label": "Wheel Disc RW1 R 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_rw1_r",
+    "label": "E clip RW1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_axle_rw2_r",
+    "label": "Axle RW2 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_rw2_r",
+    "label": "Spacer A RW2 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_rw2_r",
+    "label": "Spacer B RW2 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_684_rw2_r_1",
+    "label": "684 RW2 R 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_rw2_r_2",
+    "label": "684 RW2 R 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_rw2_r_1",
+    "label": "Wheel Disc RW2 R 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_rw2_r_2",
+    "label": "Wheel Disc RW2 R 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_rw2_r",
+    "label": "E clip RW2 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_axle_rw3_r",
+    "label": "Axle RW3 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_rw3_r",
+    "label": "Spacer A RW3 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_rw3_r",
+    "label": "Spacer B RW3 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_684_rw3_r_1",
+    "label": "684 RW3 R 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_rw3_r_2",
+    "label": "684 RW3 R 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_rw3_r_1",
+    "label": "Wheel Disc RW3 R 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_rw3_r_2",
+    "label": "Wheel Disc RW3 R 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_rw3_r",
+    "label": "E clip RW3 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_tensioner_carrier_r",
+    "label": "Tensioner Carrier (right)",
+    "bom": null
+  },
+  {
+    "node": "db_axle_roller_r",
+    "label": "Axle ROLLER (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_a_roller_r",
+    "label": "Spacer A ROLLER (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_b_roller_r",
+    "label": "Spacer B ROLLER (right)",
+    "bom": null
+  },
+  {
+    "node": "db_684_roller_r_1",
+    "label": "684 ROLLER R 1",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_684_roller_r_2",
+    "label": "684 ROLLER R 2",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_wheel_disc_roller_r_1",
+    "label": "Wheel Disc ROLLER R 1",
+    "bom": null
+  },
+  {
+    "node": "db_wheel_disc_roller_r_2",
+    "label": "Wheel Disc ROLLER R 2",
+    "bom": null
+  },
+  {
+    "node": "db_e_clip_roller_r",
+    "label": "E clip ROLLER (right)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_jack_r",
+    "label": "Insert M3 jack (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x16_jack_r",
+    "label": "M3x16 jack (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_jack_head_r",
+    "label": "M3 jack head (right)",
+    "bom": null
+  },
+  {
+    "node": "db_motor_shaft_env_r",
+    "label": "Motor Shaft env (right)",
+    "bom": null
+  },
+  {
+    "node": "db_pinion_17t_m1_r",
+    "label": "Pinion 17T m1 (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_m3x5_grub_pinion_17t_m1_r",
+    "label": "M3x5 grub Pinion 17T m1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_gear_23t_m1_r",
+    "label": "Gear 23T m1 (right)",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_m3x8_grub_gear_23t_m1_r",
+    "label": "M3x8 grub Gear 23T m1 (right)",
+    "bom": null
+  },
+  {
+    "node": "db_spacer_gear_r",
+    "label": "Spacer gear (right)",
+    "bom": null
+  },
+  {
+    "node": "db_gear_cover_r",
+    "label": "Gear Cover (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x14_cover_screw_r",
+    "label": "M3x14 cover screw (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_cover_screw_head_r",
+    "label": "M3 cover screw head (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x14_cover_screw_r_1",
+    "label": "M3x14 cover screw R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_cover_screw_head_r_1",
+    "label": "M3 cover screw head R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_felt_washer_r",
+    "label": "Felt washer (right)",
+    "bom": null
+  },
+  {
+    "node": "db_felt_washer_r_1",
+    "label": "Felt washer R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_r",
+    "label": "Insert M3 wall (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_r",
+    "label": "M3x10 wall screw (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_r",
+    "label": "M3 wall screw head (right)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_r_1",
+    "label": "Insert M3 wall R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_r_1",
+    "label": "M3x10 wall screw R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_r_1",
+    "label": "M3 wall screw head R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_r_2",
+    "label": "Insert M3 wall R (2)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_r_2",
+    "label": "M3x10 wall screw R (2)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_r_2",
+    "label": "M3 wall screw head R (2)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_wall_r_3",
+    "label": "Insert M3 wall R (3)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x10_wall_screw_r_3",
+    "label": "M3x10 wall screw R (3)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_wall_screw_head_r_3",
+    "label": "M3 wall screw head R (3)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_guard_r",
+    "label": "Insert M3 guard (right)",
+    "bom": null
+  },
+  {
+    "node": "db_insert_m3_guard_r_1",
+    "label": "Insert M3 guard R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_track_guard_r",
+    "label": "Track Guard (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x40_guard_screw_r",
+    "label": "M3x40 guard screw (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_guard_screw_head_r",
+    "label": "M3 guard screw head (right)",
+    "bom": null
+  },
+  {
+    "node": "db_m3x40_guard_screw_r_1",
+    "label": "M3x40 guard screw R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_m3_guard_screw_head_r_1",
+    "label": "M3 guard screw head R (1)",
+    "bom": null
+  },
+  {
+    "node": "db_track_led_strip_r",
+    "label": "Track LED Strip (right)",
+    "bom": null
+  },
+  {
+    "node": "db_hub_cap_rear_r",
+    "label": "Hub Cap Rear (right)",
+    "bom": null
+  },
+  {
+    "node": "db_hub_cap_front_r",
+    "label": "Hub Cap Front (right)",
+    "bom": null
+  },
+  {
+    "node": "db_track_l_links",
+    "label": "Left track links",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_track_r_links",
+    "label": "Right track links",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_track_l_pins",
+    "label": "Left track pins",
+    "bom": "MECH-01"
+  },
+  {
+    "node": "db_track_r_pins",
+    "label": "Right track pins",
+    "bom": "MECH-01"
+  }
+]
