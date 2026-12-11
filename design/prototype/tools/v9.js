@@ -207,6 +207,28 @@ const SUITES = {
   }
 
   ,
+  // motion.js: headings rise word by word and numbers count up, once; reduced motion and the final text stay untouched
+  async motion(b) {
+    let p = await open(b);
+    const H = '#timeline h2';
+    const h0 = await p.evaluate((H) => { const h = document.querySelector(H); return { words: h.querySelectorAll('.w').length, text: h.textContent }; }, H);
+    // the timeline heading rises with its card, as the lab reaches the timeline
+    await p.evaluate(() => document.getElementById('timeline').scrollIntoView({ behavior: 'instant' })); 
+    const h1 = await p.waitForFunction((H) => { const w = [...document.querySelectorAll(H + ' .w')].pop(); return w && getComputedStyle(w).opacity === '1'; }, H, { timeout: 10000 }).then(() => true, () => false);
+    ok('heading splits and rises', h0.words >= 3 && h1 && h0.text === 'Five years, one route.', JSON.stringify({ h0, h1 }));
+    await p.evaluate(() => { location.hash = '#/projects/ai-native-network-uav'; }); await sleep(2500);
+    await p.click('#tab-results'); await p.waitForFunction(() => document.querySelectorAll('#rbody .kpis strong').length === 4, null, { timeout: 10000 }).catch(() => {});
+    const kp = () => p.evaluate(() => [...document.querySelectorAll('#rbody .kpis strong')].map((e) => e.textContent));
+    const mid = await kp(); await p.waitForFunction(() => [...document.querySelectorAll('#rbody .kpis strong')].map((e) => e.textContent).join('|') === '~98%|~147 MB|32–33%|<50 ms', null, { timeout: 10000 }).catch(() => {}); const end = await kp();
+    ok('numbers count up', mid[0] !== '~98%' && end.join('|') === '~98%|~147 MB|32–33%|<50 ms', JSON.stringify({ mid, end }));
+    ok('a range does not count', mid[2] === '32–33%', JSON.stringify(mid));
+    ok('no page errors (motion)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+    const c = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await c.addInitScript(() => localStorage.setItem('boot-seen', '1'));
+    const q = await c.newPage(); await q.goto('file://' + path.resolve(file)); await sleep(5000);
+    ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
+    await c.close();
+  },
   // the lab bar stays on screen and clear of an open project panel, at every width that puts the panel at the side
   async barfit(b) {
     for (const [w, h, touch] of [[952, 427, true], [900, 700, false], [861, 700, false], [1024, 768, true], [1280, 800, false], [1440, 900, false]]) {
