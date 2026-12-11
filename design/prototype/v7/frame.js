@@ -278,7 +278,8 @@ function keyAt(B, i, tt, phone) {
 function projectFrame(dt, t, sp) {
   // on phone progress counts from a section's top crossing the reading line (just under the chips), so the chapter is
   // its whole part; rounding lit the next chip while half the current section's cards were still on screen
-  const C = CASES[route], B = BAYS[route], secs = C.secs, n = secs.length, phone = narrow(), ch = THREE.MathUtils.clamp(phone ? Math.floor(sp + 1e-3) : Math.round(sp), 0, n - 1), W = innerWidth, H = innerHeight;
+  // it reads the scroll itself, not the smoothed camera progress, so a tapped chip lights when the page stops
+  const C = CASES[route], B = BAYS[route], secs = C.secs, n = secs.length, phone = narrow(), ch = THREE.MathUtils.clamp(phone ? Math.floor(scrollP + 1e-3) : Math.round(sp), 0, n - 1), W = innerWidth, H = innerHeight;
   // morph: the case-study photo dissolves into the live scene, then the panel opens out
   const m = clamp01(sp), photoA = 1 - smoothstep(m, 0.1, 0.42);
   const kG = ease(clamp01(phone ? (m - 0.12) / 0.78 : (m - 0.3) / 0.6)); morphK = kG;

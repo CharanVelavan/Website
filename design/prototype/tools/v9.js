@@ -280,6 +280,15 @@ const SUITES = {
         const panel = p.locator('#lpanel.on[data-id="p10"] #lpTitle');
         const title = await panel.textContent();
         ok(`All projects opens DeskBot (${label})`, title === 'DeskBot', title);
+        if (touch) {
+          // a tapped chip lights as soon as the page stops on its section, not when the camera catches up
+          await p.evaluate(() => { location.hash = '#/projects/deskbot'; }); await sleep(3000);
+          await p.tap('#chips [data-goto="explode"]');
+          await p.waitForFunction(() => { const y = scrollY, w = window.__lastY; window.__lastY = y; return w === y && y > 0; }, null, { polling: 300, timeout: 10000 });
+          await sleep(400);
+          const lit = await p.evaluate(() => (document.querySelector('#chips [aria-selected="true"]') || {}).dataset?.goto);
+          ok('tapped chip lights its tab (phone)', lit === 'explode', `lit ${lit}`);
+        }
       } catch (error) {
         ok(`DeskBot flow (${label})`, false, error.message);
       } finally {
