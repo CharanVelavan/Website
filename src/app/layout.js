@@ -1,3 +1,4 @@
+import PERSON from "@/content/person.ld.json";
 import Navbar from "@/components/Navbar";
 import MobileTabBar from "@/components/MobileTabBar";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -24,7 +25,7 @@ export const metadata = {
   },
   alternates: { canonical: "./" },
   description:
-    "Portfolio of Charan Velavan — AI/ML systems engineer, 5G networks researcher, and UAV systems developer based in Chennai.",
+    "Charan Velavan, embedded systems engineer in Chennai: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G.",
   keywords: [
     "Charan Velavan",
     "Portfolio",
@@ -42,7 +43,7 @@ export const metadata = {
     locale: "en_US",
     title: "Charan Velavan — Portfolio",
     description:
-      "AI/ML systems engineer, 5G networks researcher, and UAV systems developer. View projects, achievements, and research.",
+      "Embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Projects, achievements and research.",
     siteName: "Charan Velavan Portfolio",
     images: [{ url: "/profile.jpg", width: 800, height: 800, alt: "Charan Velavan" }],
   },
@@ -50,7 +51,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Charan Velavan — Portfolio",
     description:
-      "AI/ML systems engineer, 5G networks researcher, and UAV systems developer.",
+      "Embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G.",
     images: ["/profile.jpg"],
   },
   verification: {
@@ -105,37 +106,7 @@ export default function RootLayout({ children }) {
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@graph": [
-                {
-                  "@type": "Person",
-                  "@id": `${SITE_URL}/#person`,
-                  name: "Charan Velavan",
-                  givenName: "Charan",
-                  familyName: "Velavan",
-                  url: SITE_URL,
-                  image: `${SITE_URL}/profile.jpg`,
-                  jobTitle: "AI/ML Systems Engineer",
-                  address: {
-                    "@type": "PostalAddress",
-                    addressLocality: "Chennai",
-                    addressCountry: "IN",
-                  },
-                  alumniOf: {
-                    "@type": "CollegeOrUniversity",
-                    name: "SSN College of Engineering",
-                  },
-                  knowsAbout: [
-                    "Artificial Intelligence",
-                    "Machine Learning",
-                    "5G Networks",
-                    "UAV Systems",
-                    "Embedded Systems",
-                    "Edge AI",
-                  ],
-                  sameAs: [
-                    "https://www.linkedin.com/in/charan-velavan/",
-                    "https://github.com/charanvelavan",
-                  ],
-                },
+                PERSON,
                 {
                   "@type": "WebSite",
                   "@id": `${SITE_URL}/#website`,

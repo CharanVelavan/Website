@@ -238,3 +238,98 @@ body.grid-open .ringch .card { visibility: hidden; }
   #lgrid { top: calc(116px + env(safe-area-inset-top, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-height: none; align-content: start; grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { #lpanel, #labbar { transition: none; } }
+
+/* ===================== v8: logo strip, achievements and experience (content from src/content/profile.json) =====================
+   Both chapters cover the lab completely: the room is out of view and the 3D stops drawing (frame.js `covered`). They keep
+   the forest palette in either theme, the one deliberate theme switch on the page. Motion arrives in M3 and M4. */
+.logos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.lgroup { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
+.lgroup small { min-width: 96px; font-size: var(--t1); color: var(--mute); white-space: nowrap; } /* same width, so two stacked rows line up */
+.logos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+.logos li { animation: lgIn var(--dur-5) var(--ease-out) both; animation-delay: calc(240ms + var(--i) * 60ms); }
+/* in colour, a little quiet at rest; a logo lifts to full strength and says what I did there */
+.logos a { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; opacity: .86; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.logos a:hover, .logos a:focus-visible { opacity: 1; transform: translateY(-2px); }
+.logos img.lg { height: calc(24px * var(--s, 1)); filter: none; }
+.logos .mono img.lg { filter: brightness(0); }
+.logos .tip { position: absolute; left: 50%; top: calc(100% + 2px); z-index: 4; transform: translate(-50%, -4px); padding: 6px 10px; border-radius: 999px; background: var(--inv); color: var(--invfg); font-size: var(--t1); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.logos a:hover .tip, .logos a:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); }
+.logos li:first-child .tip { left: 0; transform: translate(0, -4px); } .logos li:first-child a:hover .tip, .logos li:first-child a:focus-visible .tip { transform: none; }
+/* one light sweep across the row once it has arrived, then it is still */
+.logos .sheen { position: absolute; inset: 0 0 1px; overflow: hidden; pointer-events: none; }
+.logos .sheen::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.7) 50%, transparent); transform: translateX(-120%); animation: lgSheen 1100ms var(--ease-in-out) 900ms both; }
+/* never starts hidden: the lab's loading can delay the animation, and the logos must show from the first paint */
+@keyframes lgIn { from { transform: translateY(6px); } }
+@keyframes lgSheen { to { transform: translateX(260%); } }
+/* dark theme: the logos keep their colour, lifted so the dark blues read on forest green; the white Techphosis mark stays white */
+:root[data-theme="dark"] .logos img.lg { filter: brightness(1.9) saturate(.85); } :root[data-theme="dark"] .logos .mono img.lg { filter: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logos img.lg { filter: brightness(1.9) saturate(.85); } :root:not([data-theme="light"]) .logos .mono img.lg { filter: none; } }
+:root[data-theme="dark"] .logos .sheen::after { opacity: .25; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logos .sheen::after { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .logos li, .logos .sheen::after { animation: none; } .logos .sheen { display: none; } .logos a, .logos .tip { transition: none; } }
+.cred { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 0; font-size: var(--t1); font-weight: 600; color: var(--ink); }
+/* each fact carries its own marker, so a wrapped line never starts with a stray separator */
+.cred span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.cred span::before { content: ""; width: 5px; height: 5px; border-radius: 999px; background: var(--acc); }
+/* laptops: the sections by name; the chapter dots stay for phones and tablets */
+.tnav { display: none; gap: 0; padding: 4px; border-radius: 999px; background: var(--solid); }
+.tnav a { padding: 0 12px; min-height: 36px; font-weight: 600; display: inline-flex; align-items: center; border-radius: 999px; color: var(--ink); text-decoration: none; font-size: var(--t1); transition: background-color var(--dur-2) var(--ease-out); }
+.tnav a:hover, .tnav a:focus-visible { background: var(--tile); }
+@media (min-width: 1100px) { .tnav { display: flex; } body:not(.proj) .dots { display: none; } }
+body.proj .tnav { display: none; }
+.wm { font: 600 var(--t2) var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: currentColor; }
+
+.xch { --bg: #10241A; --tile: #183223; --solid: #142B1F; --line: rgba(255,255,255,.1); --ink: #E8E6D8; --sub: #C9CDBF; --mute: #9FAE9F; --ac: #F4D96C; --ai: #10241A;
+  position: relative; z-index: 3; pointer-events: auto; background: var(--bg); color: var(--ink); min-height: 100svh; box-sizing: border-box;
+  padding: 96px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
+.xin { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; align-items: flex-start; }
+.xch h2 { margin: 0; font-size: var(--t5); line-height: 1.04; font-weight: 600; max-width: 14ch; }
+.xch h3 { margin: 0; font-size: var(--t3); font-weight: 600; line-height: 1.2; }
+.xch p { margin: 0; color: var(--sub); }
+.xch small { color: var(--mute); font-size: var(--t1); }
+.xch .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.xch img.lg { filter: brightness(0) invert(1); }
+
+/* achievements: the first win leads, the other three sit beside it */
+.wins { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: repeat(3, auto); gap: 16px; }
+.win { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center; background: var(--solid); border-radius: 22px; padding: 12px; }
+.win img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--tile); }
+.win .wt { display: flex; flex-direction: column; gap: 8px; padding-right: 8px; }
+.win.lead { grid-row: 1 / span 3; grid-template-columns: 1fr; align-content: start; padding: 16px; }
+.win.lead img { aspect-ratio: 4 / 3; border-radius: 14px; }
+.win.lead h3 { font-size: var(--t4); }
+.rail { list-style: none; margin: 0; padding: 0 0 8px; width: 100%; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.rail li { flex: 0 0 auto; scroll-snap-align: start; }
+.rail a, .rail span { display: flex; flex-direction: column; gap: 4px; width: 240px; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 18px; background: var(--tile); color: var(--ink); text-decoration: none; }
+.rail a:hover { background: var(--solid); }
+.rail b { font-weight: 600; font-size: var(--t1); line-height: 1.35; }
+
+/* experience: logo and role, then the photo, then what I delivered */
+.jobs { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+.job { display: grid; grid-template-columns: 220px 240px 1fr; gap: 24px; align-items: start; background: var(--solid); border-radius: 22px; padding: 24px; }
+.jh { display: flex; flex-direction: column; gap: 8px; }
+.jp { margin: 0; aspect-ratio: 4 / 5; border-radius: 18px; background: var(--tile); overflow: hidden; display: grid; place-items: center; }
+.jp > img:not(.lg) { width: 100%; height: 100%; object-fit: cover; }
+.jp .ghost { height: 40px; max-width: 60%; opacity: .28; } .jp .wm.ghost { font-size: var(--t3); }
+.jd { display: flex; flex-direction: column; gap: 16px; }
+.jd .fig { display: flex; flex-direction: column; gap: 4px; } .jd .fig strong { font-size: var(--t4); line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; } .jd .fig span { color: var(--mute); font-size: var(--t1); }
+.jd ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--sub); }
+.jd .note { color: var(--mute); font-size: var(--t1); }
+
+@media (max-width: 860px) {
+  /* phones and tablets: a label over each group, the logos in even columns */
+  .logos { flex-direction: column; align-items: stretch; gap: 12px; }
+  .lgroup { flex-direction: column; align-items: stretch; gap: 0; }
+  .logos ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
+  .logos img.lg { height: calc(20px * var(--s, 1)); max-width: 100%; } .logos .wm { font-size: var(--t1); }
+  .xch { padding-block: 72px; } .xin { gap: 24px; }
+  .wins { grid-template-columns: 1fr; grid-template-rows: none; } .win.lead { grid-row: auto; }
+  .win { grid-template-columns: 96px 1fr; }
+  .job { grid-template-columns: 1fr; gap: 16px; padding: 16px; } .jp { aspect-ratio: 16 / 10; }
+}
+/* iPad portrait: logo and photo on the left, what I delivered on the right */
+@media (min-width: 600px) and (max-width: 860px) {
+  .job { grid-template-columns: 200px 1fr; grid-template-rows: auto 1fr; column-gap: 24px; }
+  .jh { grid-column: 1; grid-row: 1; } .jp { grid-column: 1; grid-row: 2; aspect-ratio: 4 / 5; } .jd { grid-column: 2; grid-row: 1 / span 2; }
+}
+body.inchap #labbar, body.inchap #zoomctl { opacity: 0; visibility: hidden; pointer-events: none; }

@@ -126,11 +126,17 @@ function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Mat
 
 // ===================== scroll → progress =====================
 let scrollP = 0, smoothP = 0;
+// while an achievements or experience chapter fills the screen the room is hidden, so nothing is drawn
+const chaps = [...document.querySelectorAll('.xch')]; let covered = false;
 function readScroll() {
   const H = innerHeight, phone = route && narrow();
   const secs = route ? psecs : homeStops, line = phone ? T0 : H * 0.5; let p = 0;
   secs.forEach((s, i) => { const r = s.getBoundingClientRect(); if (r.top <= line + 0.5) p = i + Math.min(1, (line - r.top) / r.height); });
   scrollP = THREE.MathUtils.clamp(phone ? p : p - 0.5, 0, Math.max(0, secs.length - 1));
+  covered = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
+  // the lab's own controls step aside once a chapter fills most of the screen
+  const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
+  if (inChap !== document.body.classList.contains('inchap')) document.body.classList.toggle('inchap', inChap);
   document.getElementById('progress').style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
 }
 addEventListener('scroll', readScroll, { passive: true });
@@ -198,7 +204,7 @@ function setView(r, shift, fov, shiftY = 0) {
 }
 const veil = document.getElementById('veil'), aside = document.querySelector('.aside');
 // the hero's own text fades with the veil, so nothing of it floats over the lab
-const heroFade = [aside, document.querySelector('.hero .marquee'), document.querySelector('.hero .cue')];
+const heroFade = [aside, document.querySelector('.hero .logos'), document.querySelector('.hero .cue')].filter(Boolean);
 const chCards = [...document.querySelectorAll('section.ch .card')];
 const labCardEl = document.querySelector('#lab .card');
 let visible = true, tlT0 = -1;  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
@@ -337,7 +343,7 @@ function frame() {
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
   cullTags();
   // while the hero covers the whole screen there is nothing to draw
-  if (!route && smoothP < 0.004 && scrollP < 0.004) return;
+  if (!route && ((smoothP < 0.004 && scrollP < 0.004) || covered)) return;
   // a new pixel ratio resizes (and so clears) the canvas: change it before drawing, never after
   adaptRes(rawDt);
   renderer.render(scene, camera); window.__calls = renderer.info.render.calls;
@@ -367,6 +373,6 @@ const clock = new THREE.Clock();
 themeHooks.push(applyTheme);
 setScope();
 worldReady = true;
-{ const r = parseRoute(location.hash); if (r) openProject(r.id, null, r.sec, 'none'); else if (pendingOpen) openProject(...pendingOpen); }
+{ const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none'); else if (pendingOpen) openProject(...pendingOpen); }
 snapDrone();
 frame();

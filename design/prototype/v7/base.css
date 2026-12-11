@@ -96,7 +96,11 @@ h1 em, h2 em { font-style: normal; color: var(--acc); }
 .swarmdots i:nth-child(3n) { opacity: .25; } .swarmdots i:nth-child(7n) { opacity: 1; background: var(--acc); }
 .cell.st, .cell.nowc { border-radius: 18px; background: var(--tile); }
 .stats { position: absolute; inset: 0; padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: center; }
-.stats div { display: flex; flex-direction: column; } .stats strong { font-weight: 600; font-size: var(--t3); font-variant-numeric: tabular-nums; } .stats span { font-size: var(--t1); color: var(--mute); }
+.stats a { display: flex; flex-direction: column; min-height: 44px; justify-content: center; padding: 4px 8px; margin: -4px -8px; border-radius: 12px; color: var(--ink); text-decoration: none; transition: background-color var(--dur-2) var(--ease-out); }
+.stats a:hover, .stats a:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.stats strong { font-weight: 600; font-size: var(--t3); font-variant-numeric: tabular-nums; } .stats span { font-size: var(--t1); color: var(--mute); }
+.stats b { font-weight: 400; display: inline-block; opacity: 0; transform: translateX(-3px); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.stats a:hover b, .stats a:focus-visible b { opacity: 1; transform: none; }
 .nowc .cp { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
 .nowc .cp strong { font-size: var(--t2); line-height: 1.2; } .nowc .cp span { font-size: var(--t1); color: var(--mute); }
 .marquee { margin-top: 18px; overflow: hidden; height: 44px; display: flex; align-items: center; }

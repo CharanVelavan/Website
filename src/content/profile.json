@@ -1,0 +1,283 @@
+{
+  "_note": "One source for the home page chapters (design/prototype/site7.py), /cv and the JSON-LD. Photos marked null are placeholders until real ones arrive.",
+  "person": {
+    "name": "Charan Velavan",
+    "role": "Embedded Systems · Computer Vision & Edge AI · Embedded Testing",
+    "jobTitle": "Embedded R&D Intern",
+    "summary": "M.E. Communication Systems student and Grundfos R&D intern building integrated systems end to end: RTOS firmware, hardware-in-the-loop test rigs, computer vision, ML diagnostics and the software around them.",
+    "email": "charanvelavan12@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/charan-velavan/",
+    "github": "https://github.com/CharanVelavan",
+    "location": "Chennai, India",
+    "skills": [
+      "Embedded C",
+      "C++",
+      "Python",
+      "Renesas RX65N",
+      "STM32",
+      "ThreadX RTOS",
+      "UART",
+      "I2C",
+      "RS485",
+      "Hardware-in-the-loop testing",
+      "OpenCV",
+      "YOLO",
+      "TensorFlow Lite",
+      "Raspberry Pi",
+      "Hailo",
+      "5G O-RAN",
+      "USRP B210",
+      "InfluxDB",
+      "Grafana",
+      "Flutter",
+      "Swift",
+      "Docker",
+      "AWS",
+      "Ghidra",
+      "CST Studio Suite"
+    ],
+    "credentials": [
+      "Grundfos R&D intern",
+      "Nokia 5G Ideathon winner",
+      "IEEE and Springer author"
+    ]
+  },
+  "education": [
+    {
+      "degree": "M.E., Communication Systems",
+      "school": "SSN College of Engineering, Chennai",
+      "url": "https://www.ssn.edu.in"
+    },
+    {
+      "degree": "B.E., Electronics and Communication Engineering",
+      "school": "St. Joseph's College of Engineering, Chennai",
+      "url": "https://stjosephs.ac.in"
+    }
+  ],
+  "experience": [
+    {
+      "id": "grundfos",
+      "company": "Grundfos",
+      "logo": "lg-grundfos.svg",
+      "role": "Embedded R&D / Non-functional testing intern",
+      "dates": "Apr 2026 - present",
+      "current": true,
+      "delivered": [
+        "Telemetry SDK for Renesas RX65N MCUs on ThreadX RTOS that snapshots CPU, memory and temperature over a custom protocol",
+        "Host worker over UART and RS485 into InfluxDB and Grafana, plus a Flutter desktop app with an AI chat assistant",
+        "Hardware-in-the-loop HMI test rig: STM32 relay button presses, Python orchestration and OpenCV display checks"
+      ],
+      "figure": [
+        "RX65N",
+        "ThreadX telemetry SDK"
+      ],
+      "note": "Specifics under NDA",
+      "photo": null,
+      "link": null
+    },
+    {
+      "id": "zoho",
+      "company": "ZOHO Corporation",
+      "logo": "lg-zoho.svg",
+      "role": "Intern, ManageEngine Endpoint Central",
+      "dates": "Jan 2025 - Jun 2025",
+      "delivered": [
+        "Governed the software inventory for asset management across managed endpoints",
+        "Resolved software deployment issues in Endpoint Central"
+      ],
+      "figure": [
+        "3,000+",
+        "software titles managed"
+      ],
+      "photo": null,
+      "link": null
+    },
+    {
+      "id": "ssn",
+      "company": "SSN College of Engineering",
+      "logo": "lg-ssn.png",
+      "role": "Research intern, THz RF",
+      "dates": "Jun 2024 - Aug 2024",
+      "delivered": [
+        "Designed a dual-mode fractal bandpass filter for 3.88 THz medical imaging in CST Studio Suite",
+        "7.99 × 7.99 µm² footprint with 1.637 dB insertion loss and over 38 dB return loss",
+        "Published in the Journal of Optics (Springer, 2024)"
+      ],
+      "figure": [
+        "3.88 THz",
+        "fractal bandpass filter"
+      ],
+      "photo": null,
+      "link": "/projects/thz-bandpass-filter"
+    },
+    {
+      "id": "techphosis",
+      "company": "Techphosis",
+      "logo": "lg-techphosis.png",
+      "role": "5G intern",
+      "dates": "Mar 2024 - May 2024",
+      "delivered": [
+        "Brought up a 5G O-RAN with a CU/DU split on a USRP B210 software-defined radio, with open-source tools",
+        "Analysed RAN and core logs to bring latency down"
+      ],
+      "figure": [
+        "CU/DU",
+        "5G RAN on a USRP B210"
+      ],
+      "photo": null,
+      "link": "/projects/5g-network-implementation"
+    }
+  ],
+  "highlights": [
+    {
+      "id": "nbuc",
+      "title": "Winner, Nokia 5G Use Case Ideathon",
+      "event": "NBUC '24 · Nokia",
+      "year": "2024",
+      "line": "Bird's AI, a drone that finds survivors from 50 m up and reports them over 5G",
+      "photo": "aw-nbuc",
+      "pos": "50% 40%",
+      "project": "/projects/Birds-AI",
+      "more": "/achievements/nbuc-24-first-place"
+    },
+    {
+      "id": "aicte",
+      "title": "Winner, AICTE Inventors Challenge",
+      "event": "2023 · ARM · STMicroelectronics",
+      "year": "2023",
+      "line": "DEMS, a TensorFlow Lite emotion model running on an STM32MP135F",
+      "photo": "de-board",
+      "pos": "50% 50%",
+      "project": "/projects/emotion-monitoring-system",
+      "more": "/achievements/inventors-challenge-23"
+    },
+    {
+      "id": "itu",
+      "title": "2nd place, ITU Buildathon 4.0",
+      "event": "2026 · ITU FG-AINN",
+      "year": "2026",
+      "line": "A 300-UAV swarm network whose edge AI switches between unicast, multicast and broadcast",
+      "photo": "sw-dash",
+      "pos": "50% 20%",
+      "project": "/projects/ai-native-network-uav",
+      "more": "/achievements/buildathon-4-2nd-place"
+    },
+    {
+      "id": "sih",
+      "title": "Smart India Hackathon finalist, twice",
+      "event": "2022 and 2023 · design mentor in 2024",
+      "year": "2022",
+      "line": "Led six engineers to build WaterBot, a solar boat that collects floating trash",
+      "photo": "wb-build",
+      "pos": "50% 40%",
+      "project": "/projects/waterbot",
+      "more": "/achievements/sih-22-finalist"
+    }
+  ],
+  "more": [
+    {
+      "kind": "Paper",
+      "title": "5G and Edge Computing Enabled Search and Rescue Drones",
+      "meta": "IEEE ICOEI 2025",
+      "url": "https://doi.org/10.1109/ICOEI65986.2025.11013465"
+    },
+    {
+      "kind": "Paper",
+      "title": "Dual-Mode Fractal Bandpass Filter for 3.88 THz Medical Imaging",
+      "meta": "Journal of Optics · 2024",
+      "url": "/projects/thz-bandpass-filter"
+    },
+    {
+      "kind": "ITU contribution",
+      "title": "FG-AINN-I-215: AI-native UAV swarm network",
+      "meta": "ITU FG-AINN · 2026",
+      "url": "/projects/ai-native-network-uav"
+    },
+    {
+      "kind": "Award",
+      "title": "Toastmasters Area F4 winner",
+      "meta": "Club president",
+      "url": "/achievements/toastmasters-awards"
+    },
+    {
+      "kind": "Certificate",
+      "title": "Networking Basics",
+      "meta": "Cisco · 2025",
+      "url": null
+    },
+    {
+      "kind": "Certificate",
+      "title": "5G Technology",
+      "meta": "DADB · 2024",
+      "url": null
+    },
+    {
+      "kind": "Certificate",
+      "title": "Cellular Communication and 5G",
+      "meta": "Qualcomm · 2023",
+      "url": null
+    },
+    {
+      "kind": "Certificate",
+      "title": "5G Primer",
+      "meta": "Qualcomm · 2023",
+      "url": null
+    }
+  ],
+  "logos": [
+    {
+      "name": "Grundfos",
+      "file": "lg-grundfos.svg",
+      "href": "#xp-grundfos",
+      "group": "worked",
+      "tip": "Embedded R&D intern · 2026",
+      "scale": 0.8
+    },
+    {
+      "name": "ZOHO",
+      "file": "lg-zoho.svg",
+      "href": "#xp-zoho",
+      "group": "worked",
+      "tip": "ManageEngine intern · 2025",
+      "scale": 1.33
+    },
+    {
+      "name": "Techphosis",
+      "file": "lg-techphosis.png",
+      "mono": true,
+      "href": "#xp-techphosis",
+      "group": "worked",
+      "tip": "5G intern · 2024"
+    },
+    {
+      "name": "SSN College of Engineering",
+      "file": "lg-ssn.png",
+      "href": "#xp-ssn",
+      "group": "worked",
+      "tip": "THz research intern · 2024"
+    },
+    {
+      "name": "Nokia",
+      "file": "lg-nokia.png",
+      "href": "#aw-nbuc",
+      "group": "recognised",
+      "tip": "5G Ideathon winner · 2024"
+    },
+    {
+      "name": "ITU",
+      "file": "lg-itu.png",
+      "href": "#aw-itu",
+      "group": "recognised",
+      "tip": "Buildathon 4.0, 2nd place · 2026",
+      "scale": 1.33
+    },
+    {
+      "name": "AICTE",
+      "file": "lg-aicte.png",
+      "href": "#aw-aicte",
+      "group": "recognised",
+      "tip": "Inventors Challenge winner · 2023",
+      "scale": 1.33
+    }
+  ]
+}

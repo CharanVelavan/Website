@@ -60,7 +60,8 @@ function renderBento() {
     if (p) return `<a class="cell ${id === 'ba' ? 'big' : ''} ${id === 'wb' ? 'wb' : ''}" data-id="${id}" href="${CASES[id].route}" aria-label="${p.name}: ${p.story}">${tileHTML(p)}</a>`;
     if (id === 'aw') return `<a class="cell" data-id="aw" href="#timeline"><span class="ph"><img src="img/de-win.webp" alt=""></span><span class="cap"><span class="nm">6 wins and national finals</span><span class="tg">See the flight path</span></span></a>`;
     if (id === 'now') return `<a class="cell nowc now" data-id="now" href="#timeline"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
-    return `<div class="cell dark st" data-id="st"><div class="stats"><div><strong>${PROJECTS.length}</strong><span>projects</span></div><div><strong>5</strong><span>domains</span></div><div><strong>3</strong><span>papers</span></div><div><strong>6</strong><span>awards</span></div></div></div>`;
+    // four doors: each number leads to the part of the page it counts
+    return `<div class="cell dark st" data-id="st"><nav class="stats" aria-label="At a glance">${[[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '#experience'], [3, 'papers', '#papers'], [6, 'awards', '#achievements']].map(([n, w, h]) => `<a href="${h}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('')}</nav></div>`;
   }).join('')}</div>`).join('');
   bento.querySelectorAll('a.cell').forEach((c) => {
     c.addEventListener('click', (e) => {
@@ -69,7 +70,17 @@ function renderBento() {
       e.preventDefault(); openProject(id, c);
     });
   });
-  applyFilter(); cacheRects();
+  applyFilter(); cacheRects(); countUp();
+}
+// the four numbers count up once, the first time they are on screen
+let counted = false;
+function countUp() {
+  const els = bento.querySelectorAll('[data-n]');
+  if (counted || !els.length) return;
+  counted = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now();
+  els.forEach((el) => { const n = +el.dataset.n; const step = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); }; el.textContent = '0'; requestAnimationFrame(step); });
 }
 const stackEl = document.getElementById('stack'), skillsEl = document.getElementById('skills');
 stackEl.innerHTML = LAYERS.map(([id, name, tools], i) => `<button class="layer" type="button" data-layer="${id}" aria-pressed="false"><small>0${5 - i}</small><span><b>${name}</b><i>${tools}</i></span><em>${PROJECTS.filter((p) => p.d.includes(id)).length} / ${PROJECTS.length}</em></button>`).join('');
@@ -89,7 +100,7 @@ function renderSkills() {
 stackEl.addEventListener('pointerover', (e) => { const b = e.target.closest('.layer'); if (b && !narrow()) { hoverLayer = b.dataset.layer; applyFilter(); } });
 stackEl.addEventListener('pointerleave', () => { hoverLayer = null; applyFilter(); });
 stackEl.addEventListener('click', (e) => { const b = e.target.closest('.layer'); if (!b) return; lock = lock === b.dataset.layer ? null : b.dataset.layer; applyFilter(); renderSkills(); if (lock) track('skill', { layer: lock }); });
-document.getElementById('marq').innerHTML = PROOFS.concat(PROOFS).map((p) => `<span>${p}</span>`).join('');
+{ const marq = document.getElementById('marq'); if (marq) marq.innerHTML = PROOFS.concat(PROOFS).map((p) => `<span>${p}</span>`).join(''); }
 // the tickers run only while on screen (and pause under the pointer)
 if ('IntersectionObserver' in window) { const mio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting))); document.querySelectorAll('.marquee, #pticker').forEach((m) => mio.observe(m)); }
 document.getElementById('labChips').innerHTML = PROJECTS.map((p) => `<button type="button" data-open="${p.id}">${CASES[p.id].short || p.name}</button>`).join('');
@@ -177,7 +188,8 @@ tabsEl.addEventListener('keydown', (e) => {
 // ===================== opening and closing a project (3D or Lite), and the URL =====================
 const lightbox = document.getElementById('lightbox'), litedoc = document.getElementById('litedoc');
 let homeY = 0, opener = null, pushed = false, afterLeave = null, worldReady = false, pendingOpen = null;
-const parseRoute = (h) => { const m = /^#\/projects\/([^/]+)(?:\/([^/]+))?$/.exec(h || ''); if (!m) return null; const id = Object.keys(CASES).find((k) => CASES[k].slug.toLowerCase() === decodeURIComponent(m[1]).toLowerCase()); return id ? { id, sec: m[2] || null } : null; };
+const parseRoute = (h) => { const m = /^#?\/projects\/([^/]+)(?:\/([^/]+))?\/?$/.exec(h || ''); if (!m) return null; const id = Object.keys(CASES).find((k) => CASES[k].slug.toLowerCase() === decodeURIComponent(m[1]).toLowerCase()); return id ? { id, sec: m[2] || null } : null; };
+const hereRoute = () => parseRoute(location.hash) || parseRoute(location.pathname);
 function navTo(mode, url) { try { if (mode === 'push') { history.pushState({ p: 1 }, '', url); pushed = true; } else if (mode === 'replace') history.replaceState(history.state, '', url); } catch (e) { pushed = false; } }
 function openProject(id, fromEl, sec, mode = 'push') {
   if (!CASES[id] || route === id) return;
@@ -212,12 +224,12 @@ function switchProject(id, sec, mode = 'replace') {
 function leaveProject(target) {
   afterLeave = target || null;
   if (pushed) { pushed = false; history.back(); return; }
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  try { history.replaceState(null, '', (parseRoute(location.pathname) ? '/' : location.pathname) + location.search); } catch (e) {}
   closeProject(); runAfterLeave();
 }
 function runAfterLeave() { const t = afterLeave; afterLeave = null; if (t) requestAnimationFrame(() => { document.getElementById(t).scrollIntoView({ behavior: 'auto' }); if (!LITE) { readScroll(); smoothP = scrollP; } }); }
 addEventListener('popstate', () => {
-  const r = parseRoute(location.hash);
+  const r = hereRoute();
   if (r && r.id !== route) { if (route) switchProject(r.id, r.sec, 'none'); else openProject(r.id, null, r.sec, 'none'); }
   else if (!r && route) { closeProject(); runAfterLeave(); }
 });
@@ -256,6 +268,8 @@ let hotPart = null, hotNode = null, swMode = null;
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-goto],[data-goto-sec],[data-explore],[data-next],[data-backlab],[data-close],[data-lb],[data-open],[data-print],#backBtn');
   if (!el) return;
+  // a case study link opens in place; a modified click keeps the browser's new tab or window
+  if (el.tagName === 'A') { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); }
   if (el.dataset.mode) { swMode = el.dataset.mode; if (route && !LITE) gotoSec(el.dataset.gotoSec); return; }
   if (el.dataset.goto) gotoTab(el.dataset.goto);
   else if (el.dataset.gotoSec) { if (!LITE) gotoSec(el.dataset.gotoSec); }
@@ -273,9 +287,9 @@ document.addEventListener('focusin', (e) => hoverAt(e.target));
 
 // ===================== Lite stops here; otherwise the 3D world loads once the page has painted =====================
 if (LITE) {
-  const r = parseRoute(location.hash); if (r) openProject(r.id, null, r.sec, 'none');
+  const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none');
   await new Promise(() => {});
 }
-if (!parseRoute(location.hash)) await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 250)));
+if (!hereRoute()) await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 250)));
 // the 3D screens draw their text into canvases, so Switzer has to be ready first (it is inlined, so this is quick)
 const [THREE, { RoomEnvironment }, { RoundedBoxGeometry }] = await Promise.all([import('three'), import('three/addons/environments/RoomEnvironment.js'), import('three/addons/geometries/RoundedBoxGeometry.js'), document.fonts.load('600 32px Switzer'), document.fonts.load('32px Switzer')]);

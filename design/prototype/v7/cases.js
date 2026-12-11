@@ -31,6 +31,7 @@ const RING = [
   { id: 'p10', name: 'Coming soon', placeholder: true }, { id: 'p11', name: 'Coming soon', placeholder: true }, { id: 'p12', name: 'Coming soon', placeholder: true }
 ].map((r) => ({ ...r, name: r.name || CASES_SHORT(r.id) }));
 const SITE = 'https://www.charanvelavan.com';
+const ROUTE_BASE = '#/projects/';
 // clips ship as H.264 and VP9; use whichever this browser plays
 const VEXT = document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') ? 'mp4' : 'webm';
 const CV_URL = SITE + '/resume.pdf';
@@ -249,7 +250,7 @@ const CASES = {
     next: 'ba'
   }
 };
-Object.entries(CASES).forEach(([id, c]) => { c.id = id; c.route = '#/projects/' + c.slug; c.n = PROJECTS.find((p) => p.id === id).n; c.secs.forEach((s, i) => { s.n = String(Math.max(1, c.tabs.findIndex((t) => t[0] === s.tab) + 1)).padStart(2, '0'); }); });
+Object.entries(CASES).forEach(([id, c]) => { c.id = id; c.route = ROUTE_BASE + c.slug; c.n = PROJECTS.find((p) => p.id === id).n; c.secs.forEach((s, i) => { s.n = String(Math.max(1, c.tabs.findIndex((t) => t[0] === s.tab) + 1)).padStart(2, '0'); }); });
 
 // ---------- tab panels (desktop rail, lite page and print) and chapter cards (phone) ----------
 const BA_BOM = [['Pixhawk 2.4.8', 'flight controller · dual IMU'], ['Raspberry Pi 5', 'edge computer'], ['AI HAT+ (Hailo-8L)', 'YOLOv8 at 15–20 FPS'], ['5G dongle', 'air interface to the gateway'], ['Camera + mount', 'survivor video feed'], ['DJI motors + ESC', 'propulsion · prop guards', 'Motor 1'], ['GPS', 'position for drop points'], ['Landing gear', 'tall gear to clear the camera']];

@@ -1,0 +1,20 @@
+{
+  "@type": "Person",
+  "@id": "https://www.charanvelavan.com/#person",
+  "name": "Charan Velavan",
+  "givenName": "Charan",
+  "familyName": "Velavan",
+  "url": "https://www.charanvelavan.com/",
+  "image": "https://www.charanvelavan.com/img/photo.webp",
+  "jobTitle": "Embedded R&D Intern",
+  "description": "Embedded systems engineer working across RTOS firmware, hardware-in-the-loop testing, computer vision, edge AI and 5G.",
+  "worksFor": { "@type": "Organization", "name": "Grundfos", "url": "https://www.grundfos.com" },
+  "alumniOf": [
+    { "@type": "CollegeOrUniversity", "name": "SSN College of Engineering" },
+    { "@type": "CollegeOrUniversity", "name": "St. Joseph's College of Engineering" }
+  ],
+  "address": { "@type": "PostalAddress", "addressLocality": "Chennai", "addressCountry": "IN" },
+  "knowsAbout": ["Embedded systems", "Firmware", "Renesas RX65N", "STM32", "ThreadX RTOS", "Hardware-in-the-loop testing", "Computer vision", "Edge AI", "5G O-RAN", "Software-defined radio", "THz filter design"],
+  "award": ["Winner, Nokia 5G Use Case Ideathon (NBUC 2024)", "Winner, AICTE Inventors Challenge 2023", "2nd place, ITU Buildathon 4.0", "Smart India Hackathon national finalist, 2022 and 2023"],
+  "sameAs": ["https://www.linkedin.com/in/charan-velavan/", "https://github.com/CharanVelavan"]
+}
