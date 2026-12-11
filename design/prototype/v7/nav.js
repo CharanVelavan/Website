@@ -10,11 +10,18 @@ const navRay = new THREE.Raycaster(), navNdc = new THREE.Vector2(), DOWN = V3(0,
 function floorBelow(p) { navRay.set(V3(p.x, 3, p.z), DOWN); navRay.far = 4; const h = navRay.intersectObjects(labRoom.walkables, false)[0]; return V3(p.x, (h ? h.point.y : 0) + 0.012, p.z); }
 // the high corner views look over the room; the rest stand in it
 const grounded = (v) => v.id !== 'over' && v.id !== 'back';
+// a tour shot can stand outside the room (the wide phone framings): as a place to walk to it moves in toward what it looks at
+const ROOM = [['x', -3, 3], ['z', -2.2, 2.4], ['y', 0.3, 2.3]];
+function inRoom(pos, look) {
+  const d = pos.clone().sub(look); let t = 1;
+  ROOM.forEach(([a, lo, hi]) => { const v = look[a] + d[a] * t; if (v > hi) t = (hi - look[a]) / d[a]; else if (v < lo) t = (lo - look[a]) / d[a]; });
+  return look.clone().addScaledVector(d, Math.max(0, t));
+}
 function buildViews() {
   if (!labRoom.walls.length) return;
   const V = [], add = (id, pos, look) => V.push({ id, pos: pos.clone(), look: look.clone() });
   ['over', 'back', 'shelf'].forEach((id) => { const k = stopKey(id); add(id, k.pos, k.look); });
-  TOUR.filter((id) => CASES[id] && EXHIBITS[id]).forEach((id) => add(id, keyFor(id, 'tour').pos, exV(id, 'F')));
+  TOUR.filter((id) => CASES[id] && EXHIBITS[id]).forEach((id) => { const look = exV(id, 'F'); add(id, inRoom(keyFor(id, 'tour').pos, look), look); });
   add('desk', V3(0, EYE, -0.9), V3(0, 1.0, -2.3));
   add('bench', V3(-1.9, EYE, -0.2), V3(-3.1, 1.0, -0.2));
   // standing points on a 1.2 m grid, kept clear of the walls, the benches and the exhibits
@@ -80,21 +87,25 @@ themeHooks.push(() => { NAV.rings.children.forEach((r) => r.material.color.set(c
 const exitEl = document.createElement('button'); exitEl.type = 'button'; exitEl.id = 'exitLab'; exitEl.hidden = true;
 exitEl.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg> Exit lab';
 exitEl.setAttribute('aria-label', 'Exit the lab (Escape)'); document.body.appendChild(exitEl);
-function enterLab() {
+function enterLab(e) {
   if (ENTER.on || route) return;
+  // Exit comes back here: this spot on the page and the button that let you in
+  ENTER.y = scrollY; ENTER.from = (e && e.currentTarget) || document.getElementById('enterBtn');
   // from outside the lab (the card at its entry): line the page up with the overview first
   if (!labRange(window.__p || 0)) syncScrollTo(0);
   Tour.stopNow(); closePanel(); if (!gridEl.hidden) toggleGrid(false);
-  ENTER.on = true; ENTER.y = scrollY; document.body.classList.add('entered');
+  ENTER.on = true; document.body.classList.add('entered');
   // you come in at the door, facing the room
   if (!NAV.built) buildViews(); enterExplore(); goView(viewNear(V3(0, 0, 2.6), true));
   exitEl.hidden = false; exitEl.focus({ preventScroll: true }); track('lab_enter', {});
 }
-function exitLab() {
+// toCase: a case study is opening; it keeps the page where it is and owns the focus
+function exitLab(toCase) {
   if (!ENTER.on) return; if (piloting()) releaseControl(); ENTER.on = false;
   document.body.classList.remove('entered'); exitEl.hidden = true;
+  if (toCase === true) return;
   scrollTo({ top: ENTER.y, behavior: 'instant' }); EX.anchor = scrollY;
-  leaveExplore(); document.getElementById('enterBtn').focus({ preventScroll: true });
+  leaveExplore(); (ENTER.from && ENTER.from.isConnected ? ENTER.from : document.getElementById('enterBtn')).focus({ preventScroll: true });
 }
 NAV.enter = ENTER; NAV.enterLab = enterLab; NAV.exitLab = exitLab;
 exitEl.addEventListener('click', () => (piloting() ? releaseControl() : exitLab()));

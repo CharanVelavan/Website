@@ -150,14 +150,14 @@ body.lite #setLabSec { display: none; }
 #zoomctl.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 0s; }
 #zoomctl button { width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--tile); color: var(--ink); font: 600 var(--t2) var(--font-body); cursor: pointer; }
 #zoomctl span { padding: 0 12px 0 6px; font-size: var(--t1); color: var(--mute); }
-body.lay-carousel:not(.proj) #stage { touch-action: pan-y; }
+body.lay-carousel:not(.proj):not(.entered) #stage { touch-action: pan-y; }
 /* on phone the chapter card fills the lower half, so the buttons sit at the top of the 3D frame, under the header */
 @media (max-width: 860px) { #zoomctl { left: auto; right: 16px; bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translateY(-8px); } #zoomctl.on { transform: none; } #zoomctl span { display: none; } }
 
 /* ===================== the lab (v6): labels, toolbar, overview panel, project grid ===================== */
 button.cue { margin-inline: auto; border: 0; background: var(--solid); color: var(--ink); border-radius: 999px; min-height: 44px; padding: 0 18px; cursor: pointer; font-weight: 600; }
 button.cue:hover { background: var(--tile); }
-body.in-lab:not(.proj) #stage { touch-action: pan-y; }
+body.in-lab:not(.proj):not(.entered) #stage { touch-action: pan-y; }
 /* the faded hero can still reach into the first lab view on a phone; it must not take the touches meant for the room */
 body.in-lab .hero { pointer-events: none; }
 /* labels: a numbered chip; in the wide views only the number and name, the one in front also says how to open it */
@@ -169,7 +169,7 @@ body.in-lab .hero { pointer-events: none; }
 /* the toolbar: bottom centre on desktop, under the header on phone */
 #labbar { position: fixed; z-index: 5; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 10px); display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--solid); box-shadow: 0 6px 24px rgba(0,0,0,.08); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2); }
 #labbar.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 0s; }
-#labbar button { min-height: 40px; min-width: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 600 var(--t1) var(--font-body); cursor: pointer; white-space: nowrap; }
+#labbar button { min-height: 44px; min-width: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 600 var(--t1) var(--font-body); cursor: pointer; white-space: nowrap; }
 #labbar button:hover, #labbar button[aria-expanded="true"] { background: var(--tile); }
 #labbar .hint { padding: 0 12px 0 8px; font-size: var(--t1); color: var(--mute); white-space: nowrap; }
 /* only the lab has it: off with an overview open and in a case study (the lab's frame, which turns it off, doesn't run there) */
@@ -349,12 +349,13 @@ body.inchap #labbar, body.inchap #zoomctl { opacity: 0; visibility: hidden; poin
 body.entered { overscroll-behavior: none; }
 body.entered #stage, body.entered main { touch-action: none; }
 body.entered main .card { visibility: hidden; }
+body.lite .enter-cta { display: none; }
 body.entered #labbar [data-bar="tour"], body.entered #labbar [data-bar="reset"], body.entered #labbar #enterBtn { display: none; }
-.enter-cta { margin-top: 18px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ac); color: #fff; font: 600 var(--t1) var(--font-body); cursor: pointer; transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+.enter-cta { margin-top: 18px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ac); color: var(--ai); font: 600 var(--t1) var(--font-body); cursor: pointer; transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
 .enter-cta b { transition: transform var(--dur-2) var(--ease-out); }
 .enter-cta:hover { box-shadow: 0 8px 24px color-mix(in srgb, var(--ac) 35%, transparent); } .enter-cta:hover b { transform: translateX(4px); }
 .enter-cta:active { transform: scale(.97); }
-#labbar #enterBtn { background: var(--ac); color: #fff; } #labbar #enterBtn:hover { background: color-mix(in srgb, var(--ac) 85%, #000); }
+#labbar #enterBtn { background: var(--ac); color: var(--ai); } #labbar #enterBtn:hover { background: color-mix(in srgb, var(--ac) 85%, #000); }
 #exitLab { position: fixed; z-index: 7; top: calc(76px + env(safe-area-inset-top, 0px)); right: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--solid); color: var(--ink); font: 600 var(--t1) var(--font-body); box-shadow: 0 6px 24px rgba(0,0,0,.12); cursor: pointer; animation: lab-in var(--dur-3) var(--ease-out) both; }
 #exitLab:hover { background: var(--tile); }
 @keyframes lab-in { from { opacity: 0; transform: translateY(-6px); } }

@@ -22,6 +22,17 @@ const blobTex = (() => { const c = document.createElement('canvas'); c.width = c
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
 blob.visible = false; blob.renderOrder = 2; scene.add(blob);
 
+// a hop never cuts across the bench: up first, across above the pad, then straight down onto it (or on, for a take-off)
+function hopPath(from, end) {
+  const top = Math.max(from.y, flyHome.y + 0.45), pts = [from.clone()];
+  if (from.y < top - 1e-3) pts.push(V3(from.x, top, from.z));
+  pts.push(V3(flyHome.x, top, flyHome.z), end.clone());
+  return { pts, len: pts.reduce((s, q, i) => (i ? s + q.distanceTo(pts[i - 1]) : 0), 0) };
+}
+function hopAt(h, e) {
+  let L = h.len * e;
+  for (let i = 1; i < h.pts.length; i++) { const a = h.pts[i - 1], b = h.pts[i], d = a.distanceTo(b); if (L <= d || i === h.pts.length - 1) return PILOT.pos.lerpVectors(a, b, d ? Math.min(1, L / d) : 1); L -= d; }
+}
 function takeControl(id) {
   const d = labRoom.nodes.ba_drone; if (id !== 'drone' || !d || piloting() || !ENTER.on) return;
   // the rest pose is the clip's first frame
@@ -31,7 +42,7 @@ function takeControl(id) {
   const yaw = Math.atan2(-flyHome.x, -flyHome.z);
   const to = flyHome.clone().add(V3(0, 0.45, 0)).add(fwdOf(yaw).multiplyScalar(0.4)); clampFly(to, null);
   PILOT.craft = 'drone'; PILOT.pos.copy(from); PILOT.vel.set(0, 0, 0); PILOT.yaw = hop && hop.kind === 'land' ? PILOT.yaw : 0;
-  hop = { kind: 'up', t: 0, dur: 0.9, from, to, yaw0: PILOT.yaw, yaw1: yaw };
+  hop = { kind: 'up', t: 0, dur: 0.9, ...hopPath(from, to), yaw0: PILOT.yaw, yaw1: yaw };
   const walls = labRoom.walls.map((m) => new THREE.Box3().setFromObject(m).expandByScalar(FLY.wall));
   const benches = labRoom.walkables.slice(1).map((m) => new THREE.Box3().setFromObject(m).expandByScalar(FLY.bench));
   flyBoxes = [...walls, ...benches];
@@ -43,7 +54,7 @@ function takeControl(id) {
 function releaseControl() {
   if (!piloting()) return;
   PILOT.craft = null; flyKeys.clear();
-  hop = { kind: 'land', t: 0, dur: 1.3, from: PILOT.pos.clone(), to: flyHome.clone(), yaw0: PILOT.yaw, yaw1: flyYaw0 };
+  hop = { kind: 'land', t: 0, dur: 1.3, ...hopPath(PILOT.pos, flyHome), yaw0: PILOT.yaw, yaw1: flyYaw0 };
   document.body.classList.remove('piloting'); exitEl.lastChild.textContent = ' Exit lab'; exitEl.setAttribute('aria-label', 'Exit the lab (Escape)');
   if (ENTER.on) goView(viewNear(camera.position, true));
 }
@@ -81,7 +92,7 @@ function pilotFrame() {
   const now = performance.now(), dt = Math.min(0.25, (now - flyLast) / 1000); flyLast = now;
   if (hop) {
     hop.t += dt; const e = ease3(Math.min(1, hop.t / hop.dur));
-    PILOT.pos.lerpVectors(hop.from, hop.to, e); PILOT.yaw = hop.yaw0 + (hop.yaw1 - hop.yaw0) * e;
+    hopAt(hop, e); PILOT.yaw = hop.yaw0 + (hop.yaw1 - hop.yaw0) * e;
     flyTilt.roll *= 1 - e; flyTilt.pitch *= 1 - e;
     if (hop.t >= hop.dur) { if (hop.kind === 'land') { hop = null; labRoom.baT = 0; blob.visible = false; if (labRoom.mixer) labRoom.mixer.setTime(0); return; } hop = null; }
   } else for (let s = dt; s > 1e-4; s -= 1 / 60) flyStep(Math.min(s, 1 / 60));

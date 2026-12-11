@@ -481,7 +481,7 @@ panelEl.addEventListener('click', (e) => {
   if (b.dataset.lp) { if (!EX.on && panelEl.dataset.tour) scrollToStop(TOUR.indexOf(b.dataset.lp)); else selectProject(b.dataset.lp); }
   else if (b.hasAttribute('data-lp-close')) closePanel(true);
   // the case study opens from here; the lab hands the camera back to the tour, which already stands at this project
-  else { panelEl.classList.remove('on'); document.body.classList.remove('lp-open'); EX.on = false; EX.w = 0; EX.focus = null; document.body.classList.remove('exploring'); }
+  else { if (ENTER.on) exitLab(true); panelEl.classList.remove('on'); document.body.classList.remove('lp-open'); EX.on = false; EX.w = 0; EX.focus = null; document.body.classList.remove('exploring'); }
 });
 
 // ---------- the toolbar: every project, the tour, zoom, and back to the whole room ----------
@@ -542,8 +542,9 @@ const Tour = {
 };
 Tour.label();
 const tourInput = (e) => {
-  if (Tour.state !== 'playing') return;
-  if (e.type === 'keydown' && (['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key) || (e.target.closest && e.target.closest('[data-bar="tour"]')))) return;
+  // the Tour button pauses by itself (a touch here would pause, and its click then play again)
+  if (Tour.state !== 'playing' || (e.target.closest && e.target.closest('[data-bar="tour"]'))) return;
+  if (e.type === 'keydown' && ['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key)) return;
   Tour.pause();
 };
 addEventListener('wheel', tourInput, { passive: true }); addEventListener('touchstart', tourInput, { passive: true }); addEventListener('keydown', tourInput);

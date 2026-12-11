@@ -258,6 +258,74 @@ const SUITES = {
     await p.close();
   }
 
+  ,
+  // the step 1 review findings (codex review of aaf88e7..a72e5cf)
+  async review(b) {
+    const st = (p) => p.evaluate(() => ({ y: scrollY, entered: document.body.classList.contains('entered'), on: window.__nav.enter.on, exit: !document.getElementById('exitLab').hidden, active: document.activeElement && document.activeElement.id }));
+    // a case study opened from inside the lab leaves the mode, so the page scrolls again
+    let p = await open(b, { viewport: { width: 1440, height: 900 }, touch: false }); await toStop(p, 1); await sleep(2000);
+    await p.evaluate(() => window.__nav.enterLab()); await sleep(1200);
+    await p.click('[data-bar="all"]'); await sleep(400); await p.click('#lgrid [data-lp="ne"]'); await sleep(1500);
+    await p.click('#lpanel [data-lp-go]'); await sleep(2500);
+    const cs = await st(p), wheelFree = await p.evaluate(() => { const e = new WheelEvent('wheel', { deltaY: 100, cancelable: true, bubbles: true }); document.body.dispatchEvent(e); return !e.defaultPrevented; });
+    const route = await p.evaluate(() => window.__sp()[2]);
+    ok('case study from inside unlocks', route && !cs.entered && !cs.on && !cs.exit && wheelFree, JSON.stringify({ route, cs, wheelFree }));
+    await p.close();
+    // the lab card, clicked before the lab: Exit goes back to that spot and to the card
+    p = await open(b, { viewport: { width: 1440, height: 900 }, touch: false });
+    await p.evaluate(() => { const c = document.getElementById('enterCard'); scrollTo({ top: c.getBoundingClientRect().bottom + scrollY - innerHeight + 24, behavior: 'instant' }); }); await sleep(1500);
+    const pre = await p.evaluate(() => ({ y: scrollY, p: window.__p }));
+    await p.click('#enterCard'); await sleep(1500); await p.keyboard.press('Escape'); await sleep(1000);
+    const back = await st(p);
+    ok('card entry restores', pre.p < 0.75 && !back.entered && Math.abs(back.y - pre.y) < 2 && back.active === 'enterCard', JSON.stringify({ pre, back }));
+    // walking views stay inside the room (the two high corner views look in from outside on purpose)
+    const views = async () => p.evaluate(() => { window.__nav.build(); return window.__nav.views.filter((v) => v.id !== 'over' && v.id !== 'back' && (v.pos.x < -3.05 || v.pos.x > 3.05 || v.pos.z < -2.25 || v.pos.z > 2.45 || v.pos.y > 2.35)).map((v) => v.id + ' ' + v.pos.toArray().map((x) => x.toFixed(2))); });
+    const outD = await views();
+    // the drone takes off and lands from above its pad, never through the bench
+    await p.evaluate(() => { const N = window.__nav; N.enterLab(); N.go(N.views.findIndex((v) => v.id === 'ba'), true); }); await sleep(1000);
+    const hop = await p.evaluate(async () => {
+      const P = window.__pilot, d = window.__room.nodes.ba_drone, raf = () => new Promise((r) => requestAnimationFrame(r)), S = [];
+      const benches = window.__room.walkables.slice(1).map((m) => new window.__THREE_Box3().setFromObject(m));
+      const rec = async (ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { await raf(); S.push(d.getWorldPosition(d.position.clone())); } };
+      P.take('drone'); await rec(1300);
+      const home = P.home.clone(); P.PILOT.pos.set(home.x + 0.9, 0.3, home.z); P.PILOT.vel.set(0, 0, 0); await raf(); await raf();
+      P.release(); await rec(1800);
+      const bad = S.filter((q) => Math.hypot(q.x - home.x, q.z - home.z) > 0.05 && q.y < home.y + 0.3 && benches.some((bx) => bx.clone().expandByScalar(0.05).containsPoint(q)));
+      return { n: S.length, bad: bad.slice(0, 4).map((q) => q.toArray().map((x) => x.toFixed(2)).join(',')), nbad: bad.length };
+    });
+    ok('drone hops from above', hop.n > 8 && !hop.nbad, JSON.stringify(hop));
+    await p.close();
+    p = await open(b, { viewport: { width: 412, height: 915 }, touch: true });
+    const outP = await views();
+    ok('walk views in the room', !outD.length && !outP.length, JSON.stringify({ desktop: outD, phone: outP }));
+    // inside the lab a vertical swipe never scrolls the page
+    await toStop(p, 1); await sleep(1500); await p.evaluate(() => window.__nav.enterLab()); await sleep(800);
+    const ta = await p.evaluate(() => getComputedStyle(document.getElementById('stage')).touchAction);
+    ok('entered blocks swipe', ta === 'none', `#stage touch-action ${ta}`);
+    await p.evaluate(() => window.__nav.exitLab()); await sleep(800);
+    // a tap on Pause pauses the tour on a phone
+    await p.tap(tourBtn); await sleep(2500); await p.tap(tourBtn); await sleep(600);
+    const ts = await p.evaluate(() => window.__tour.state);
+    ok('phone pause tap', ts === 'paused', `tour ${ts}`);
+    const small = await p.evaluate(() => [...document.querySelectorAll('#labbar button')].filter((e) => e.getClientRects().length).map((e) => [e.dataset.bar || e.id, e.getBoundingClientRect().height]).filter(([, h]) => h < 44));
+    ok('toolbar 44 px', !small.length, JSON.stringify(small));
+    const contrast = await p.evaluate(() => {
+      const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number), lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const out = [];
+      for (const m of ['light', 'dark']) { document.documentElement.dataset.theme = m; for (const id of ['enterCard', 'enterBtn']) { const s = getComputedStyle(document.getElementById(id)), a = lum(s.color), c = lum(s.backgroundColor); out.push([m, id, +((Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)).toFixed(2)]); } }
+      return out;
+    });
+    ok('enter labels contrast', contrast.every((r) => r[2] >= 4.5), JSON.stringify(contrast));
+    ok('no page errors (review)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+    // Lite has no 3D room, so no way in
+    const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); await c.addInitScript(() => localStorage.setItem('lab-mode', 'lite'));
+    p = await c.newPage(); await p.goto('file://' + path.resolve(file), { waitUntil: 'load' }); await sleep(1500);
+    const lite = await p.evaluate(() => ({ lite: document.body.classList.contains('lite'), shown: [...document.querySelectorAll('#enterCard, #enterBtn')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => e.id) }));
+    ok('lite hides enter', lite.lite && !lite.shown.length, JSON.stringify(lite));
+    await p.close();
+  }
+
 };
 
 (async () => {
