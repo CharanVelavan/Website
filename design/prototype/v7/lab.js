@@ -23,15 +23,18 @@ EXHIBITS.ba.F = [EXHIBITS.ba.F[0], EXHIBITS.ba.F[1] + 0.12, EXHIBITS.ba.F[2]];
 // phone, O-RAN: a portrait frame must stand far back, right over the Nephele heads; it stands off to the right instead,
 // below the pendant shades, and looks across at the radio and monitor
 EXHIBITS.or.phoneKey = [[1.55, 1.72, 0.1], [-0.12, 1.16, -2.2]];
-['p10', 'p11', 'p12'].forEach((id, k) => {
-  const x = 2.48 + k * 0.27;
+const deskBotSpot = [0.87, 0.9, -2.14];
+EXHIBITS.p10 = { P: deskBotSpot, F: [0.87, 1.04, -2.14], out: [0, 1], top: 0.25, dist: 0.68,
+  box: [[0.76, 0.9, -2.22], [0.98, 1.15, -2.04]] };
+const SHELF_IDS = ['p11', 'p12'];
+SHELF_IDS.forEach((id, k) => {
+  const x = 2.75 + k * 0.27;
   EXHIBITS[id] = { P: [x, SHELF_Y, SHELF_Z], F: [x, SHELF_Y + 0.1, SHELF_Z], out: [0, 1], top: 0.22, dist: 1.0, small: true, box: [[x - 0.12, SHELF_Y, SHELF_Z - 0.11], [x + 0.12, SHELF_Y + 0.21, SHELF_Z + 0.11]] };
 });
 const exV = (id, k) => { const a = EXHIBITS[id][k]; return a && V3(a[0], a[1], a[2]); };
 const exOut = (id) => { const o = EXHIBITS[id].out; return V3(o[0], 0, o[1]).normalize(); };
 // the tour, in the order of the numbers on the labels: the room, then each project, the shelf, and a step back
-const TOUR = ['over', 'ba', 'ne', 'sw', 'tz', 'or', 'de', 'wb', 'ss', 'sa', 'shelf', 'back'];
-const SHELF_IDS = ['p10', 'p11', 'p12'];
+const TOUR = ['over', 'ba', 'ne', 'sw', 'tz', 'or', 'de', 'wb', 'ss', 'sa', 'p10', 'shelf', 'back'];
 // a close-up of one project. tour: it sits right of the chapter card; panel: left of the overview panel; phone: centred
 function keyFor(id, mode) {
   const e = EXHIBITS[id], ph = narrow(), out = exOut(id), right = V3(out.z, 0, -out.x);
@@ -47,7 +50,7 @@ function stopKey(name) {
   const ph = narrow();
   if (name === 'over') return ph ? { pos: V3(1.2, 8.6, 9.6), look: V3(0, 0.4, -0.4) } : { pos: V3(3.3, 4.0, 5.9), look: V3(-0.25, 0.75, -0.7) };
   if (name === 'back') return ph ? { pos: V3(-1.2, 8.4, 9.4), look: V3(0, 0.4, -0.4) } : { pos: V3(-3.4, 3.7, 5.6), look: V3(0.4, 0.8, -0.8) };
-  if (name === 'shelf') return ph ? { pos: V3(2.75, 2.3, -0.3), look: V3(2.75, 1.82, SHELF_Z) } : { pos: V3(1.7, 1.95, -0.6), look: V3(2.45, 1.8, SHELF_Z) };
+  if (name === 'shelf') return ph ? { pos: V3(2.75, 2.3, -0.3), look: V3(2.75, 1.82, SHELF_Z) } : { pos: V3(1.7, 1.95, -0.6), look: V3(2.85, 1.8, SHELF_Z) };
   // a project stop shows its overview, so the project stands beside the panel (above the sheet on a phone)
   return keyFor(name, CASES[name] ? 'panel' : 'tour');
 }
@@ -119,7 +122,7 @@ function buildRoom(g) {
       labRoom.mixer.setTime(0);
     }
     { const lk = looked; looked = false; tintRoom(); looked = lk; } // the first tint is instant
-    labRoom.ready = true; document.body.classList.add('lab-ready');
+    labRoom.ready = true; document.body.classList.add('lab-ready'); startDeskBots(g);
   };
 }
 // dark mode: the day bake dimmed to a cool night until the night bake exists (design/plan/v9-lab-plan.md 4.2)
@@ -313,7 +316,7 @@ const EX = { on: false, w: 0, anchor: 0, focus: null };
 const ENTER = { on: false, y: 0 };
 // the page position explore started from: a real scroll moves it, a stale scroll reading (phones, right after a jump) does not
 let hoverId = null, lastCam = { pos: V3(0, 5, 8), look: V3() };
-const labRange = (sp) => !route && layId === 'lab' && sp > 0.75 && sp < RN_ + 0.35;
+const labRange = (sp) => !route && layId === 'lab' && sp > 0.75 && sp < TOUR.length + 0.35;
 function enterExplore() {
   if (EX.on) return;
   lookFrom(lastCam.pos, lastCam.look, false); cc.update(0);
@@ -408,6 +411,7 @@ function labFrame(dt, t, sp, front) {
   const wide = !EX.on && near && (stop === 'over' || stop === 'back'), shelf = !EX.on && near && stop === 'shelf';
   const ctr = EX.on ? cc.getTarget(tmpT, false) : null, frontId = front >= 0 ? plinths[front].id : null;
   labLife(dt, t, inLab ? (EX.on ? hoverId || EX.focus : near ? frontId : null) : null);
+  if (inLab) stepDeskBots(dt);
   tourPanel(inLab && !EX.on && near && CASES[stop] ? stop : null, k);
   if (!inLab && !gridEl.hidden) toggleGrid(false);
   Object.entries(labTags).forEach(([id, el]) => {
@@ -455,7 +459,7 @@ function panelHTML(id, tour) {
   <div class="lp-hero"><img src="img/${C.photo}.webp" alt="${C.name}" style="object-position:${C.pos || '50% 50%'}"></div>
   <div class="lp-body"><h2 id="lpTitle" tabindex="-1">${C.name}</h2><p class="lp-sub">${C.sub}</p>${H.tldr(C)}
   ${strip ? `<h4 class="sub">Photos and media</h4><div class="lp-strip media">${strip}</div>` : ''}
-  <h4 class="sub">Recognition</h4>${C.html.recog || ''}${H.proofs(C)}</div>
+  ${C.recognition === false ? '' : '<h4 class="sub">Recognition</h4>' + (C.html.recog || '') + H.proofs(C)}</div>
   <div class="lp-foot"><button type="button" class="btn primary" data-open="${id}" data-lp-go>Open case study →</button>${nav}</div>`;
 }
 // auto: opened by the tour, so it leaves focus where it is (the page keeps scrolling with the keys)
@@ -489,7 +493,7 @@ const barEl = document.createElement('div'); barEl.id = 'labbar'; barEl.setAttri
 barEl.innerHTML = `<button type="button" id="enterBtn" data-bar="enter"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14V3.5L8 1.5l6 2V14M6 14V9h4v5"/></svg> Enter the lab</button><button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><span class="hint">Drag to look · Click the floor to move · Click a project</span><span class="hint in">Drag to look · Click a ring to move · Esc to leave</span>`;
 document.body.appendChild(barEl);
 const gridEl = document.createElement('div'); gridEl.id = 'lgrid'; gridEl.hidden = true; gridEl.setAttribute('role', 'dialog'); gridEl.setAttribute('aria-label', 'All projects');
-gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt=""><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>10 – 12 · Coming soon, on the top shelf</p>';
+gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt=""><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>11 and 12 · Coming soon on the top shelf</p>';
 document.body.appendChild(gridEl);
 function toggleGrid(on) { gridEl.hidden = !on; document.body.classList.toggle('grid-open', on); barEl.querySelector('[data-bar="all"]').setAttribute('aria-expanded', String(on)); if (on) gridEl.querySelector('button').focus(); }
 gridEl.addEventListener('click', (e) => { const b = e.target.closest('[data-lp]'); if (b) { toggleGrid(false); selectProject(b.dataset.lp); } });

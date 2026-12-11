@@ -8,7 +8,8 @@ const PROJECTS = [
   { id: 'de', n: '06', name: 'DEMS', tags: 'STM32 · Edge AI', d: ['emb', 'ai'], story: 'TensorFlow Lite emotion detection on an STM32MP135F.', proof: "Inventors '23 winner", img: 'de-board', live: 'emotion → happy' },
   { id: 'wb', n: '07', name: 'WaterBot', tags: 'Robotics · LoRa', d: ['emb', 'rob', 'net'], story: 'Led six engineers to build a solar trash-harvesting boat.', proof: "SIH '22 finalist", img: 'wb-build', pos: '50% 40%' },
   { id: 'ss', n: '08', name: '5G Sewer Skimmer', tags: 'Robotics · CAD · 5G', d: ['rob', 'net'], story: 'A catamaran robot that cleans and inspects covered sewers. Designed in Fusion 360.', proof: 'In build · TCOE ’26 applicant', img: 'ss-main', pos: '50% 60%', live: 'simulation' },
-  { id: 'sa', n: '09', name: 'Solar Sailor', tags: 'Alexa skill · Cloudflare · AI', d: ['ai'], story: 'Ask Alexa anything; an OpenAI model answers, on a $2 monthly budget.', proof: '202 tests', img: 'sa-main', pos: '50% 50%' }
+  { id: 'sa', n: '09', name: 'Solar Sailor', tags: 'Alexa skill · Cloudflare · AI', d: ['ai'], story: 'Ask Alexa anything; an OpenAI model answers, on a $2 monthly budget.', proof: '202 tests', img: 'sa-main', pos: '50% 50%' },
+  { id: 'p10', n: '10', name: 'DeskBot', tags: 'Robotics · CAD · Simulation', d: ['emb', 'rob'], story: 'A desk robot with expressive eyes.', img: 'deskbot', pos: '50% 50%' }
 ];
 const LAYERS = [['rob', 'Robotics & UAV', 'drones, robots, boats'], ['ai', 'Edge AI', 'detection, TFLite, ML'], ['emb', 'Embedded & firmware', 'STM32, Pi, Arduino'], ['net', 'Wireless', '5G, 6G, LoRa'], ['rf', 'RF & EM', 'THz filters, SDR']];
 // what I actually did in each layer, and where to see it
@@ -28,7 +29,7 @@ const CASES_SHORT = (id) => PROJECTS.find((p) => p.id === id).name;
 const RING = [
   { id: 'wb' }, { id: 'de' }, { id: 'ba' }, { id: 'ne' }, { id: 'or' }, { id: 'tz' }, { id: 'sw' },
   { id: 'ss' }, { id: 'sa' },
-  { id: 'p10', name: 'Coming soon', placeholder: true }, { id: 'p11', name: 'Coming soon', placeholder: true }, { id: 'p12', name: 'Coming soon', placeholder: true }
+  { id: 'p10' }, { id: 'p11', name: 'Coming soon', placeholder: true }, { id: 'p12', name: 'Coming soon', placeholder: true }
 ].map((r) => ({ ...r, name: r.name || CASES_SHORT(r.id) }));
 const SITE = 'https://www.charanvelavan.com';
 const ROUTE_BASE = '#/projects/';
@@ -40,7 +41,7 @@ const CV_URL = SITE + '/resume.pdf';
 const H = {
   hl: (s) => `<h3 class="hl">${s}</h3>`,
   by: (s, note) => `<p class="by">${s}</p>` + (note ? `<p class="note">${note}</p>` : ''),
-  tldr: (c) => `<dl class="tldr"><div><dt>Built</dt><dd>${c.quick[0]}</dd></div><div><dt>Result</dt><dd>${c.quick[1]}</dd></div><div><dt>My part</dt><dd>${c.quick[2]}</dd></div></dl>`,
+  tldr: (c) => `<dl class="tldr"><div><dt>${c.quickLabels?.[0] || 'Built'}</dt><dd>${c.quick[0]}</dd></div><div><dt>${c.quickLabels?.[1] || 'Result'}</dt><dd>${c.quick[1]}</dd></div><div><dt>My part</dt><dd>${c.quick[2]}</dd></div></dl>`,
   facts: (rows) => '<div class="facts">' + rows.map(([v, l]) => `<div class="fact"><strong>${v}</strong><span>${l}</span></div>`).join('') + '</div>',
   assoc: (c) => (c.assoc || []).length ? `<div class="assoc"><small>Associated with</small>${c.assoc.map(([logo, name, dk]) => logo ? `<span class="logo${dk ? ' dk' : ''}"><img src="img/${logo}" alt="${name}"></span>` : `<span class="logo txt">${name}</span>`).join('')}<span class="t">${c.assocLine}</span></div>` : '',
   list: (items) => '<ol class="blist">' + items.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('') + '</ol>',
@@ -247,6 +248,23 @@ const CASES = {
     ],
     assoc: [], proofs: [],
     tick: ['Alexa skill', 'Cloudflare Worker · TypeScript', '$2 monthly cap', 'Signature and certificate checks', 'SQLite budget ledger', '202 Vitest tests'],
+    next: 'p10'
+  },
+  p10: {
+    slug: 'deskbot', name: 'DeskBot', photo: 'deskbot', pos: '50% 50%',
+    tg: 'Robotics · CAD · Simulation', sub: 'A desk robot with expressive eyes · 2026 · personal project',
+    quickLabels: ['Concept', 'Status'],
+    quick: ['DeskBot T1 is a tracked robot concept with two eye displays, a chest screen and a movable neck.', 'Designed and simulated · build next', 'I designed the assembly and made the simulator.'],
+    tabs: [['overview', 'Overview'], ['explode', 'Explode view'], ['bom', 'Parts and cost'], ['recog', 'Status']],
+    secs: [
+      { id: 'cs', tab: 'overview', h: 100 },
+      { id: 'overview', tab: 'overview', title: 'DeskBot T1', line: 'Tracks move the robot. Two round screens give it expressive eyes.', spin: true },
+      { id: 'explode', tab: 'explode', title: 'Inside DeskBot', line: 'Separate the parts to see how they fit. Drag to turn the model.', spin: true },
+      { id: 'bom', tab: 'bom', title: 'Parts and cost', line: 'Target costs are estimates from the design budget.' },
+      { id: 'recog', tab: 'recog', title: 'Designed and simulated', line: 'The next step is to build the first prototype.' }
+    ],
+    recognition: false,
+    tick: ['DeskBot T1', 'Tracked drive', 'Two round LCD eyes', 'Designed and simulated'],
     next: 'ba'
   }
 };
@@ -344,6 +362,21 @@ T.sa = {
   home: H.dl([['Schedules', 'Lights and the AC on a timer, by voice.'], ['How', 'Through Tuya and the existing Alexa account links.'], ['Status', 'Experimental.']]),
   tests: H.kpis([['202', 'Vitest tests'], ['6', 'Workers networking checks'], ['Strict', 'TypeScript typecheck'], ['Build', 'production build checked']]) + H.dl([['Covers', 'Request verification, the owner check, the budget ledger, the model’s answer and the smart-home scheduling.']]),
   recog: H.recog([['◆', 'Personal project', 'TypeScript · Cloudflare Workers · Alexa Skills Kit', null]])
+};
+const deskBotCurrency = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const deskBotEscape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const deskBotTotal = DESKBOT_BOM.reduce((sum, row) => sum + (row.target_inr ?? 0), 0);
+const deskBotViewer = '<a class="btn" href="deskbot/viewer.html" target="_blank" rel="noopener">Open the full viewer</a>';
+T.p10 = {
+  overview: H.facts([['2', 'eye displays'], ['2', 'drive tracks']]) + '<div class="actions">' + deskBotViewer + '</div>',
+  explode: '<div class="actions deskbot-explode"><button class="btn" type="button" data-deskbot-explode aria-pressed="false" disabled>Explode parts</button></div>' +
+    '<div class="actions">' + deskBotViewer + '</div>',
+  bom: '<div class="deskbot-bom" role="region" aria-label="DeskBot parts and cost" tabindex="0"><table class="real">' +
+    '<thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Function</th><th scope="col">Target INR</th><th scope="col">Status</th></tr></thead><tbody>' +
+    DESKBOT_BOM.map((row) => `<tr><th scope="row">${deskBotEscape(row.item)}</th><td>${row.qty}</td><td>${deskBotEscape(row.function)}</td><td>${row.target_inr === null ? 'TBD' : deskBotCurrency.format(row.target_inr)}</td><td>${row.status}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><th colspan="3" scope="row">Total allocated</th><td>${deskBotCurrency.format(deskBotTotal)}</td><td></td></tr></tfoot></table></div>` +
+    '<p class="note">The total excludes unpriced items and later estimates.</p>',
+  recog: H.hl('Designed and simulated · build next') + '<p>The first prototype is the next step.</p>'
 };
 // every case: the 10-second answer and associated-with up top, proof links and the hard part where they belong
 Object.entries(CASES).forEach(([id, c]) => {

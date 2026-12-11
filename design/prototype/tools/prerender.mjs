@@ -8,7 +8,8 @@ const v7 = (f) => readFileSync(fileURLToPath(new URL(`../v7/${f}`, import.meta.u
 const docHTML = v7('ui.js').match(/^const docHTML = [\s\S]*?\.join\(''\) \+ '<\/article>';$/m)[0];
 // cases.js only touches the DOM to pick a video format
 const document = { createElement: () => ({ canPlayType: () => 'probably' }) };
-const { CASES } = new Function('document', `${v7('cases.js')}\n${docHTML}\nObject.values(CASES).forEach((c) => { c.doc = docHTML(c); });\nreturn { CASES };`)(document);
+const bom = JSON.parse(readFileSync(new URL('../../../src/content/deskbot-bom.json', import.meta.url), 'utf8'));
+const { CASES } = new Function('document', 'DESKBOT_BOM', `${v7('cases.js')}\n${docHTML}\nObject.values(CASES).forEach((c) => { c.doc = docHTML(c); });\nreturn { CASES };`)(document, bom);
 
 const out = Object.values(CASES).map((c) => ({ slug: c.slug, id: c.id, name: c.name, sub: c.sub, tg: c.tg, quick: c.quick, photo: c.photo, doc: c.doc }));
 for (const c of out) if (!c.slug || !c.doc.includes('<article')) throw new Error(`case ${c.id} did not render`);

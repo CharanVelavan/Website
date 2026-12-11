@@ -31,9 +31,15 @@ function setScope() {
 // ===================== layout of the project view =====================
 const homeSecs = [document.getElementById('top'), ...document.querySelectorAll('section.ch')];
 // the camera's stops on the home page: the hero, one per plinth (in the lab chapter), the flight path and contact
-const stopsEl = document.getElementById('stops'); stopsEl.innerHTML = plinths.map(() => '<i></i>').join('');
-const homeStops = [homeSecs[0], ...stopsEl.children, document.getElementById('timeline'), document.getElementById('contact')];
-const RN = plinths.length;
+const stopsEl = document.getElementById('stops');
+let homeStops, RN;
+function updateHomeStops() {
+  RN = layId === 'lab' ? TOUR.length : plinths.length;
+  stopsEl.innerHTML = '<i></i>'.repeat(RN);
+  homeStops = [homeSecs[0], ...stopsEl.children, document.getElementById('timeline'), document.getElementById('contact')];
+}
+updateHomeStops();
+onLabLayout = (id) => { applyLayout(id); updateHomeStops(); readScroll(); };
 const dotsEl = document.getElementById('dots');
 homeSecs.forEach((s, i) => { const b = document.createElement('button'); b.className = 'dot'; b.type = 'button'; b.setAttribute('aria-label', i ? 'Chapter ' + i : 'Overview'); b.addEventListener('click', () => go(s.id)); dotsEl.appendChild(b); });
 const dots = [...dotsEl.children];
@@ -119,7 +125,7 @@ function scrollToSec(s, instant) { if (s) scrollTo({ top: Math.max(0, secTarget(
 function gotoSec(id) { const i = CASES[route].secs.findIndex((s) => s.id === id); if (i > 0) scrollToSec(psecs[i]); }
 function gotoTab(tab) {
   track('tab', { id: route, tab });
-  if (!narrow() && morphK < 0.5) { selTab = tab; return; }
+  if (!narrow() && morphK < 0.5 && !(route === 'p10' && tab === 'explode')) { selTab = tab; return; }
   const secs = CASES[route].secs; scrollToSec(psecs.find((s, i) => secs[i].tab === tab && secs[i].id !== 'cs'));
 }
 function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Math.max(0, Math.min(psecs.length - 1, cur + d))]); }
@@ -291,6 +297,7 @@ function projectFrame(dt, t, sp) {
   if (tab !== shownTab) {
     shownTab = tab; rbody.innerHTML = C.html[tab]; rbody.scrollTop = 0; rbody.classList.remove('swap'); void rbody.offsetWidth; rbody.classList.add('swap'); armVideos(rbody);
     rbody.setAttribute('aria-labelledby', 'tab-' + tab);
+    if (route === 'p10') syncDeskBotExplode();
     document.querySelectorAll('[data-goto]').forEach((b) => { const on = b.dataset.goto === tab; b.setAttribute('aria-selected', String(on)); if (b.getAttribute('role') === 'tab') b.tabIndex = on ? 0 : -1; });
     const chip = chipsEl.querySelector(`[data-goto="${tab}"]`); if (chip && phone) chipsEl.scrollTo({ left: chip.offsetLeft - (chipsEl.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
   }
@@ -338,7 +345,7 @@ function frame() {
   // the camera eases toward the scroll position from wherever it is (cuts with reduced motion)
   smoothP += (scrollP - smoothP) * (reduced ? 1 : damp(4, rawDt)); window.__p = smoothP;
   // past the first stop of the tour the lab card shrinks to its title, so the exhibit is not hidden on a phone
-  const touring = smoothP > 1.45 && smoothP < 12.5; if (touring !== document.body.classList.contains('touring')) document.body.classList.toggle('touring', touring);
+  const touring = smoothP > 1.45 && smoothP < RN + 0.5; if (touring !== document.body.classList.contains('touring')) document.body.classList.toggle('touring', touring);
   stepTweens(rawDt);
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
   cullTags();

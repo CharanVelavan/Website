@@ -8,13 +8,13 @@ const results = [];
 const ok = (name, cond, why) => { results.push(!!cond); console.log(cond ? `PASS ${name}` : `FAIL ${name}: ${why}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = TOUCH, init } = {}) {
+async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = TOUCH, init, settle = 800 } = {}) {
   const c = await b.newContext({ viewport, isMobile: touch, hasTouch: touch });
   if (init) await c.addInitScript(init);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   await p.goto('file://' + path.resolve(file), { waitUntil: 'load' });
   await p.waitForFunction(() => document.body.classList.contains('lab-ready'), null, { timeout: 120000 });
-  await sleep(800); return p;
+  if (settle) await sleep(settle); return p;
 }
 // the page lined up with tour stop k (0 = the overview)
 const toStop = (p, k) => p.evaluate((k) => { const el = document.getElementById('stops').children[k]; scrollTo({ top: el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2 - innerHeight / 2, behavior: 'instant' }); }, k);
@@ -204,6 +204,52 @@ const SUITES = {
   }
 
   ,
+  async deskbot(b) {
+    const setups = [
+      { viewport: { width: 1440, height: 900 }, touch: false, count: 4, label: 'desktop' },
+      { viewport: { width: 412, height: 915 }, touch: true, count: 1, label: 'phone' }
+    ];
+    for (const { viewport, touch, count, label } of setups) {
+      const p = await open(b, { viewport, touch, settle: 0 });
+      try {
+        await p.waitForFunction((count) => {
+          const scene = window.__scene;
+          const roots = scene.getObjectsByProperty('name', 'db_root');
+          return roots.some((root) => root.getWorldPosition(root.position.clone()).y > 0.7)
+            && scene.getObjectsByProperty('name', 'deskbot-roamer').length === count;
+        }, count, { timeout: 15000 });
+        ok(`desk bot and ${count} roamers (${label})`, true);
+        await toStop(p, 0);
+        await sleep(10000);
+        const floor = await p.evaluate(() => {
+          const room = window.__room;
+          const walls = [...room.walls, ...room.walkables.slice(1)].map((wall) => new window.__THREE_Box3().setFromObject(wall));
+          const bots = window.__scene.getObjectsByProperty('name', 'deskbot-roamer');
+          return bots.map((bot) => {
+            const { x, z } = bot.getWorldPosition(bot.position.clone());
+            const clearance = Math.min(...walls.map(({ min, max }) =>
+              Math.hypot(Math.max(min.x - x, x - max.x, 0), Math.max(min.z - z, z - max.z, 0))));
+            return { x, z, clearance };
+          });
+        });
+        ok(`roamers stay in bounds with wall and bench clearance (${label})`,
+          floor.length === count && floor.every(({ x, z, clearance }) =>
+            x >= -2.8 && x <= 2.8 && z >= -2 && z <= 2.2 && clearance >= 0.2), JSON.stringify(floor));
+
+        await p.locator('[data-bar="all"]').click();
+        await p.locator('#lgrid [data-lp="p10"]').click();
+        const panel = p.locator('#lpanel.on[data-id="p10"] #lpTitle');
+        const title = await panel.textContent();
+        ok(`All projects opens DeskBot (${label})`, title === 'DeskBot', title);
+      } catch (error) {
+        ok(`DeskBot flow (${label})`, false, error.message);
+      } finally {
+        ok(`no page errors (DeskBot ${label})`, !p.errs.length, p.errs.join(' | '));
+        await p.context().close();
+      }
+    }
+  },
+
   async pilot(b) {
     const S = (p) => p.evaluate(() => { const P = window.__pilot && window.__pilot.PILOT; if (!P) return null; const d = window.__room.nodes.ba_drone, w = d.getWorldPosition(d.position.clone()), c = window.__cc.camera.position; return { craft: P.craft, x: w.x, y: w.y, z: w.z, yaw: P.yaw, cam: c.distanceTo(w), entered: document.body.classList.contains('entered') }; });
     const hold = async (p, key, ms) => { await p.keyboard.down(key); await sleep(ms); await p.keyboard.up(key); await sleep(300); };
@@ -262,8 +308,14 @@ const SUITES = {
 
 (async () => {
   if (!SUITES[suite]) { console.log('suites: ' + Object.keys(SUITES).join(', ')); process.exit(2); }
-  const b = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
-  try { await SUITES[suite](b); } catch (e) { ok('suite ran', false, e.message.split('\n').slice(0, 12).join(' / ')); }
-  await b.close();
+  let b;
+  try {
+    b = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
+    await SUITES[suite](b);
+  } catch (e) {
+    ok(b ? 'suite ran' : 'Chrome launch', false, e.message.split('\n').slice(0, b ? 12 : 1).join(' / '));
+  } finally {
+    await b?.close();
+  }
   const f = results.filter((r) => !r).length; console.log(`${results.length - f}/${results.length} passed`); process.exit(f ? 1 : 0);
 })();

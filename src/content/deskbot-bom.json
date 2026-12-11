@@ -1,0 +1,149 @@
+[
+  {
+    "item": "ESP32 38-pin CP2102 dev board (Amazon B072MLLZGL)",
+    "qty": 1,
+    "function": "Motion/controller dev board + eye displays",
+    "target_inr": 650,
+    "status": "BUY"
+  },
+  {
+    "item": "Raspberry Pi 5 + Active Cooler",
+    "qty": 1,
+    "function": "Main computer (vision/voice/UI)",
+    "target_inr": 0,
+    "status": "OWNED"
+  },
+  {
+    "item": "Raspberry Pi AI Kit (Hailo-8L M.2 HAT)",
+    "qty": 1,
+    "function": "On-device vision acceleration",
+    "target_inr": 0,
+    "status": "OWNED"
+  },
+  {
+    "item": "Waveshare 19192 1.28-inch round LCD (GC9A01)",
+    "qty": 2,
+    "function": "Expressive eyes",
+    "target_inr": 940,
+    "status": "BUY"
+  },
+  {
+    "item": "Waveshare 4inch HDMI LCD (SKU 12030 CAD reference)",
+    "qty": 1,
+    "function": "Chest video and live feed",
+    "target_inr": 2900,
+    "status": "BUY"
+  },
+  {
+    "item": "Raspberry Pi Camera Module 3 Wide + Standard-Mini 15-to-22-pin cable",
+    "qty": 1,
+    "function": "Neck camera",
+    "target_inr": 1850,
+    "status": "BUY"
+  },
+  {
+    "item": "Mic, MAX98357A amp, 3W speaker, buzzer",
+    "qty": 1,
+    "function": "Audio chain",
+    "target_inr": 550,
+    "status": "BUY"
+  },
+  {
+    "item": "JGA25-370G 34:1 12V encoder gearmotors",
+    "qty": 2,
+    "function": "Tracked drive motors",
+    "target_inr": 1800,
+    "status": "BUY"
+  },
+  {
+    "item": "Track drive: 684ZZ bearings, Ø4 axles, link pins, PETG links/sprockets/gears",
+    "qty": 2,
+    "function": "Track modules",
+    "target_inr": 1350,
+    "status": "BUY/PRINT"
+  },
+  {
+    "item": "6804 deep-groove bearing (20x32x7)",
+    "qty": 1,
+    "function": "Head pan turntable",
+    "target_inr": 150,
+    "status": "BUY"
+  },
+  {
+    "item": "Servos: 1x MG996R + 3x MG90S + 2x ES9051 (head CAD) + 4x 9 g class (arm candidates)",
+    "qty": 10,
+    "function": "Neck pan/tilt + shoulders + eye roll + grippers + wrist roll; no elbow or eye toe",
+    "target_inr": 700,
+    "status": "BUY"
+  },
+  {
+    "item": "2x Adafruit DRV8871 + PCA9685 servo PWM",
+    "qty": 1,
+    "function": "Motor and servo drive",
+    "target_inr": 600,
+    "status": "BUY"
+  },
+  {
+    "item": "Cliff/front ToF + IMU + touch",
+    "qty": 1,
+    "function": "Safety and interaction",
+    "target_inr": 900,
+    "status": "BUY"
+  },
+  {
+    "item": "SELECTED: Robu Pro-Range NMC N21700CG-50 11.1 V 5000 mAh 3C 3S1P pack, SKU 1489293 (CR-043, CR-050, CR-051)",
+    "qty": 1,
+    "function": "Portable power",
+    "target_inr": 2000,
+    "status": "BUY"
+  },
+  {
+    "item": "OWNED: IMAX B3 AC Pro Compact 2S-3S LiPo balance charger via the pack JST-XH 4-pin lead (CR-058)",
+    "qty": 1,
+    "function": "Charge interface",
+    "target_inr": 0,
+    "status": "OWNED"
+  },
+  {
+    "item": "Pi 5 buck, servo/MCU regulators, fuses, E-stop and current sense",
+    "qty": 1,
+    "function": "Regulated power and safety",
+    "target_inr": 1500,
+    "status": "BUY"
+  },
+  {
+    "item": "Custom PCB prototypes and wiring harness",
+    "qty": 1,
+    "function": "Controller + distribution carriers",
+    "target_inr": 1000,
+    "status": "FABRICATE"
+  },
+  {
+    "item": "Filament, heat-set inserts, fasteners",
+    "qty": 1,
+    "function": "3D printed shells + joints",
+    "target_inr": 1100,
+    "status": "PRINT/BUY"
+  },
+  {
+    "item": "Active cooler, air ducts, fan materials",
+    "qty": 1,
+    "function": "Thermal management",
+    "target_inr": 450,
+    "status": "BUY/PRINT"
+  },
+  {
+    "item": "Shipping/rework reserve",
+    "qty": 1,
+    "function": "Contingency",
+    "target_inr": 600,
+    "status": "RESERVE"
+  },
+  {
+    "item": "Flexible micro-HDMI to HDMI cable",
+    "qty": 1,
+    "function": "Pi chest display connection",
+    "target_inr": null,
+    "status": "OPEN"
+  }
+]

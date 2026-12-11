@@ -106,7 +106,7 @@ s = re.sub(r'<title>.*?</title>\n|<meta (?:name="description"|property="og:[a-z]
 cut = s.index('<style>')
 head, body = s[:cut], s[cut:]
 # the lab's own files are fetched from the site root, so pages under /projects/ find them too
-absolute = lambda t: re.sub(r'''(["'`(])(img|media|models|og)/''', r'\1/\2/', t)
+absolute = lambda t: re.sub(r'''(["'`(])(img|media|models|og|deskbot)/''', r'\1/\2/', t)
 
 def page(path, title, desc, image, ld, lite='', cap=None):
     meta = (f'<title>{e(title)}</title>\n<meta name="description" content="{e(desc)}">\n'
@@ -125,7 +125,7 @@ def page(path, title, desc, image, ld, lite='', cap=None):
     return absolute('<!doctype html><html lang="en"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
                     + head + meta + '<style>[hidden]{display:none!important}</style>\n</head><body>\n' + b + '</body></html>\n')
 
-desc = 'Charan Velavan, embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Nine projects in a 3D lab, plus awards and experience.'
+desc = 'Charan Velavan, embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Ten projects in a 3D lab, plus awards and experience.'
 home_ld = {'@context': 'https://schema.org', '@graph': [
     {'@type': 'ProfilePage', '@id': f'{SITE}/#page', 'url': f'{SITE}/', 'name': 'Charan Velavan', 'mainEntity': {'@id': PERSON['@id']}},
     PERSON,
@@ -162,6 +162,8 @@ copies += [(os.path.join(JSM, 'libs', d, f), os.path.join(VENDOR, 'three', 'exam
 for a, b in copies:
     os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copyfile(a, b)
 
-for d in ('img', 'media', 'og', 'models'):
+for d in ('img', 'media', 'og', 'models', 'deskbot'):
     shutil.copytree(os.path.join(HERE, d), os.path.join(PUBLIC, d), dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.json', '.DS_Store'))
+shutil.copyfile(os.path.join(HERE, 'models/deskbot/deskbot-parts.json'),
+                os.path.join(PUBLIC, 'models/deskbot/deskbot-parts.json'))
 print(f'lab built into public/lab.html and {len(cases)} pages in public/projects/')
