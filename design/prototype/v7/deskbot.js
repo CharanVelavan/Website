@@ -97,11 +97,13 @@ function startDeskBots(room) {
   // the lab uses the lite model for every bot (49 meshes, not 443); the case study loads the full one for its explode view
   const lite = deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => scene);
   lite.then((model) => {
-    const mount = deskBotRig(model.clone());
+    // the desk bot is smaller than the real one, so it sits in scale with the bench
+    const mount = deskBotRig(model.clone(), 0.7);
+    mount.name = 'deskbot-desk';
     mount.position.set(...deskBotSpot);
     const pan = mount.getObjectByName('db_neck_pan'), tilt = mount.getObjectByName('db_neck_tilt');
     deskBots.desk = {
-      pan, tilt, eyes: [mount.getObjectByName('db_eye_l'), mount.getObjectByName('db_eye_r')],
+      mount, pan, tilt, eyes: [mount.getObjectByName('db_eye_l'), mount.getObjectByName('db_eye_r')],
       clock: 0, blinkAt: THREE.MathUtils.randFloat(3, 6)
     };
     room.add(mount);
@@ -117,17 +119,19 @@ function startDeskBots(room) {
     for (const { box: [min, max] } of Object.values(EXHIBITS)) {
       if (min[1] < 0.2) deskBotBlocks.push(new THREE.Box3(V3(...min), V3(...max)).expandByScalar(0.12));
     }
+    // the bots at work on the floor (lab.json bots, baked) block the roaming ones too
+    for (const { pos } of Object.values(LABMETA.bots || {})) if (pos[1] < 0.2) deskBotBlocks.push(new THREE.Box3().setFromCenterAndSize(V3(...pos), V3(0.6, 2, 0.6)));
     plinthOf('p10').holder.add(deskBotRig(model.clone(), 1.5));
     const shadowMaterial = blob.material.clone();
     shadowMaterial.opacity = 0.55;
     const starts = [[-1.55, 0.35], [1.15, -0.85], [0.25, 1.65], [-1.8, -1.05]];
     for (const [x, z] of starts.slice(0, narrow() ? 1 : 4)) {
-      const mount = deskBotRig(model.clone(), 0.66);
+      const mount = deskBotRig(model.clone(), 1.1);
       mount.name = 'deskbot-roamer';
       mount.position.set(x, 0, z);
       const shadow = new THREE.Mesh(blob.geometry, shadowMaterial);
       shadow.position.y = 0.012;
-      shadow.scale.setScalar(0.62);
+      shadow.scale.setScalar(1.03);
       mount.add(shadow);
       const tracks = ['db_track_l_links', 'db_track_r_links'].map((name) => deskBotTrack(mount.getObjectByName(name)));
       deskBots.roamers.push({ mount, tracks, target: new THREE.Vector2(x, z) });

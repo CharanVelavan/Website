@@ -421,3 +421,16 @@ body.route-on:not(.lite) .tly { display: flex; flex-wrap: wrap; gap: 6px; margin
 /* Keep the visible stem and grip, and leave the sheet's close button clear. */
 .tag.link::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: max(100%, 44px); height: 44px; }
 .lp-grab::after { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 112px; height: 44px; }
+
+/* the trophy shelf (trophies.js): the chapter's top is see-through, so the shelf shows above the cards */
+body.trophy-on #achievements { padding-top: 40vh; background: linear-gradient(to bottom, transparent 0, transparent 34vh, var(--bg) 46vh); }
+body.trophy-on #achievements h2 { padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 85%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* a DeskBot's card (hub.js): what it is doing now, and a bar that fills over each step */
+.tag.botcard { display: grid; gap: 2px; padding: 8px 10px 10px; white-space: normal; width: max-content; max-width: 220px; }
+.tag.botcard b { margin: 0; } .tag.botcard i { color: var(--sub, var(--ink)); } .tag.botcard small { color: var(--acc); font-size: var(--t1); }
+.tag.botcard .bar { display: block; height: 2px; margin-top: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
+.tag.botcard .bar span { display: block; height: 100%; background: var(--acc); transform-origin: left; animation: botstep linear forwards; }
+@keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }

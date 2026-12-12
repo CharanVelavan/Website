@@ -487,6 +487,74 @@ const SUITES = {
     ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
   },
+  // the trophy shelf: four metal trophies on the right wall; the carousel's centre card turns the camera to its trophy
+  async trophies(b) {
+    const p = await open(b), phone = (VP || { width: 1440 }).width < 600;
+    await p.waitForFunction(() => window.__trophies && window.__trophies.items.length === 4, null, { timeout: 30000 }).catch(() => {});
+    const T = await p.evaluate(() => window.__trophies ? window.__trophies.items.map((t) => { let m = 0; t.traverse((o) => { if (o.isMesh && o.material.metalness > m) m = o.material.metalness; }); return m; }) : []);
+    ok('four metal trophies', T.length === 4 && T.every((m) => m >= 0.9), JSON.stringify(T));
+    if (T.length !== 4) { await p.close(); return; }
+    // the screen point of trophy k with the lab camera
+    const scr = (k) => p.evaluate((k) => { const o = window.__trophies.items[k], v = o.getWorldPosition(o.position.clone()).add(new o.position.constructor(0, 0.12, 0)).project(window.__cc.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, z: v.z }; }, k);
+    await p.evaluate(() => { const s = document.getElementById('achievements'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); }); await sleep(2000);
+    const live = await p.evaluate(() => ({ on: window.__trophies.w > 0.9, drawn: !document.getElementById('stage').hidden }));
+    ok('the shelf shows above the carousel', live.on, JSON.stringify(live));
+    await p.evaluate(() => window.__awards.go(0)); await sleep(2200); const a0 = await scr(0);
+    await p.evaluate(() => window.__awards.go(3)); await sleep(2200); const a3 = await scr(3), a0b = await scr(0);
+    const W = await p.evaluate(() => innerWidth), H = await p.evaluate(() => innerHeight);
+    ok('the centre card turns the camera to its trophy', Math.abs(a0.x - W / 2) < W * 0.12 && Math.abs(a3.x - W / 2) < W * 0.12 && Math.abs(a0b.x - W / 2) > W * 0.15, JSON.stringify([a0, a3, a0b]));
+    ok('the trophy sits above the cards', a3.y > 0 && a3.y < H * (phone ? 0.42 : 0.4), JSON.stringify(a3));
+    // a click on another trophy brings its card to the centre
+    const t2 = await scr(2);
+    if (phone) await p.touchscreen.tap(t2.x, t2.y); else await p.mouse.click(t2.x, t2.y);
+    const got = await p.waitForFunction(() => window.__awards.index === 2, null, { timeout: 4000 }).then(() => true, () => false);
+    ok('a trophy click centres its card', got, JSON.stringify(t2));
+    ok('no page errors (trophies)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+  },
+  // dark mode draws the night bake (models/lab-night.glb) on the room's meshes; light mode puts the day bake back
+  async night(b) {
+    const p = await open(b);
+    const mode = async (m) => { await p.evaluate((m) => localStorage.setItem('lab-theme', m), m); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => document.body.classList.contains('lab-ready'), null, { timeout: 120000 }); };
+    await mode('dark');
+    const n = await p.waitForFunction(() => window.__night > 0 && window.__night, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => 0);
+    ok('dark mode draws the night bake', n >= 5, String(n));
+    await p.click('#setBtn'); await sleep(400); await p.click('[data-set="mode:light"]'); await sleep(1200);
+    ok('light mode puts the day bake back', await p.evaluate(() => window.__night) === 0, String(await p.evaluate(() => window.__night)));
+    ok('no page errors (night)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+  },
+  // DeskBots at work: four baked into the room at their chores, heads and arms moving; hover (tap) shows what each is doing
+  async hub(b) {
+    const p = await open(b), phone = (VP || { width: 1440 }).width < 600;
+    await p.waitForFunction(() => window.__hub && window.__hub.card && window.__scene.getObjectByName('deskbot-roamer'), null, { timeout: 30000 }).catch(() => {});
+    const n = await p.evaluate(() => window.__hub ? window.__hub.bots.length : 0);
+    ok('four bots at work in the bake', n === 4, String(n));
+    if (n !== 4) { await p.close(); return; }
+    const size = await p.evaluate(() => ({ roam: __scene.getObjectByName('deskbot-roamer').scale.x, desk: __scene.getObjectByName('deskbot-desk').scale.x }));
+    ok('floor bots bigger, the desk bot smaller', size.roam >= 1 && size.desk < 1, JSON.stringify(size));
+    // find a lab stop with a station bot on screen
+    let spot = null;
+    for (let k = 0; k < await stopCount(p) && !spot; k++) {
+      await toStop(p, k); await sleep(1800);
+      spot = await p.evaluate(() => { for (const b of __hub.bots) { const v = b.root.getWorldPosition(b.root.position.clone()); v.y += 0.08; v.project(__cc.camera);
+        const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; if (v.z < 1 && x > 40 && x < innerWidth - 40 && y > 120 && y < innerHeight - 120) return { id: b.id, x, y }; } return null; });
+    }
+    ok('a bot at work is in view on the tour', !!spot, JSON.stringify(spot));
+    if (!spot) { await p.close(); return; }
+    const pose = () => p.evaluate((id) => [...['head', 'arm_l', 'arm_r'].map((n) => __hub.bots.find((b) => b.id === id)[n === 'head' ? 'head' : 'arms'])].flat().filter(Boolean).map((a) => a.o.quaternion.toArray().map((x) => +x.toFixed(4)).join()), spot.id);
+    const q0 = await pose(); await sleep(900); const q1 = await pose();
+    ok('its head and arms move while it works', q0.some((q, i) => q !== q1[i]), JSON.stringify([q0, q1]));
+    if (phone) await p.touchscreen.tap(spot.x, spot.y); else await p.mouse.move(spot.x, spot.y, { steps: 4 });
+    await sleep(900);
+    const card = await p.evaluate(() => { const c = document.querySelector('#tags .botcard'); return c && { op: c.style.opacity, text: c.textContent }; });
+    ok('hover or tap shows what it is doing', card && card.op === '1' && /Fixing wires|Soldering|Sorting parts|Coiling cables/.test(card.text), JSON.stringify(card));
+    await sleep(2600);
+    const card2 = await p.evaluate(() => document.querySelector('#tags .botcard').textContent);
+    ok('the card moves on to the next step', card2 !== card?.text, JSON.stringify([card?.text, card2]));
+    ok('no page errors (hub)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+  },
   // the timeline: a big DeskBot drives a neon trace on the floor as the page scrolls; copper pads light as it passes
   async route(b) {
     const p = await open(b);
@@ -504,7 +572,7 @@ const SUITES = {
     ok('big DeskBot hidden away from the timeline', !off.vis, JSON.stringify(off.vis));
     await at(0.15); const a = await st();
     await at(0.7); const c = await st();
-    ok('big DeskBot is over 3x a roaming one', a.scale > a.roam * 3, `${a.scale} vs ${a.roam}`);
+    ok('big DeskBot is big and twice a roaming one', a.scale >= 2.2 && a.scale > a.roam * 2, `${a.scale} vs ${a.roam}`);
     ok('it moves forward with the scroll', a.vis && c.vis && c.s > a.s + 0.2, JSON.stringify([a.s, c.s]));
     ok('the trace glows neon blue', a.trace && a.col[2] > 0.8 && a.col[2] > a.col[0] * 2, JSON.stringify(a.col));
     ok('pads light as it passes', c.lit[0] && !c.lit[c.lit.length - 1] && c.lit.filter(Boolean).length > a.lit.filter(Boolean).length, JSON.stringify([a.lit, c.lit]));

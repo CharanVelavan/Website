@@ -139,7 +139,9 @@ function readScroll() {
   const secs = route ? psecs : homeStops, line = phone ? T0 : H * 0.5; let p = 0;
   secs.forEach((s, i) => { const r = s.getBoundingClientRect(); if (r.top <= line + 0.5) p = i + Math.min(1, (line - r.top) / r.height); });
   scrollP = THREE.MathUtils.clamp(phone ? p : p - 0.5, 0, Math.max(0, secs.length - 1));
-  covered = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
+  // the trophy shelf shows through the top of the achievements chapter, so the room is still drawn there
+  const shelf = document.body.classList.contains('trophy-on');
+  covered = !route && chaps.some((c) => { if (shelf && c.id === 'achievements') return false; const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
   // the lab's own controls step aside once a chapter fills most of the screen
   const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
   if (inChap !== document.body.classList.contains('inchap')) document.body.classList.toggle('inchap', inChap);
@@ -246,7 +248,7 @@ function homeFrame(dt, t, sp) {
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
   setView({ x: 0, y: 0, w: innerWidth, h: innerHeight }, 0, phone ? 60 : 38, phone ? innerHeight * phRise * clamp01((sp - 0.3) / 0.5) : 0);
   // in the timeline the camera chases the big DeskBot along its route (route.js)
-  const cam = routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp));
+  const cam = trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp)));
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);
