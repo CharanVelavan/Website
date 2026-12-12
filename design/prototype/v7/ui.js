@@ -55,14 +55,16 @@ const bento = document.getElementById('bento');
 // a tile is a picture with its caption below it (never on top of the photo)
 const tileHTML = (p) => `<span class="ph">${p.img ? `<img src="img/${p.img}.webp" alt="" style="object-position:${p.pos || '50% 50%'}">` : '<span class="swarmdots" aria-hidden="true">' + '<i></i>'.repeat(50) + '</span>'}${p.live ? `<span class="live">${p.live}</span>` : ''}</span><span class="cap"><span class="nm">${p.name}</span><span class="tg">${p.tags}</span><span class="st">${p.story}</span></span>`;
 function renderBento() {
-  const rows = narrow() ? [['ba'], ['ne', 'sw'], ['tz', 'or'], ['de', 'wb'], ['ss', 'sa'], ['now']] : [['ba', 'ne', 'sw'], ['tz', 'or', 'de', 'ss'], ['wb', 'sa', 'now', 'st']];
+  const rows = narrow() ? [['ba'], ['ne', 'sw'], ['tz', 'or'], ['de', 'wb'], ['ss', 'sa'], ['bot', 'now']] : [['ba', 'ne', 'sw'], ['tz', 'or', 'de', 'ss'], ['wb', 'sa', 'bot', 'now']];
   bento.innerHTML = rows.map((g, ri) => `<div class="row r${ri}">${g.map((id) => {
     const p = PROJECTS.find((x) => x.id === id);
     if (p) return `<a class="cell ${id === 'ba' ? 'big' : ''} ${id === 'wb' ? 'wb' : ''}" data-id="${id}" href="${CASES[id].route}" aria-label="${p.name}: ${p.story}">${tileHTML(p)}</a>`;
-    if (id === 'aw') return `<a class="cell" data-id="aw" href="#achievements"><span class="ph"><img src="img/de-win.webp" alt=""></span><span class="cap"><span class="nm">6 wins and national finals</span><span class="tg">See the trophies</span></span></a>`;
+    if (id === 'bot') return `<div class="cell bot-tile" data-id="p10">
+      <a class="bot-view ph" href="${CASES.p10.route}" data-open="p10" aria-label="DeskBot case study"><img src="img/deskbot.webp" alt=""></a>
+      <a class="learn" href="#intro">Learn more about me</a>
+      <a class="btn primary drive" href="/drive" target="_blank" rel="noopener">Drive me</a>
+    </div>`;
     if (id === 'now') return `<a class="cell nowc now" data-id="now" href="#experience"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
-    // four doors: each number leads to the part of the page it counts
-    return `<div class="cell dark st" data-id="st"><nav class="stats" aria-label="At a glance">${[[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '#experience'], [3, 'papers', '#papers'], [6, 'awards', '#achievements']].map(([n, w, h]) => `<a href="${h}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('')}</nav></div>`;
   }).join('')}</div>`).join('');
   bento.querySelectorAll('a.cell').forEach((c) => {
     c.addEventListener('click', (e) => {
@@ -71,17 +73,28 @@ function renderBento() {
       e.preventDefault(); openProject(id, c);
     });
   });
-  applyFilter(); countUp();
+  applyFilter();
 }
 // the four numbers count up once, the first time they are on screen
-let counted = false;
-function countUp() {
-  const els = bento.querySelectorAll('[data-n]');
-  if (counted || !els.length) return;
-  counted = true;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const t0 = performance.now();
-  els.forEach((el) => { const n = +el.dataset.n; const step = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); }; el.textContent = '0'; requestAnimationFrame(step); });
+const stats = document.querySelector('.stats');
+stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '#experience'], [3, 'papers', '#papers'], [6, 'awards', '#achievements']]
+  .map(([n, w, h]) => `<a href="${h}" aria-label="${n} ${w}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('');
+if (!reduced) {
+  new IntersectionObserver(([entry], observer) => {
+    if (entry.intersectionRatio < 0.65) return;
+    observer.disconnect();
+    const t0 = performance.now();
+    stats.querySelectorAll('strong').forEach((el, i) => {
+      const tick = (t) => {
+        const k = Math.max(0, Math.min(1, (t - t0 - i * 80) / 780));
+        el.textContent = Math.round(+el.dataset.n * (1 - (1 - k) ** 2));
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      el.animate([{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 440, delay: i * 80, easing: 'cubic-bezier(.165,.84,.44,1)', fill: 'backwards' });
+      requestAnimationFrame(tick);
+    });
+  }, { threshold: 0.65 }).observe(stats);
 }
 const stackEl = document.getElementById('stack'), skillsEl = document.getElementById('skills');
 stackEl.innerHTML = LAYERS.map(([id, name, tools], i) => `<button class="layer" type="button" data-layer="${id}" aria-pressed="false"><small>0${5 - i}</small><span><b>${name}</b><i>${tools}</i></span><em>${PROJECTS.filter((p) => p.d.includes(id)).length} / ${PROJECTS.length}</em></button>`).join('');

@@ -389,6 +389,7 @@ function frame() {
   renderer.setScissorTest(false); renderer.setClearColor(introBg, 1); renderer.clear();
   introFrame(rawDt);
   if (stripTo(labSection, contactEl)) { renderer.render(scene, camera); window.__calls = renderer.info.render.calls; }
+  if (beforeLab) heroBotFrame(t);
   PAGES.forEach((pg) => { if (stripTo(pg.el)) pg.draw(dt, t); });
 }
 // dynamic resolution: when frames run long (under ~47 fps) the canvas drops its pixel ratio a step; after a few smooth

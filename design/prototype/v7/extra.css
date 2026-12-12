@@ -244,7 +244,7 @@ body.grid-open .ringch .card { visibility: hidden; }
 
 /* ===================== v8: logo strip, achievements and experience (content from src/content/profile.json) =====================
    Both chapters cover the lab completely: the room is out of view and the 3D stops drawing (frame.js `covered`). */
-.logos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.logos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
 .lgroup { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
 .lgroup small { min-width: 96px; font-size: var(--t1); color: var(--mute); white-space: nowrap; } /* same width, so two stacked rows line up */
 .logos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }

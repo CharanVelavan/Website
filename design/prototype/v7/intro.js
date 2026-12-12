@@ -54,12 +54,12 @@ function introFrame(rawDt) {
   const r = introEl.getBoundingClientRect(), H = innerHeight;
   if (r.top >= H) {
     INTRO.on = false;
-    veil.style.opacity = '1';
+    veil.style.opacity = '0';
     veil.style.clipPath = '';
     return true;
   }
   // Only the strip above the arriving intro still belongs to the hero.
-  veil.style.opacity = r.top > 0 ? '1' : '0';
+  veil.style.opacity = '0';
   veil.style.clipPath = r.top > 0 ? `inset(0 0 ${H - r.top}px 0)` : '';
   if (r.bottom <= 0) { INTRO.on = false; return false; }
   const pin = introPin.getBoundingClientRect();
@@ -100,4 +100,27 @@ else if (endPre) {
   const type = (k) => { if (k <= cmd.length) { show(prompt + cmd.slice(0, k)); setTimeout(() => type(k + 1), 55); return; } line(1); };
   const line = (n) => { show(lines.slice(0, n + 1).join('\n')); if (n < lines.length - 1) setTimeout(() => line(n + 1), 90); else endCard.parentElement.classList.add('typed'); };
   new IntersectionObserver((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect(); setTimeout(() => type(0), 250); }, { threshold: 0.35 }).observe(endCard);
+}
+
+// The bot uses a small viewport in the existing canvas. Keep the still for Lite and while the GLB loads.
+const heroScene = new THREE.Scene(), heroCam = new THREE.PerspectiveCamera(32, 1, 0.01, 4);
+heroScene.environment = introScene.environment;
+heroScene.add(introKey.clone(), introRim.clone());
+heroCam.position.set(0, 0.23, 0.54);
+heroCam.lookAt(0, 0.125, 0);
+let heroBot;
+function heroBotFrame(t) {
+  if (!deskBots.model) return;
+  const slot = bento.querySelector('.bot-view');
+  if (!stageView(slot, heroCam)) return;
+  if (!heroBot) {
+    heroBot = deskBotRig(deskBots.model.clone());
+    heroScene.add(heroBot);
+  }
+  slot.classList.add('live-model');
+  heroBot.rotation.y = -0.4 + (reduced ? 0 : 0.18 * Math.sin(t * 0.8));
+  renderer.autoClear = false;
+  renderer.clearDepth();
+  renderer.render(heroScene, heroCam);
+  renderer.autoClear = true;
 }
