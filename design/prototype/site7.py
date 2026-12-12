@@ -82,11 +82,9 @@ def chapters():
         return f'<figure class="gcard{"" if g.get("src") else " empty"}">{pic}<figcaption>{e(g["caption"])}</figcaption></figure>'
     controls = ('<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
                 '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>')
-    mono = {l['file'] for l in P['logos'] if l.get('mono')}  # white logos, drawn black on the white chips
-    lc = lambda j, c: c + (' mono' if j['logo'] in mono else '')
     xp = ''.join(
         f'<div class="xstop" id="xp-{e(j["id"])}" data-work-stop><article class="job" data-job="{e(j["id"])}">'
-        f'<div class="jh">{logo(j["company"], j["logo"], cls=lc(j, "lg jl"), alt="")}<div class="jt"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p></div>'
+        f'<div class="jh">{logo(j["company"], j["logo"], cls="lg jl", alt="")}<div class="jt"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p></div>'
         f'<div class="jm"><small>{e(j["dates"])}</small>' + ('<span class="live">Current</span>' if j.get('current') else '') + '</div></div>'
         f'<div class="jd"><div class="jfig"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
         f'<p class="tools">{"".join(f"<span>{e(t)}</span>" for t in j.get("tools", []))}</p>'
@@ -100,7 +98,7 @@ def chapters():
         + '</div>'
         for j in jobs)
     # the title, a counter and a logo per company stay at the top of the column while the jobs scroll under them
-    tabs = ''.join(f'<a href="#xp-{e(j["id"])}" aria-label="{e(j["company"])}"{" aria-current=true" if i == 0 else ""}>{logo(j["company"], j["logo"], cls=lc(j, "lg"), alt="")}</a>'
+    tabs = ''.join(f'<a href="#xp-{e(j["id"])}" aria-label="{e(j["company"])}"{" aria-current=true" if i == 0 else ""}>{logo(j["company"], j["logo"], cls="lg", alt="")}</a>'
                    for i, j in enumerate(jobs))
     xhead = (f'<div class="xhead"><p class="eyebrow"><span>Internships</span><span class="xcount"><b>01</b> / {len(jobs):02d}</span></p>'
              f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><nav class="xtabs" aria-label="Internships">{tabs}</nav></div>')

@@ -330,7 +330,6 @@ body.proj .tnav { display: none; }
 .xtabs a { display: inline-grid; place-items: center; min-height: 44px; min-width: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; background: #fff;
   border: 1px solid var(--line); opacity: .5; transition: opacity var(--dur-2) ease, box-shadow var(--dur-2) ease; }
 .xtabs a:is(:hover, :focus-visible, [aria-current]) { opacity: 1; } .xtabs a[aria-current] { box-shadow: 0 0 0 2px var(--ac); }
-.xtabs img.mono { filter: brightness(0); } .jh .jl.mono { background: #15171b; box-shadow: inset 0 0 0 1px var(--line); }  /* a white logo */
 .xtabs img.lg { height: calc(18px * var(--s, 1)); width: auto; max-width: 104px; object-fit: contain; }
 .jobs { width: 100%; display: flex; flex-direction: column; gap: 16px; }
 .job { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; padding: 28px; border-radius: 24px; background: var(--card);
@@ -480,3 +479,14 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 @keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }
 
+
+/* dark mode: a soft accent glow behind the diorama while it is on screen (--dk, --dio-x and .dio-glow come from frame.js);
+   the layer exists only then, since a full-screen layer over the canvas costs frame time */
+body.dio-glow::after { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 30vw 42vh at var(--dio-x, 25vw) 54%, color-mix(in srgb, var(--ac) 16%, transparent), transparent 72%); }
+:root[data-theme="dark"] body.dio-glow:not(.lite)::after { content: ''; opacity: var(--dk, 0); }
+:root[data-theme="dark"] .win { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 30%, transparent), 0 24px 60px -24px color-mix(in srgb, var(--ac) 55%, transparent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.dio-glow:not(.lite)::after { content: ''; opacity: var(--dk, 0); }
+  :root:not([data-theme="light"]) .win { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 30%, transparent), 0 24px 60px -24px color-mix(in srgb, var(--ac) 55%, transparent); }
+}

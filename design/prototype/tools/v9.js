@@ -546,10 +546,10 @@ const SUITES = {
       const v = await view(i), card = await p.$eval(`#xp-${jobs[i].id} .job`, (c) => c.getBoundingClientRect().left / innerWidth);
       ok(`${jobs[i].company}: its turntable is in`, on, JSON.stringify(v));
       if (i === 0) {
-        ok('the room is small and on the left', v.left > 0 && v.right < 0.6 && v.top > 0 && v.bottom < 1, JSON.stringify(v));
+        ok('the room is on the left, clear of the cards', v.left > 0 && v.right < card && v.top > 0 && v.bottom < 1, JSON.stringify([v, card]));
         ok('draw calls stay at or under 360', v.calls <= 360, String(v.calls));
       }
-      ok(`${jobs[i].company}: the turntable is between the room and the card`, v.stand[0] > 0.3 && v.stand[0] < card && v.stand[1] > 0.3 && v.stand[1] < 0.9, JSON.stringify([v.stand, card]));
+      ok(`${jobs[i].company}: the turntable stands in front of the room, left of the card`, v.stand[0] > v.left && v.stand[0] < card && v.stand[1] > (v.top + v.bottom) / 2 && v.stand[1] < 0.95, JSON.stringify([v, card]));
     }
     for (const g of ['competitions', 'papers', 'awards']) {
       await toEl('#' + g);

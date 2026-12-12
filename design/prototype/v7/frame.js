@@ -195,7 +195,7 @@ function ringCam(q) {
   return { pos, look };
 }
 // the diorama: the whole room from far out in front, a little above; contact: back in, at Charan's desk
-const DIORAMA = { pos: V3(9.1, 7.3, 18.3), look: V3(2.2, 0.3, 2.4) }, LAB_HOME = { pos: V3(1.2, 1.65, 2.3), look: V3(-0.2, 1.05, -1.6) };
+const DIORAMA = { pos: V3(7.56, 5.79, 16.5), look: V3(1.56, -0.3, 2.68), fit: 0.9 }, LAB_HOME = { pos: V3(1.2, 1.65, 2.3), look: V3(-0.2, 1.05, -1.6) };
 function homeKey(i) {
   const ph = narrow();
   if (layId === 'lab' && i > RN) return i >= lastStop() ? LAB_HOME : DIORAMA;
@@ -227,6 +227,8 @@ function setView(r, shift, fov, shiftY = 0) {
 }
 const chCards = [...document.querySelectorAll('section.ch .card')];
 const labCardEl = document.querySelector('#lab .card');
+const dioCol = document.querySelector('#experience .xin');  // the card column beside the diorama
+let dioGlow = [-1, -1];
 let visible = true;  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
 if (!reduced) document.body.classList.add('motion');
 
@@ -252,7 +254,12 @@ function homeFrame(dt, t, sp) {
   const dk = dioramaK(sp); terrainMat.uniforms.uHide.value = dk; terrainMat.mesh.visible = dk < 0.98;
   // 20 m out, a 5 mm near plane leaves too little depth precision and the baked floor fights the rug and decals
   camera.near = 0.005 + 0.6 * dk;
-  setView(screen, phone ? 0 : innerWidth * 0.45 * dk, fov, rise);
+  // the diorama centres in the free space left of the card column; where that space is narrow the lens widens so it stays clear
+  const free = phone || !dk || !dioCol ? innerWidth : dioCol.getBoundingClientRect().left, fit = phone ? 1 : 1 + (Math.min(1, free / (DIORAMA.fit * screen.h)) - 1) * dk;
+  // dark mode lights a soft glow behind the diorama (body::after, extra.css); written only when it changes
+  const glow = [phone ? 0 : Math.round(dk * 50) / 50, Math.round(free / 16) * 8];
+  if (glow[0] !== dioGlow[0] || glow[1] !== dioGlow[1]) { dioGlow = glow; document.documentElement.style.setProperty('--dk', glow[0]); document.documentElement.style.setProperty('--dio-x', glow[1] + 'px'); document.body.classList.toggle('dio-glow', glow[0] > 0); }
+  setView(screen, (innerWidth - free) * dk, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) / fit)), rise);
   const cam = LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp);
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   standFrame(dt, t, sp);

@@ -24,7 +24,7 @@ GLASS_MATS = {'glass', 'acrylic', 'tank_glass', 'water', 'pet'}
 DYNAMIC = ['ba_drone', 'ba_prop', 'ne2_head', 'ne3_head', 'wb_boat', 'wb_flap', 'ss_boat', 'tz_holder', 'sw_fleet', 'sa_halo']
 SIZES = {'room': 6144, 'furniture': 8192}  # the wide views and close-ups see these most; 4096 read soft on a 3.5x phone
 PROJ_SIZE = 2048
-DENOISE = {'room', 'furniture'}
+DENOISE = {'room', 'furniture', 'ne'}  # ne: the Nephele robots' smooth bodies show the grain in the night bake; their print stays sharp
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------------------- prep
