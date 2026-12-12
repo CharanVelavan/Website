@@ -113,6 +113,7 @@ function buildRoom(g) {
     if (env) { await nextFrame(); renderer.initTexture(env); } else env = captureEnv(gltf.scene);
     addGloss(env, glossy, glass);
     g.add(gltf.scene);
+    splitNepheleBodies();
     await warmRoom(gltf.scene);
     // the moving parts remember where they rest
     ['ne2_head', 'ne3_head', 'wb_boat', 'ss_boat', 'sw_fleet', 'sa_halo', 'tz_holder'].forEach((n) => { const o = labRoom.nodes[n]; if (o) labRoom.base[n] = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }; });
@@ -358,12 +359,18 @@ function selectProject(id) {
 const walkRay = new THREE.Raycaster(), walkNdc = new THREE.Vector2();
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 40), new THREE.MeshBasicMaterial({ color: SLOT.link, transparent: true, opacity: 0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; scene.add(marker);
 // what the pointer is over: any exhibit, the coming-soon crates included
-function pickLab(e) {
+function hitLab(e) {
   walkNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); walkRay.setFromCamera(walkNdc, camera);
-  const hit = walkRay.intersectObjects(labRoom.picks, false)[0]; return hit ? hit.object.userData.id : null;
+  return walkRay.intersectObjects(labRoom.picks, false)[0];
 }
-// inside the lab, the drone itself flies (its label still opens the overview)
-function labTap(e) { if (piloting()) return; const id = pickLab(e); if (id === 'ba' && ENTER.on && labRoom.nodes.ba_drone) takeControl('drone'); else if (id) selectProject(id); else navTap(e); }
+function labTap(e) {
+  if (controllingCraft()) return;
+  const hit = hitLab(e), id = hit?.object.userData.id, target = pickDrive(hit);
+  if (target) takeDrive(target);
+  else if (id === 'ba' && ENTER.on && labRoom.nodes.ba_drone) takeControl('drone');
+  else if (id) selectProject(id);
+  else navTap(e);
+}
 // drag to look round, pinch or ctrl + scroll to zoom; a plain scroll still moves the page (the tour)
 const lptr = new Map(); let ldrag = null, lpinch = 0;
 canvas.addEventListener('pointerdown', (e) => {
@@ -376,19 +383,24 @@ addEventListener('pointermove', (e) => {
   if (lptr.size === 2 && lpinch) { const [a, b] = [...lptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); enterExplore(); cc.zoom((d - lpinch) * 0.004, false); lpinch = d; return; }
   if (ldrag && e.pointerId === ldrag.id) {
     const dx = e.clientX - ldrag.x, dy = e.clientY - ldrag.y; ldrag.x = e.clientX; ldrag.y = e.clientY; ldrag.moved += Math.abs(dx) + Math.abs(dy);
-    if (ldrag.moved > 4 && piloting()) { PILOT.yaw -= dx * 0.006; return; }
+    if (ldrag.moved > 4 && controllingCraft()) { if (piloting()) PILOT.yaw -= dx * 0.006; return; }
     if (ldrag.moved > 4) { enterExplore(); cc.rotate(-dx * 0.0038, -dy * 0.003, true); canvas.classList.add('grabbing'); }
     return;
   }
   if (!labRange(window.__p || 0)) return;
-  if (e.target === canvas) { hoverId = pickLab(e); canvas.style.cursor = hoverId ? 'pointer' : 'grab'; navHover(hoverId ? null : e); } else { hoverId = null; navHover(null); }
+  if (e.target === canvas && !driving()) {
+    const hit = hitLab(e), target = pickDrive(hit);
+    hoverId = hit?.object.userData.id || null;
+    canvas.style.cursor = hoverId || target ? 'pointer' : 'grab';
+    navHover(hoverId || target ? null : e);
+  } else { hoverId = null; navHover(null); }
 });
 const lend = (e) => { lptr.delete(e.pointerId); if (lptr.size < 2) lpinch = 0; if (ldrag && e.pointerId === ldrag.id) { ldrag = null; canvas.classList.remove('grabbing'); } };
 addEventListener('pointerup', lend); addEventListener('pointercancel', lend);
 canvas.addEventListener('wheel', (e) => { if (!labRange(window.__p || 0) || !e.ctrlKey) return; e.preventDefault(); enterExplore(); cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
 // keys: ← → turn, and ↑ ↓ walk once you are exploring (before that they scroll the tour); + − zoom
 addEventListener('keydown', (e) => {
-  if (!labRange(window.__p || 0) || piloting() || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
+  if (!labRange(window.__p || 0) || controllingCraft() || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
   if (e.key === 'Escape' && panelEl.classList.contains('on') && lightbox.hidden) { closePanel(true); return; }
   if (!EX.on && panelEl.dataset.tour && panelEl.classList.contains('on') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const s = TOUR.indexOf(panelEl.dataset.id) + (e.key === 'ArrowLeft' ? -1 : 1); if (s >= 0 && s < TOUR.length) { e.preventDefault(); scrollToStop(s); } return; }
   const turn = { ArrowLeft: 0.22, ArrowRight: -0.22 }[e.key], walk = { ArrowUp: 0.45, ArrowDown: -0.45 }[e.key], zoom = { '+': 0.6, '=': 0.6, '-': -0.6 }[e.key];
@@ -416,7 +428,7 @@ function labFrame(dt, t, sp, front) {
   if (!inLab && !gridEl.hidden) toggleGrid(false);
   Object.entries(labTags).forEach(([id, el]) => {
     let show = false, hot = false;
-    if (inLab) {
+    if (inLab && !driving()) {
       if (EX.on) { hot = id === hoverId || id === EX.focus; show = hot || (!EX.focus && anchorOf(id).distanceTo(ctr) < 3.4); }
       else if (wide || (shelf && SHELF_IDS.includes(id))) show = true;
       else if (near && id === frontId) { show = true; hot = true; }

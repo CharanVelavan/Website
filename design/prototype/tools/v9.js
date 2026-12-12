@@ -112,9 +112,145 @@ const SUITES = {
     p = await open(b, { init: () => { localStorage.setItem('lab-palette', 'bottle'); localStorage.setItem('lab-theme', 'light'); } });
     ok('old palette', !p.errs.length && await bg(p) === 'rgb(255, 255, 255)', `${await bg(p)} ${p.errs.join(' | ')}`);
     await p.close();
-  }
+  },
 
-  ,
+  async drive(b) {
+    const state = (p) => p.evaluate(() => {
+      const d = window.__drive;
+      return { craft: d.craft, pos: d.object?.getWorldPosition(d.object.position.clone()).toArray(),
+        yaw: d.yaw, margin: d.margin, entered: window.__nav.enter.on, camera: window.__cc.camera.position.toArray() };
+    });
+    const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+    const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    const along = (a, b) => (b.pos[0] - a.pos[0]) * Math.sin(a.yaw) + (b.pos[2] - a.pos[2]) * Math.cos(a.yaw);
+    const hold = async (p, key, ms) => {
+      await p.keyboard.down(key); await sleep(ms); await p.keyboard.up(key);
+    };
+    const pick = async (p, name, touch) => {
+      const pt = await p.evaluate(async (name) => {
+        const o = name === 'deskbot-roamer' ? window.__scene.getObjectByName(name) : window.__room.nodes[name];
+        if (name === 'deskbot-roamer') {
+          // Use a lane clear of the other roamers so this run reaches the rear bench.
+          o.position.set(-1.2, 0, 0.35);
+          o.rotation.y = Math.PI;
+        }
+        const w = o.getWorldPosition(o.position.clone());
+        const y = name === 'deskbot-roamer' ? 0.08 : 0.65;
+        const cc = window.__cc;
+        cc.setLookAt(w.x + 0.3, w.y + y + 0.4, w.z + 0.9, w.x, w.y + y, w.z, false);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        w.setY(w.y + y).project(cc.camera);
+        return { x: (w.x + 1) * innerWidth / 2, y: (1 - w.y) * innerHeight / 2 };
+      }, name);
+      if (touch) await p.touchscreen.tap(pt.x, pt.y); else await p.mouse.click(pt.x, pt.y);
+    };
+    for (const touch of [false, true]) {
+      const label = touch ? 'phone' : 'desktop';
+      const p = await open(b, { viewport: touch ? { width: 412, height: 915 } : { width: 1440, height: 900 }, touch });
+      try {
+        await p.emulateMedia({ reducedMotion: 'reduce' });
+        await p.waitForFunction(() => window.__scene.getObjectByName('deskbot-roamer'), null, { timeout: 15000 });
+        await toStop(p, 0); await sleep(1200);
+        await p.evaluate(() => window.__nav.enterLab());
+        await pick(p, 'deskbot-roamer', touch);
+        if (!await p.evaluate(() => !!window.__drive)) {
+          ok(`take DeskBot by ${touch ? 'tap' : 'click'}`, false, 'window.__drive is undefined');
+          continue;
+        }
+        const start = await state(p);
+        ok(`take DeskBot by ${touch ? 'tap' : 'click'}`, start.craft === 'deskbot' && start.entered, JSON.stringify(start));
+        if (start.craft !== 'deskbot') continue;
+        const park = p.locator('#exitLab');
+        ok(`Park shown and lab bar hidden (${label})`, (await park.textContent()).trim() === 'Park' && !await p.locator('#labbar').isVisible(), await park.textContent());
+        if (touch) {
+          const pad = await p.locator('#pad .l').boundingBox();
+          const cdp = await p.context().newCDPSession(p);
+          const x = pad.x + pad.width / 2, y = pad.y + pad.height / 2;
+          const thumb = async (dx, dy) => {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
+            await sleep(1000);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await sleep(900);
+          };
+          await thumb(0, -50); const forward = await state(p);
+          await thumb(50, 0); const right = await state(p);
+          ok('left thumb drives and turns DeskBot', along(start, forward) > 0.2 && turn(forward.yaw, right.yaw) < -0.4,
+            `moved ${along(start, forward).toFixed(2)} m, turned ${turn(forward.yaw, right.yaw).toFixed(2)} rad`);
+          await park.tap();
+          ok('phone Park keeps the lab open', await p.evaluate(() => window.__drive.craft === null && window.__nav.enter.on));
+          continue;
+        }
+        await hold(p, 'w', 1000); const forward = await state(p);
+        ok('DeskBot forward in one second', along(start, forward) > 0.3, `moved ${along(start, forward).toFixed(3)} m along facing`);
+        const cameraAlong = along(forward, { pos: forward.camera });
+        ok('DeskBot camera follows from behind and above', cameraAlong < -0.35 && forward.camera[1] - forward.pos[1] > 0.2,
+          JSON.stringify(forward.camera));
+        await sleep(1100);
+        const still = await state(p);
+        await hold(p, 'a', 620); await sleep(850); const left = await state(p);
+        await hold(p, 'd', 620); await sleep(850); const right = await state(p);
+        ok('A and D turn DeskBot in place', turn(still.yaw, left.yaw) > 0.5 && turn(left.yaw, right.yaw) < -0.5 && distance(still.pos, right.pos) < 0.02,
+          JSON.stringify({ still, left, right }));
+        await p.evaluate(() => {
+          const d = window.__drive, room = window.__room;
+          const boxes = [...room.walls, ...room.walkables.slice(1)].map((o) => new window.__THREE_Box3().setFromObject(o));
+          window.driveClearance = { gap: Infinity, edge: Infinity, rise: 0, count: 0 };
+          const initialY = d.object.getWorldPosition(d.object.position.clone()).y;
+          const sample = () => {
+            if (d.craft !== 'deskbot') return;
+            const { x, y, z } = d.object.getWorldPosition(d.object.position.clone()), m = window.driveClearance;
+            m.gap = Math.min(m.gap, ...boxes.map(({ min, max }) => Math.hypot(Math.max(min.x - x, x - max.x, 0), Math.max(min.z - z, z - max.z, 0))));
+            m.edge = Math.min(m.edge, 3 - Math.abs(x), 2.2 - Math.abs(z));
+            m.rise = Math.max(m.rise, Math.abs(y - initialY)); m.count++;
+            requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(sample);
+        });
+        await hold(p, 'ArrowUp', 8000);
+        const sample = await p.evaluate(() => window.driveClearance);
+        ok('DeskBot floor, room and obstacle clearance after eight seconds',
+          sample.count > 8 && sample.gap >= start.margin - 0.001 && sample.gap < start.margin + 0.06 && sample.edge >= start.margin - 0.001 && sample.rise < 0.001,
+          JSON.stringify(sample));
+        const beforePark = await state(p);
+        const home = await p.evaluate(() => window.__drive.home.toArray());
+        await p.keyboard.press('Escape');
+        const parked = await state(p);
+        await p.waitForFunction(() => !window.__drive.object, null, { timeout: 20000 });
+        const back = await p.evaluate(() => {
+          const o = window.__scene.getObjectByName('deskbot-roamer');
+          return o.getWorldPosition(o.position.clone()).toArray();
+        });
+        ok('Escape parks DeskBot at home', parked.craft === null && parked.entered && distance(home, beforePark.pos) > 0.3 && distance(home, back) < 0.05,
+          `home gap ${distance(home, back).toFixed(3)} m`);
+        const idle = await p.evaluate(() => window.__scene.getObjectByName('deskbot-roamer').rotation.y);
+        await p.emulateMedia({ reducedMotion: 'no-preference' });
+        const wandered = await p.waitForFunction(({ home, idle }) => {
+          const o = window.__scene.getObjectByName('deskbot-roamer');
+          const p = o.getWorldPosition(o.position.clone());
+          return p.distanceTo(p.clone().fromArray(home)) > 0.05 || Math.abs(Math.sin(o.rotation.y - idle)) > 0.15;
+        }, { home, idle }, { timeout: 12000 }).then(() => true, () => false);
+        ok('DeskBot resumes wandering', wandered, 'its pose did not change after parking');
+        await p.keyboard.press('Escape');
+        ok('second Escape leaves the lab', !(await state(p)).entered);
+
+        await p.evaluate(() => window.__nav.enterLab());
+        await pick(p, 'ne2', false);
+        const nephele = await state(p);
+        ok('take Nephele by click', nephele.craft === 'nephele' && nephele.entered, JSON.stringify(nephele));
+        if (nephele.craft !== 'nephele') continue;
+        await hold(p, 'ArrowUp', 1400); const driven = await state(p);
+        ok('Nephele drives on the floor', along(nephele, driven) > 0.25 && Math.abs(nephele.pos[1] - driven.pos[1]) < 0.001,
+          `moved ${along(nephele, driven).toFixed(3)} m along facing`);
+      } catch (error) {
+        ok(`drive flow (${label})`, false, error.message);
+      } finally {
+        ok(`no page errors (drive ${label})`, !p.errs.length, p.errs.join(' | '));
+        await p.context().close();
+      }
+    }
+  },
+
   async nav(b) {
     const cam = (p) => p.evaluate(() => { const c = window.__cc.camera, d = c.getWorldDirection(new c.position.constructor()); return { p: c.position.toArray(), d: d.toArray() }; });
     const dist = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]);

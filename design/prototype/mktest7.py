@@ -8,6 +8,7 @@ s = s.replace("let scrollP = 0, smoothP = 0;", "let scrollP = 0, smoothP = 0; wi
 s = s.replace("const NAV = {", "window.__THREE_Raycaster = THREE.Raycaster; const NAV = window.__nav = {")
 s = s.replace("const Tour = {", "const Tour = window.__tour = {")
 s = s.replace("const PILOT_API = {", "window.__THREE_Box3 = THREE.Box3; const PILOT_API = window.__pilot = {")
+s = s.replace("const DRIVE_API = {", "const DRIVE_API = window.__drive = {")
 s = s.replace("const INTRO = {", "const INTRO = window.__intro = {")
 s = s.replace("const EX = { on: false,", "const EX = window.__ex = { on: false,")
 s = s.replace("const cc = new CameraControls(camera);", "const cc = window.__cc = new CameraControls(camera);")
