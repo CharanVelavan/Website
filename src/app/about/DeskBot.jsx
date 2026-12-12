@@ -54,7 +54,8 @@ export default function DeskBot() {
     <figure className="bio-bot" ref={figure} data-live={interactive}>
       <div className="bio-stage">
         <div aria-hidden className="bio-orbit"><i /><i /><i /><i /></div>
-        <Image src={poster} alt="DeskBot T1, a tracked desk robot with twin LCD eyes" fill preload unoptimized />
+        <Image src={poster} alt="DeskBot T1, a tracked desk robot with twin LCD eyes"
+          fill loading="eager" fetchPriority="high" unoptimized />
         <canvas ref={canvas} aria-hidden={!interactive} tabIndex={interactive ? 0 : -1}
           aria-label="DeskBot T1. Drag or use the left and right arrows to rotate. Home resets the view." />
       </div>

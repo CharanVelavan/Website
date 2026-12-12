@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, LayoutGrid, List } from "lucide-react";
+import { ArrowUpRight, BookOpen, Trophy } from "lucide-react";
+import TiltedCard from "@/components/reactbits/TiltedCard";
+import ProjectGallery from "./ProjectGallery";
+import "./projects.css";
 import { projectDetails } from "@/lib/project-details";
 
 // Short titles and photos come from the case studies in v7/cases.js.
@@ -17,44 +20,49 @@ const covers = {
   deskbot: ["DeskBot", "deskbot", "A tracked robot concept with a movable neck and two expressive LCD eyes."],
 };
 
+// Only published honours from the case-study recognition rows in v7/cases.js.
+// The entire tile, including these labels, leads to the detailed project.
+const honours = {
+  "Birds-AI": { awards: ["Nokia 5G Ideathon ’24 winner", "SIH ’23 finalist"], paper: "IEEE ICOEI 2025" },
+  "ai-native-network-uav": { awards: ["ITU Buildathon 4.0, 2nd place"] },
+  "thz-bandpass-filter": { paper: "Journal of Optics · Springer" },
+  "emotion-monitoring-system": { awards: ["Inventors Challenge ’23 winner"] },
+  waterbot: { awards: ["Smart India Hackathon ’22 national finalist"] },
+};
+
 export default function Projects() {
   return (
     <section id="projects" className="bio-chapter" tabIndex={-1}>
-      <header className="bio-heading">
-        <h2>Projects <sup>{projectDetails.length}</sup></h2>
-        <fieldset className="bio-layout">
-          <legend className="sr-only">Project layout</legend>
-          <label>
-            <input type="radio" name="layout" value="grid" className="sr-only" defaultChecked />
-            <LayoutGrid aria-hidden size={19} /> <span>Grid</span>
-          </label>
-          <label>
-            <input type="radio" name="layout" value="list" className="sr-only" />
-            <List aria-hidden size={19} /> <span>List</span>
-          </label>
-        </fieldset>
-      </header>
-      <ul className="bio-projects">
+      <ProjectGallery count={projectDetails.length}>
         {projectDetails.map(({ href, slug }, i) => {
           const [name, image, line] = covers[slug];
+          const recognition = honours[slug];
           return (
             <li key={slug}>
               <Link href={href}>
-                <div className="bio-cover">
+                <TiltedCard className="project-art">
                   <Image src={`/img/${image}.webp`} alt="" fill unoptimized
                     style={{ objectPosition: image === "ne-pair" ? "50% 6%" : "center" }} />
-                </div>
-                <div>
+                </TiltedCard>
+                <span className="project-index" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                <div className="project-copy">
                   <h3>{name}</h3>
                   <p>{line}</p>
+                  {recognition && (
+                    <div className="project-honours">
+                      {recognition.awards?.map((label) => (
+                        <span key={label}><Trophy size={14} aria-hidden /> {label}</span>
+                      ))}
+                      {recognition.paper && <span><BookOpen size={14} aria-hidden /> {recognition.paper}</span>}
+                    </div>
+                  )}
                 </div>
-                <span className="bio-arrow"><ArrowUpRight size={24} aria-hidden /></span>
-                <span className="bio-number" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                <span className="bio-arrow"><ArrowUpRight size={23} aria-hidden /></span>
               </Link>
             </li>
           );
         })}
-      </ul>
+      </ProjectGallery>
     </section>
   );
 }

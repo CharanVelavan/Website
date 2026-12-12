@@ -13,6 +13,17 @@
 .bio :is(section, article, li)[tabindex="-1"]:focus { outline: none; }
 .bio a, .bio button { transition: color .18s ease, background .18s ease; }
 .bio svg { flex: none; }
+.bio-skip {
+  position: fixed;
+  z-index: 6;
+  top: 10px;
+  left: var(--gutter);
+  padding: 12px 18px;
+  background: var(--bg);
+  font-weight: 600;
+  transform: translateY(-150%);
+}
+.bio-skip:focus { transform: none; }
 .bio-bar {
   position: sticky;
   top: 0;
@@ -40,15 +51,15 @@
 .bio-bar nav a::after {
   position: absolute;
   content: "";
-  bottom: 4px;
-  width: 100%;
-  height: 2px;
+  left: -11px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--acc);
-  transform: scaleX(0);
-  transform-origin: left;
+  transform: scale(0);
   transition: transform .24s var(--ease);
 }
-.bio-bar nav [aria-current]::after { transform: scaleX(1); }
+.bio-bar nav [aria-current]::after { transform: scale(1); }
 .bio-tools { justify-self: end; gap: 12px; }
 .bio-tools button { width: 44px; justify-content: center; border-radius: 50%; }
 .bio-tools button:hover { background: var(--tile); }
@@ -56,7 +67,12 @@
 .bio .bio-tools a:hover { color: var(--ai); background: var(--acc); }
 .bio-bar .bio-menu { display: none; }
 
-.bio-story { display: grid; grid-template-columns: 47% 53%; }
+.bio-story {
+  display: grid;
+  grid-template-columns: 47% 53%;
+  overflow: clip;
+  overflow-clip-margin: min(5vw, 96px);
+}
 .bio-intro, .bio-now {
   display: flex;
   flex-direction: column;
@@ -67,7 +83,7 @@
 }
 .bio-intro { padding-bottom: 8svh; }
 .bio-identity { display: flex; gap: 15px; align-items: center; line-height: 1.35; }
-.bio-identity img { border-radius: 50%; aspect-ratio: 1; object-fit: cover; }
+.bio-identity img { border-radius: 50%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1); }
 .bio-identity span { display: flex; align-items: center; gap: 4px; font-size: 15px; color: var(--sub); margin-top: 3px; }
 .bio .bio-intro h1 {
   margin: .23em 0 .2em -.048em;
@@ -119,12 +135,25 @@
 .bio-bot[data-live="true"] canvas:active { cursor: grabbing; }
 .bio-bot[data-live="false"] canvas { visibility: hidden; }
 .bio-bot[data-live="true"] img { visibility: hidden; }
-.bio-stage::before {
+.bio-stage::before, .bio-stage::after {
   content: "";
   position: absolute;
   inset: -9%;
-  background: radial-gradient(color-mix(in srgb, var(--acc) 30%, transparent) 1px, transparent 1px) center / 18px 18px;
-  mask-image: radial-gradient(ellipse, black 15%, transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse, black 28%, transparent 69%);
+}
+.bio-stage::before {
+  background:
+    radial-gradient(color-mix(in srgb, var(--acc) 28%, transparent) 1px, transparent 1px) center / 18px 18px,
+    radial-gradient(ellipse, color-mix(in srgb, var(--acc) 16%, transparent) 15%, transparent 69%);
+}
+.bio-stage::after {
+  --guide: color-mix(in srgb, var(--acc) 12%, transparent);
+  background:
+    linear-gradient(to right, var(--guide) 1px, transparent 1px) center / 90px 100%,
+    linear-gradient(to bottom, var(--guide) 1px, transparent 1px) center / 100% 90px;
+  mask-image: radial-gradient(ellipse, black 26%, transparent 65%);
 }
 .bio-orbit {
   position: absolute;
@@ -137,7 +166,19 @@
   transform: rotate(-7deg);
   background: radial-gradient(ellipse, color-mix(in srgb, var(--acc) 11%, transparent), transparent 72%);
 }
-.bio-orbit::before { content: ""; position: absolute; inset: 8%; border: 1px dashed color-mix(in srgb, var(--acc) 32%, transparent); border-radius: inherit; }
+.bio-orbit::before {
+  content: "";
+  position: absolute;
+  aspect-ratio: 1;
+  width: 100%;
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+  scale: 1 .305;
+  background: repeating-conic-gradient(var(--acc) 0deg .36deg, transparent .36deg 3deg);
+  mask-image: radial-gradient(closest-side, transparent 90%, black 90.3% 95%, transparent 95.3%);
+  opacity: .6;
+}
 .bio-orbit i { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; background: var(--acc); border-radius: 50%; }
 .bio-orbit i:first-child { left: -.7%; }
 .bio-orbit i:nth-child(2) { left: 99.3%; }
@@ -156,18 +197,6 @@
 .bio-now p { font-size: clamp(27px, 2.8vw, 48px); letter-spacing: -.035em; line-height: 1.14; margin-top: 30px; text-wrap: pretty; }
 .bio-now p + p { font-size: clamp(19px, 1.55vw, 26px); line-height: 1.36; letter-spacing: -.025em; color: var(--sub); max-width: 35ch; }
 .bio-now a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.bio-logos { grid-column: 1 / -1; border-block: 1px solid var(--line); padding-block: 32px; display: flex; justify-content: space-evenly; gap: 4vw; }
-.bio .bio-logos h2 { color: var(--mute); font-size: 15px; white-space: nowrap; }
-.bio-logos > div, .bio-logos ul { display: flex; align-items: center; gap: clamp(20px, 2.4vw, 45px); }
-.bio-logos a { position: relative; display: block; width: clamp(62px, 6.4vw, 108px); height: 44px; filter: grayscale(1) contrast(1.5) invert(var(--inverse, 0)); }
-.bio-logos li:last-child a, .bio-logos > div:last-child li:nth-child(2) a { width: 50px; }
-.bio-logos img { padding: 5px 0; }
-.bio-logos a:hover { opacity: .75; }
-.bio img[src$="lg-zoho.svg"] { filter: grayscale(1) brightness(.58); }
-[data-lab-theme="dark"] .bio { --inverse: 1; }
-@media (prefers-color-scheme: dark) {
-  [data-lab-theme="auto"] .bio { --inverse: 1; }
-}
 
 /* Work and publications */
 .bio-chapter { margin-top: var(--space); }
@@ -190,43 +219,6 @@
 }
 .bio .bio-link { color: var(--acc); white-space: nowrap; }
 .bio-link:hover { text-decoration: underline; text-underline-offset: 5px; }
-.bio-layout { display: flex; align-self: end; gap: 2px; }
-.bio-layout label {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  gap: 7px;
-  height: 44px;
-  padding-inline: 16px;
-  border-radius: 24px;
-}
-.bio-layout label:has(:checked) { color: var(--acc); background: var(--blue-wash); font-weight: 600; }
-.bio-layout label:has(:focus-visible) { outline: 2px solid var(--acc); outline-offset: 2px; }
-.bio-projects {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(28px, 4vw, 78px);
-  row-gap: clamp(50px, 5vw, 94px);
-  --offset: clamp(60px, 7vw, 132px);
-  padding-bottom: var(--offset);
-}
-.bio-projects li:nth-child(even) { position: relative; top: var(--offset); }
-.bio-projects a { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: start; position: relative; }
-.bio-cover { position: relative; overflow: hidden; border-radius: 14px; background: var(--tile); }
-.bio-cover img { filter: grayscale(1); }
-.bio-cover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(145deg, #174aff24, #1835a308);
-}
-.bio-projects .bio-cover { grid-column: 1 / -1; aspect-ratio: 1.73; }
-.bio-projects .bio-cover img { object-fit: cover; }
-.bio-projects h3, .bio-timeline h3, .bio-papers h3 { font-size: clamp(26px, 2.55vw, 44px); letter-spacing: -.036em; }
-.bio-projects p { margin-top: 9px; color: var(--sub); font-size: clamp(17px, 1.34vw, 22px); max-width: 46ch; text-wrap: pretty; }
 .bio-arrow {
   display: grid;
   place-items: center;
@@ -236,119 +228,6 @@
   color: var(--acc);
   background: var(--blue-wash);
   transition: color .18s, background .18s;
-}
-.bio-number {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  background: var(--bg);
-  padding: 5px 12px;
-  border-radius: 20px;
-  color: var(--ink);
-}
-.bio #projects:has([value=list]:checked) {
-  .bio-projects { display: block; padding: 0; border-bottom: 1px solid var(--line); }
-  li { top: 0; border-top: 1px solid var(--line); }
-  .bio-projects a { align-items: center; grid-template-columns: auto 14% 1fr auto; padding-block: 20px; }
-  .bio-cover { grid-column: auto; border-radius: 8px; animation: none; }
-  .bio-number { position: static; order: -1; color: var(--mute); padding-inline: 0; }
-  h3 { font-size: clamp(23px, 2vw, 36px); }
-  p { max-width: none; margin-top: 4px; font-size: 16px; }
-}
-
-/* The timeline is a natural list even if scroll animations are unavailable. */
-.bio #internships { display: grid; grid-template-columns: 42% 1fr; align-items: start; border-top: 1px solid var(--line); padding-top: calc(var(--space) * .65); }
-.bio #internships .bio-heading h2 { font-size: clamp(46px, 5.7vw, 98px); }
-.bio-timeline { position: relative; }
-.bio-timeline::before, .bio-timeline::after {
-  content: "";
-  width: 1px;
-  top: 12px;
-  bottom: 0;
-  position: absolute;
-  background: var(--line);
-}
-.bio-timeline::after { background: var(--acc); transform-origin: top; }
-.bio-timeline article { padding: 0 0 60px clamp(30px, 4vw, 72px); position: relative; }
-.bio-timeline article:last-child { padding-bottom: 0; }
-.bio-timeline article::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  left: -6px;
-  z-index: 1;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--acc);
-  box-shadow: 0 0 0 6px var(--bg);
-}
-.bio-timeline header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bio-timeline header p, .bio-year { font-weight: 600; color: var(--acc); font-size: 16px; font-variant-numeric: tabular-nums; }
-.bio-timeline h3 { margin-top: 8px; }
-.bio-employer { position: relative; width: 116px; height: 54px; flex: none; filter: grayscale(1) contrast(1.4) invert(var(--inverse, 0)); }
-.bio-timeline article > p { font-weight: 600; margin-block: 14px 17px; font-size: clamp(18px, 1.45vw, 26px); }
-.bio-timeline ul { display: grid; gap: 8px; color: var(--sub); font-size: clamp(17px, 1.28vw, 22px); }
-.bio-timeline li { display: flex; gap: 14px; text-wrap: pretty; }
-.bio-timeline li::before { content: ""; flex: none; width: 13px; height: 1px; background: var(--acc); margin-top: .73em; }
-.bio-timeline small { display: block; margin-top: 12px; color: var(--mute); }
-.bio-timeline .bio-link { margin-top: 8px; }
-
-.bio-awards { border-bottom: 1px solid var(--line); }
-.bio-awards a {
-  display: grid;
-  grid-template-columns: 9% min(10vw, 144px) 1fr auto auto;
-  gap: clamp(20px, 2.5vw, 40px);
-  align-items: center;
-  padding-block: 16px;
-  border-top: 1px solid var(--line);
-}
-.bio-awards .bio-cover { aspect-ratio: 1.8; border-radius: 8px; }
-.bio-awards h3 { font-size: clamp(20px, 1.85vw, 32px); letter-spacing: -.035em; }
-.bio-awards svg, .bio-contribution svg { color: var(--acc); }
-.bio-award-meta { display: contents; }
-.bio-category { grid-area: 1 / 4; color: var(--mute); font-size: 16px; }
-
-.bio-papers { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.bio-papers a {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(28px, 3.5vw, 56px);
-  padding: clamp(24px, 3vw, 52px);
-  background: var(--blue-wash);
-  border-radius: 16px;
-}
-.bio-papers span { display: flex; align-items: center; gap: 10px; color: var(--acc); font-weight: 600; }
-.bio-papers h3 { text-wrap: pretty; font-size: clamp(24px, 2.25vw, 38px); }
-.bio-papers span:last-child { margin-top: auto; font-size: clamp(14px, 1.15vw, 19px); justify-content: space-between; }
-.bio-contribution { display: flex; gap: 24px; align-items: center; margin-top: 16px; padding-block: 16px; }
-.bio-contribution svg { margin-left: auto; }
-
-.bio #contact { border-top: 1px solid var(--line); }
-.bio-invite { position: relative; isolation: isolate; padding-block: calc(var(--space) * .86); }
-.bio .bio-invite h2 { font-size: min(9.2vw, 156px); letter-spacing: -.057em; line-height: .97; margin-left: -.055em; }
-.bio-invite h2 span { display: block; color: var(--acc); }
-.bio-invite p { max-width: 36ch; margin-block: 26px; font-size: clamp(19px, 1.6vw, 27px); line-height: 1.36; color: var(--sub); letter-spacing: -.03em; }
-.bio-invite > a { display: inline-flex; gap: 8px; align-items: center; font-size: clamp(21px, 2vw, 36px); min-height: 48px; font-weight: 600; letter-spacing: -.04em; }
-.bio-invite .bio-actions { margin-top: 22px; }
-.bio-invite small { display: block; color: var(--sub); margin-top: 10px; min-height: 24px; }
-.bio-signal { position: absolute; right: -3%; top: 10%; width: 50%; color: var(--acc); z-index: -1; mask-image: linear-gradient(90deg, transparent, black 22% 80%, transparent); }
-.bio #contact footer { display: flex; gap: 28px; align-items: center; border-top: 1px solid var(--line); padding-block: 26px; }
-.bio #contact footer a { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; font-weight: 600; font-size: 16px; }
-.bio #contact footer a:last-child { margin-left: auto; }
-
-@media (hover: hover) {
-  .bio-projects a:hover .bio-arrow { background: var(--acc); color: var(--ai); }
-  .bio-papers a:hover { background: var(--acc); color: var(--ai); }
-  .bio-papers a:hover span { color: inherit; }
-  .bio-layout label:hover { color: var(--acc); }
-}
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-  .bio #internships .bio-heading { position: sticky; top: calc(var(--bar) + 40px); }
 }
 @media (max-width: 1079px) {
   .bio { --gutter: 5vw; --bar: 68px; }
@@ -369,11 +248,6 @@
   }
   .bio-bar nav[data-open="true"] { display: grid; }
   .bio-bar nav a { padding-block: 10px; font-size: 20px; width: fit-content; }
-  .bio-logos { justify-content: space-around; }
-  .bio-logos > div { flex-direction: column; gap: 12px; }
-  .bio-awards a { grid-template-columns: 88px 104px 1fr auto; }
-  .bio-award-meta { display: flex; flex-direction: column; }
-  .bio-category { font-size: 14px; }
 }
 @media (max-width: 899px), (prefers-reduced-motion: reduce) {
   .bio-bot { position: relative; top: auto; height: auto; grid-row: 1; align-self: center; }
@@ -384,15 +258,9 @@
 }
 @media (max-width: 899px) {
   .bio-identity img { width: 48px; }
-  .bio-intro .bio-actions, .bio-invite .bio-actions { gap: 20px; }
+  .bio-actions { gap: 20px; }
   .bio-actions :is(a,button), .bio .bio-primary { font-size: 15px; }
   .bio .bio-primary { gap: 9px; padding-inline: 18px; min-height: 48px; }
-  .bio #internships { display: block; }
-  .bio #internships .bio-heading h2 { font-size: 6.9vw; }
-  .bio-timeline { margin-left: 7px; }
-  .bio-papers { gap: 16px; }
-  .bio-papers span:last-child { font-size: 13px; }
-  .bio .bio-invite h2 { font-size: 10vw; }
 }
 @media (max-width: 739px) {
   .bio { --bar: 64px; --gutter: clamp(18px, 5.8vw, 36px); }
@@ -411,120 +279,84 @@
   .bio-actions { margin-top: 24px; }
   .bio-bot { margin-block: 4px 37px; }
   .bio-stage { width: min(100%, 440px); }
-  .bio-stage::before { inset: -4%; background-size: 14px 14px; }
+  .bio-stage::before, .bio-stage::after { inset: -4%; }
+  .bio-stage::before { background-size: 14px 14px, auto; }
+  .bio-stage::after { background-size: 70px 100%, 100% 70px; }
   .bio-now { padding-block: 44px; }
   .bio-now p { margin-top: 20px; }
-  .bio-logos { flex-direction: column; gap: 26px; }
-  .bio-logos > div { align-items: start; }
-  .bio-logos ul { gap: 6vw; }
-  .bio-logos a { width: min(16vw, 90px); }
-  .bio-logos li:last-child a { width: 12vw; max-width: 48px; }
-  .bio-logos img { padding: 8px 0; }
-  .bio-logos a { min-width: 44px; }
   .bio-heading { margin-bottom: 28px; gap: 8px; flex-wrap: wrap; }
-  .bio .bio-heading h2, .bio #internships .bio-heading h2 { font-size: clamp(39px, 11vw, 66px); }
+  .bio .bio-heading h2 { font-size: clamp(39px, 11vw, 66px); }
   .bio-heading sup { margin: .3em 0 0 0; }
   .bio .bio-link { font-size: 15px; gap: 4px; }
-  .bio-layout label { width: 44px; padding: 0; }
-  .bio-layout span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bio-projects { display: block; padding: 0; --offset: 0px; }
-  .bio-projects li + li { margin-top: 42px; }
-  .bio-projects a { gap: 15px 8px; }
-  .bio-projects p { margin-top: 7px; line-height: 1.36; }
   .bio-arrow { width: 36px; height: 36px; }
   .bio-arrow svg { width: 20px; }
-  .bio-number { top: 12px; left: 12px; padding: 4px 9px; font-size: 13px; }
-  .bio #projects:has([value=list]:checked) {
-    li { margin: 0; }
-    .bio-projects a { grid-template-columns: 22% 1fr auto; gap: 12px; }
-    .bio-cover { aspect-ratio: 1; }
-    .bio-number, p { display: none; }
-    h3 { font-size: 20px; }
-  }
-  .bio-timeline article { padding-left: 22px; padding-bottom: 42px; }
-  .bio-timeline header p { font-size: 14px; }
-  .bio-employer { width: 74px; height: 42px; }
-  .bio-timeline li { gap: 9px; }
-  .bio-timeline li::before { width: 9px; }
-  .bio-awards a { grid-template-columns: 70px 1fr auto; gap: 5px 14px; padding-block: 22px; }
-  .bio-awards .bio-cover { grid-area: 1 / 1 / 3; aspect-ratio: 1; }
-  .bio-award-meta { grid-area: 1 / 2; flex-direction: row; flex-wrap: wrap; gap: 0 10px; }
-  .bio-year { font-size: 14px; }
-  .bio-awards h3 { grid-area: 2 / 2; font-size: 19px; text-wrap: pretty; }
-  .bio-awards svg { grid-area: 1 / 3 / 3; width: 19px; }
-  .bio #papers h2 { font-size: min(10vw, 60px); }
-  .bio #achievements h2 { font-size: min(10.1vw, 66px); }
-  .bio-papers { grid-template-columns: minmax(0, 1fr); }
-  .bio-papers a { padding: 22px; }
-  .bio-papers span:last-child { font-size: 14px; }
-  .bio-contribution { display: block; position: relative; padding: 8px 30px 8px 0; }
-  .bio-contribution strong { display: block; margin-bottom: 3px; }
-  .bio-contribution svg { position: absolute; top: 10px; right: 0; }
-  .bio-invite { padding: 0 0 34px; }
-  .bio-signal { position: relative; top: auto; right: auto; width: 100%; height: 42vw; margin-bottom: 12px; }
-  .bio .bio-invite h2 { font-size: min(18.4vw, 98px); }
-  .bio-invite p { margin-block: 22px 12px; }
-  .bio-invite .bio-actions { margin-top: 16px; }
-  .bio #contact footer { gap: 16px; flex-wrap: wrap; }
-  .bio #contact footer a { font-size: 14px; gap: 4px; }
-  .bio #contact footer svg { width: 16px; }
 }
 @media (max-width: 389px) {
   .bio-home > span { display: none; }
-  .bio-actions { flex-wrap: wrap; }
-  .bio-intro .bio-actions, .bio-invite .bio-actions { gap: 8px 14px; }
+  .bio-actions { flex-wrap: wrap; gap: 8px 14px; }
   .bio .bio-primary { padding-inline: 14px; }
-  .bio #contact footer { gap: 12px; }
   .bio .bio-heading h2 { font-size: 10.3vw; }
 }
 
 /* View timelines are an enhancement. Static and keyboard views start fully legible. */
 @keyframes bio-arrive { from { transform: translateY(100%); } }
 @keyframes bio-rise { from { opacity: .4; transform: translateY(36px); } }
-@keyframes bio-uncover { from { clip-path: inset(0 0 22% 0 round 14px); } to { clip-path: inset(0 round 14px); } }
-@keyframes bio-dolly { from { transform: scale(1.13); } to { transform: scale(1); } }
-@keyframes bio-trace { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes bio-wave { from { stroke-dashoffset: 1300; } to { stroke-dashoffset: 0; } }
+@keyframes bio-read { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes bio-turn { to { transform: rotate(85deg); } }
+@keyframes bio-word {
+  from { opacity: .3; transform: translateY(.32em); }
+  58% { color: var(--acc); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bio-title-exit {
+  to { translate: 0 -3svh; scale: .92; opacity: .12; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .bio-intro h1 > span > span { animation: bio-arrive .88s cubic-bezier(.19,1,.22,1) backwards; }
   .bio-intro h1 > span + span > span { animation-delay: 90ms; }
   .bio-intro > p, .bio-intro > .bio-actions { animation: bio-rise .75s .14s var(--ease) backwards; }
   .bio-intro > .bio-actions { animation-delay: .2s; }
   .bio :is(a, button) svg { transition: transform .24s var(--ease); }
-  .bio-cover img { transition: scale .55s var(--ease); }
   @media (hover: hover) {
-    .bio :is(.bio-projects, .bio-awards) a:hover img { scale: 1.045; }
     .bio a:hover .lucide-arrow-up-right { transform: translate(2px, -2px); }
     .bio-actions a:hover .lucide-arrow-down { transform: translateY(3px); }
   }
   @supports (animation-timeline: view()) {
-    .bio-now p, .bio-heading h2, .bio-awards li, .bio-timeline article, .bio-papers li, .bio-invite h2 {
+    .bio-bar::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 2px;
+      background: var(--acc);
+      transform-origin: left;
+      animation: bio-read linear both;
+      animation-timeline: scroll(root);
+    }
+    .bio-now p:first-of-type { view-timeline: --now; }
+    .bio-now [data-word] {
+      animation: bio-word linear both;
+      animation-timeline: --now;
+      animation-range: cover var(--word-at) cover calc(11% + var(--word-at));
+    }
+    @media (min-width: 900px) {
+      .bio-story { view-timeline: --assembly; view-timeline-inset: var(--bar) 0; }
+      .bio-orbit::before {
+        animation: bio-turn linear both;
+        animation-timeline: --assembly;
+        animation-range: contain;
+      }
+      .bio-intro h1 {
+        transform-origin: left center;
+        animation: bio-title-exit linear both;
+        animation-timeline: --assembly;
+        animation-range: contain 3% contain 72%;
+      }
+    }
+    .bio-now h2, .bio-now p + p, .bio-heading h2 {
       animation: bio-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry-crossing 132px;
     }
-    .bio-projects .bio-cover {
-      animation: bio-uncover linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 75%;
-    }
-    .bio-projects .bio-cover img {
-      animation: bio-dolly linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 85%;
-    }
-    .bio-timeline::after {
-      animation: bio-trace linear both;
-      animation-timeline: view();
-      animation-range: cover 22% cover 80%;
-    }
-    .bio-signal {
-      stroke-dasharray: 1300;
-      animation: bio-wave linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 56%;
-    }
-    .bio :is(li, article):is(:focus-within, :target), .bio li:focus-within .bio-cover { animation: none; }
   }
 }
 @media (prefers-reduced-motion: reduce) {

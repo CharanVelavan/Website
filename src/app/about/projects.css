@@ -1,0 +1,186 @@
+/* The vertical gallery is also the fallback without view timelines. */
+.bio #projects { --gap: clamp(24px, 2.8vw, 48px); }
+.project-layout { display: flex; align-items: center; gap: 3px; }
+.project-layout label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 24px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+}
+.project-layout label:has(:checked) { color: var(--acc); background: var(--blue-wash); }
+.project-layout label:has(:focus-visible) { outline: 2px solid var(--acc); outline-offset: 2px; }
+.bio-projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px var(--gap);
+}
+.bio-projects a {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  position: relative;
+}
+.project-art {
+  grid-column: 1 / -1;
+  aspect-ratio: 1.7;
+  border-radius: 18px;
+  background: var(--tile);
+}
+.project-art img { object-fit: cover; filter: grayscale(1) contrast(1.08); }
+.project-glare {
+  background:
+    radial-gradient(ellipse at var(--tc-gx, 50%) var(--tc-gy, 50%), color-mix(in srgb, var(--acc) 24%, transparent), transparent 65%),
+    linear-gradient(140deg, #0638b130, #0448ca08);
+}
+.project-index {
+  pointer-events: none;
+  position: absolute;
+  inset: 18px auto auto 18px;
+  padding: 5px 13px;
+  background: var(--bg);
+  border-radius: 20px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 14px;
+}
+.bio .project-copy h3 { font-size: clamp(26px, 2.65vw, 46px); letter-spacing: -.04em; }
+.project-copy p {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: clamp(17px, 1.34vw, 22px);
+  line-height: 1.36;
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+.project-honours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 14px;
+}
+.project-honours span { display: inline-flex; align-items: center; gap: 6px; }
+.project-controls { display: none; }
+@media (hover: hover) {
+  .project-layout label:hover { color: var(--acc); }
+  .bio-projects a:hover .bio-arrow,
+  .project-controls button[aria-disabled="false"]:hover { background: var(--acc); color: var(--ai); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-art img { transition: scale .55s var(--ease); }
+  .bio-projects a:hover img { scale: 1.05; }
+}
+
+/* The track's vertical travel is known before hydration, even on hash loads.
+   Two tiles fit each stop. Extra clearance keeps focus outlines inside the clip. */
+@keyframes project-pan { to { transform: translateX(calc((2 - var(--project-count)) / 2 * (100% + var(--gap)))); } }
+@keyframes project-line { from { transform: scaleX(calc(2 / var(--project-count))); } to { transform: scaleX(1); } }
+@keyframes project-shift { from { transform: translateX(-4%) scale(1.10); } to { transform: translateX(4%) scale(1.10); } }
+@supports (animation-timeline: view()) {
+  @media (min-width: 960px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+    .project-rail:has([value=grid]:checked) {
+      --entry: calc(var(--bar) + 20px);
+      --stage: calc(100svh - var(--entry) - 20px);
+      height: calc(var(--stage) + (var(--project-count) - 2) * min(32vw, 550px));
+      view-timeline: --project-roll block;
+      view-timeline-inset: var(--entry) 20px;
+    }
+    .project-rail:has([value=grid]:checked) .project-stage {
+      position: sticky;
+      top: var(--entry);
+      height: var(--stage);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(10px, 2svh, 32px);
+    }
+    .project-rail:has([value=grid]:checked) .bio-heading { margin: 0; }
+    .bio .project-rail:has([value=grid]:checked) h2 { font-size: min(6.9vw, 11svh, 114px); }
+    .project-rail:has([value=grid]:checked) .project-window {
+      overflow: clip;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 16px var(--gutter) 8px;
+      mask-image: linear-gradient(to right, transparent, black var(--gutter), black calc(100% - var(--gutter)), transparent);
+    }
+    .project-rail:has([value=grid]:checked) .bio-projects {
+      display: grid;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - var(--gap)) / 2);
+      animation: project-pan linear both;
+      animation-timeline: --project-roll;
+      animation-range: contain;
+    }
+    .project-rail:has([value=grid]:checked) .project-art {
+      aspect-ratio: auto;
+      height: min(25vw, 41svh, 456px);
+    }
+    .project-rail:has([value=grid]:checked) .project-art img {
+      animation: project-shift linear both;
+      animation-timeline: --project-roll;
+      animation-range: contain;
+    }
+    .project-rail:has([value=grid]:checked) .project-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .project-progress { height: 2px; flex: 1; background: var(--line); margin-right: 18px; }
+    .project-progress::after {
+      content: "";
+      display: block;
+      height: 100%;
+      background: var(--acc);
+      transform-origin: left;
+      animation: project-line linear both;
+      animation-timeline: --project-roll;
+      animation-range: contain;
+    }
+    .project-controls button {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+    }
+    .bio .project-controls button[aria-disabled="true"] { opacity: .45; cursor: default; }
+  }
+}
+
+.project-rail:has([value=list]:checked) {
+  .bio-projects { display: block; border-bottom: 1px solid var(--line); }
+  .bio-projects li { border-top: 1px solid var(--line); }
+  .bio-projects a { align-items: center; grid-template-columns: auto 14% 1fr auto; padding-block: 20px; }
+  .project-art { grid-column: auto; border-radius: 8px; }
+  .project-index { position: static; order: -1; color: var(--mute); padding-inline: 0; }
+  .project-copy h3 { font-size: clamp(23px, 2vw, 36px); }
+  .project-copy p { max-width: none; margin-top: 4px; font-size: 16px; }
+  .project-honours { margin-top: 8px; }
+}
+
+@media (max-width: 739px) {
+  .project-layout label { font-size: 14px; gap: 5px; padding-inline: 10px; }
+  .bio-projects { grid-template-columns: minmax(0, 1fr); gap: 42px; }
+  .bio-projects a { gap: 16px 8px; }
+  .bio-projects .bio-arrow { width: 38px; height: 38px; }
+  .project-art { border-radius: 13px; }
+  .project-index { inset: 13px auto auto 13px; padding: 4px 10px; }
+  .project-honours { gap: 6px 12px; margin-top: 10px; font-size: 13px; }
+  .project-rail:has([value=list]:checked) {
+    .bio-projects a { grid-template-columns: 23% 1fr auto; gap: 14px; }
+    .project-art { aspect-ratio: 1; }
+    .project-index, .project-copy p, .project-honours { display: none; }
+    .project-copy h3 { font-size: 19px; }
+  }
+}
