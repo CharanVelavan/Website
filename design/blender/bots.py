@@ -2,9 +2,9 @@
 
   Blender -b lab.blend -P bots.py          adds (or rebuilds) them and saves lab.blend
 
-Each bot is an empty bt<N> under the empty 'bots' (bake group 'bots'). Its head and arms sit under the empties
-bt<N>_head, bt<N>_arm_l and bt<N>_arm_r, so bake.py keeps them as separate meshes the page can move.
-The page reads the chores from lab.json (bots) and v7/hub.js.
+Each bot is an empty bt<N> under the empty 'bots'. They only cast light and shadow in the bake (a CAD-dense bot
+does not fit an atlas); lab.json carries each pose (bt<N>'s scale, head and arm angles) and the page draws the same
+lite model there, live. Their chores are in v7/hub.js.
 """
 import os, math
 import bpy
@@ -95,6 +95,7 @@ def build():
         bot = D.objects.new(bid, None)
         col.objects.link(bot)
         bot.parent = root
+        bot['scale'], bot['head'], bot['lift_l'], bot['lift_r'] = scale, head, lift_l, lift_r
         bot.matrix_world = Matrix.LocRotScale(Vector(pos), Matrix.Rotation(math.radians(yaw), 3, 'Z').to_quaternion(), Vector((scale,) * 3))
         for o in new:
             link(o, col)

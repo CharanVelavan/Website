@@ -22,8 +22,6 @@ sc.frame_set(0)
 
 GLASS_MATS = {'glass', 'acrylic', 'tank_glass', 'water', 'pet'}
 DYNAMIC = ['ba_drone', 'ba_prop', 'ne2_head', 'ne3_head', 'wb_boat', 'wb_flap', 'ss_boat', 'tz_holder', 'sw_fleet', 'sa_halo']
-# the DeskBots at work (bots.py): each head and arm moves on the page
-DYNAMIC += [o.name for o in D.objects if o.name.startswith('bt') and o.name.endswith(('_head', '_arm_l', '_arm_r'))]
 SIZES = {'room': 6144, 'furniture': 8192}  # the wide views and close-ups see these most; 4096 read soft on a 3.5x phone
 PROJ_SIZE = 2048
 DENOISE = {'room', 'furniture'}
@@ -69,8 +67,8 @@ def group_of(o):
         p = p.parent
     if p.name.startswith('proj_'):
         return p.name[5:]
-    if p.name == 'bots':
-        return 'bots'
+    if p.name == 'bots':  # the bots draw live; their props (a lead, a coil) bake with the furniture
+        return 'furniture' if o.name.endswith(('_lead', '_coil')) else None
     cols = {c.name for c in o.users_collection}
     if cols & {'room', 'outside'}:
         return 'room'
@@ -102,7 +100,8 @@ print('meshes', len(meshes))
 
 # lights and the outside backdrop are baked; glass is drawn live
 glass = [o for o in meshes if is_glass(o)]
-bakeable = [o for o in meshes if not is_glass(o)]
+# the DeskBots at work (bots.py) only cast light and shadow here: the page draws them live at the same spots
+bakeable = [o for o in meshes if not is_glass(o) and group_of(o)]
 groups = {}
 for o in bakeable:
     groups.setdefault(group_of(o), []).append(o)
@@ -156,7 +155,7 @@ for name, objs in groups.items():
     joined = []
     for u, os_ in by_unit.items():
         if u is None:
-            joined.append(join(os_, '%s_static' % name, D.objects.get('proj_' + name) or D.objects.get(name)))
+            joined.append(join(os_, '%s_static' % name, D.objects.get('proj_' + name)))
         else:
             joined.append(join(os_, u.name + '_mesh', u))
     groups[name] = joined
@@ -349,7 +348,8 @@ for name, objs in groups.items():
         if sd > 0.04 and 0.02 < mean < 0.95:
             break
         print('FLAT %s on %s (mean %.3f, sd %.3f), baking again' % (name, dev, mean, sd), flush=True)
-        D.images.remove(im)
+        if dev == 'GPU':
+            D.images.remove(im)
     sc.cycles.device = 'GPU'
     # the big atlases show the bake's grain at this size: denoise them (denoise.py). The project atlases keep theirs,
     # since they carry screens and printed text a denoiser would soften
@@ -486,9 +486,9 @@ for o in D.objects:
 meta['bots'] = {}
 for o in D.objects:
     if o.parent and o.parent.name == 'bots' and o.type == 'EMPTY':
-        head = D.objects[o.name + '_head'].matrix_world.translation
-        meta['bots'][o.name] = {'pos': three(o.matrix_world.translation), 'head': three(head),
-                                'facing': three(o.matrix_world.to_3x3().normalized() @ Vector((1, 0, 0)))}
+        meta['bots'][o.name] = {'pos': three(o.matrix_world.translation), 'scale': round(o['scale'], 3),
+                                'facing': three(o.matrix_world.to_3x3().normalized() @ Vector((1, 0, 0))),
+                                'head': o['head'], 'arms': [o['lift_l'], o['lift_r']]}
 for o in D.objects:
     if o.type == 'CAMERA':
         look = o.matrix_world @ Vector((0, 0, -1))
