@@ -25,7 +25,7 @@ export default function Projects() {
         {projectDetails.map(({ href, slug }, i) => {
           const [name, image, line] = covers[slug];
           return (
-            <li key={slug} data-reveal className={i < 2 ? "lg:col-span-3" : "lg:col-span-2"}>
+            <li key={slug} data-reveal className={i < 2 || i >= projectDetails.length - 2 ? "lg:col-span-3" : "lg:col-span-2"}>
               <Link href={href} className="group block rounded-2xl">
                 <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-(--tile)">
                   <Image src={`/img/${image}.webp`} alt="" fill unoptimized

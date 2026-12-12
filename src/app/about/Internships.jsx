@@ -20,7 +20,7 @@ export default function Internships() {
             </header>
             <ul className="mt-6 list-disc space-y-2 pl-5 text-(--sub) marker:text-(--acc)">
               {job.delivered.map((line) => (
-                <li key={line}>{job.id === "ssn" ? line.split(";")[0] : line}</li>
+                <li key={line}>{job.id === "ssn" ? line.replace("; published in the Journal of Optics, 2024", ". Published in the Journal of Optics in 2025.") : line}</li>
               ))}
             </ul>
             {job.note && <p className="mt-3 text-sm text-(--mute)">{job.note}</p>}
