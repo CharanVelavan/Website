@@ -41,7 +41,7 @@ function LabShell({ children }) {
 
 export default function SiteShell({ children }) {
   const path = usePathname();
-  if (path === "/drive" || /^\/achievements(\/|$)/.test(path) || /^\/projects\/[^/]+\/details$/.test(path)) {
+  if (path === "/about" || path === "/drive" || /^\/achievements(\/|$)/.test(path) || /^\/projects\/[^/]+\/details$/.test(path)) {
     return <LabShell>{children}</LabShell>;
   }
   return (

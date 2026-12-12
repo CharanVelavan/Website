@@ -318,3 +318,6 @@ html {
 .lab-page h2 { font-size: clamp(25px, 1.5vw + 10px, 36px); }
 .lab-page :is(a:hover, a[aria-current="page"]) { color: var(--acc); }
 .lab-page button { cursor: pointer; }
+
+.about-page [id] { scroll-margin-top: 88px; }
+.about-page > section + section { margin-top: clamp(72px, 8vw, 120px); }
