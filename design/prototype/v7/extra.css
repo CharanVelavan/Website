@@ -447,6 +447,11 @@ body.entered #labbar [data-bar="tour"], body.entered #labbar [data-bar="reset"],
 
 /* Fly the drone: a one-line key hint, and on touch a thumb pad (left flies, right turns and climbs) */
 #pilotHint { position: fixed; z-index: 7; left: 50%; top: calc(80px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -8px); padding: 10px 16px; border-radius: 999px; background: var(--solid); color: var(--ink); font: var(--t1) var(--font-body); box-shadow: 0 6px 24px rgba(0,0,0,.12); opacity: 0; pointer-events: none; white-space: nowrap; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+#terrainLink { position: fixed; z-index: 7; left: 50%; top: calc(80px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+#terrainLink[hidden] { display: none; }
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  #terrainLink { top: auto; bottom: calc(204px + env(safe-area-inset-bottom, 0px)); }
+}
 #pilotHint.on { opacity: 1; transform: translate(-50%, 0); }
 #pilotHint kbd { display: inline-block; min-width: 1.6em; margin: 0 1px; padding: 1px 5px; border-radius: 6px; background: var(--tile); font: 600 12px var(--font-body); text-align: center; }
 #pad { display: none; }

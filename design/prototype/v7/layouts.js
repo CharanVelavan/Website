@@ -234,7 +234,9 @@ function pick(e) {
   for (let o = hit.object; o; o = o.parent) { if (o === drone) return 'ba'; const p = plinths.find((q) => q.g === o); if (p) return CASES[p.id] ? p.id : null; }
   return null;
 }
-const homeOn = () => !route && (window.__p || 0) > 0.6 && (window.__p || 0) < (layId === 'lab' ? TOUR.length : RN_) + 1.6;
+// Lab taps and drags must agree, including at the very start of the overview (progress zero).
+const homeOn = () => layId === 'lab' ? labRange(window.__p || 0)
+  : !route && (window.__p || 0) > 0.6 && (window.__p || 0) < RN_ + 1.6;
 const ptrs = new Map(); let pinch0 = 0, zoom0 = 1, hoverT = 0;
 canvas.addEventListener('pointerdown', (e) => {
   if (!homeOn()) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });

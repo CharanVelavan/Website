@@ -87,7 +87,7 @@ themeHooks.push(() => { NAV.rings.children.forEach((r) => r.material.color.set(c
 const exitEl = document.createElement('button'); exitEl.type = 'button'; exitEl.id = 'exitLab'; exitEl.hidden = true;
 exitEl.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg> Exit lab';
 exitEl.setAttribute('aria-label', 'Exit the lab (Escape)'); document.body.appendChild(exitEl);
-function enterLab(e) {
+function enterLab(e, directDrive = false) {
   if (ENTER.on || route) return;
   // Exit comes back here: this spot on the page and the button that let you in
   ENTER.y = scrollY; ENTER.from = (e && e.currentTarget) || document.getElementById('enterBtn');
@@ -97,10 +97,12 @@ function enterLab(e) {
   ENTER.on = true; document.body.classList.add('entered');
   // you come in through the open front of the room and stop at the door viewpoint, facing the room
   if (!NAV.built) buildViews(); enterExplore();
-  const i = viewNear(V3(0, 0, 2.6), true), v = NAV.views[i];
-  if (reduced || !v) goView(i, true);
-  else { goView(i, true); flyThroughDoor(i, v.pos.clone().add(V3(0, 0.45, 2.6)), v.look.clone().add(V3(0, 0.3, 0))); }
-  deskBots.greet = 2.6; showGuide();
+  if (!directDrive) {
+    const i = viewNear(V3(0, 0, 2.6), true), v = NAV.views[i];
+    if (reduced || !v) goView(i, true);
+    else { goView(i, true); flyThroughDoor(i, v.pos.clone().add(V3(0, 0.45, 2.6)), v.look.clone().add(V3(0, 0.3, 0))); }
+    deskBots.greet = 2.6; showGuide();
+  }
   exitEl.hidden = false; exitEl.focus({ preventScroll: true }); track('lab_enter', {});
 }
 // the fly-in: 1.2 s, eased in and out; a drag, a ring or a project stops it where it is

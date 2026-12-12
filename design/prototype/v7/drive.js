@@ -39,12 +39,14 @@ function groundRobots() {
 }
 
 function pickDrive(hit) {
-  if (!ENTER.on || groundDrive || hop) return null;
+  if (groundDrive || hop || piloting()) return null;
   let distance = hit && hit.object.userData.id !== 'ne' ? hit.distance : Infinity, found = null;
   for (const target of groundRobots()) {
+    // A roaming DeskBot advertises driving even on the tour. Nephele still opens its case there.
+    if (!ENTER.on && !target.bot) continue;
     const { object, spec: { margin, height } } = target, p = object.getWorldPosition(V3());
     driveBox.min.set(p.x - margin, p.y, p.z - margin);
-    driveBox.max.set(p.x + margin, p.y + height, p.z + margin);
+    driveBox.max.set(p.x + margin, p.y + (target.bot ? 0.26 * object.scale.x : height), p.z + margin);
     if (!walkRay.ray.intersectBox(driveBox, driveHit)) continue;
     const d = walkRay.ray.origin.distanceTo(driveHit);
     if (d < distance) { distance = d; found = target; }
@@ -58,7 +60,20 @@ const driveShadow = new THREE.Mesh(blob.geometry, blob.material.clone());
 driveShadow.visible = false; driveShadow.renderOrder = blob.renderOrder;
 driveShadow.scale.setScalar(1.45); driveShadow.material.opacity = 0.55;
 
+const terrainLink = document.createElement('a');
+terrainLink.id = 'terrainLink';
+terrainLink.className = 'pill';
+terrainLink.href = '/drive';
+terrainLink.target = '_blank';
+terrainLink.rel = 'noopener';
+terrainLink.textContent = 'Drive me in an entirely new terrain →';
+terrainLink.hidden = true;
+document.body.appendChild(terrainLink);
+
 function takeDrive(target) {
+  if (!ENTER.on) enterLab(null, true);
+  ENTER_FLY.on = false;
+  cc.zoomTo(1, false);
   const { object, bot, spec } = target, home = object.getWorldPosition(V3());
   const homeQ = object.getWorldQuaternion(new THREE.Quaternion());
   const facing = fwdOf(0).applyQuaternion(homeQ), yaw = Math.atan2(facing.x, facing.z);
@@ -69,7 +84,7 @@ function takeDrive(target) {
   boxes.forEach((b) => { b.min.y = -1; b.max.y = 2; });
   const neck = bot && object.getObjectByName('db_neck_pan');
   groundDrive = { ...target, home, homeQ, yaw, homeYaw: yaw, floor, boxes, neck, neckYaw: neck?.rotation.y,
-    pos: home.clone(), speed: 0, spin: 0, path: [home], chase: null, last: performance.now(), parking: false };
+    moving: 0, pos: home.clone(), speed: 0, spin: 0, path: [home], chase: null, last: performance.now(), parking: false };
   if (!bot) labRoom.walkables[0].parent.add(driveShadow);
   closePanel();
   NAV.at = -1; NAV.hover = null; hoverId = null;
@@ -113,6 +128,7 @@ function parkDrive() {
   const d = groundDrive;
   d.parking = true; d.speed = d.spin = 0;
   flyKeys.clear(); hintEl.classList.remove('on');
+  terrainLink.hidden = true;
   document.body.classList.remove('driving');
   craftButton('Exit lab', 'Exit the lab');
   if (ENTER.on) goView(viewNear(camera.position, true));
@@ -175,6 +191,13 @@ function driveFrame() {
   const yaw = parked ? d.homeYaw : d.yaw, f = fwdOf(yaw);
   flyPose(d.object, parked ? d.home : d.pos, new THREE.Quaternion().setFromAxisAngle(UP, yaw - d.homeYaw).multiply(d.homeQ));
   if (d.bot) {
+    if (!d.parking && terrainLink.hidden && Math.abs(travel) + Math.abs(rotation) > 1e-5) {
+      d.moving += dt;
+      if (d.moving >= 2) {
+        hintEl.classList.remove('on');
+        terrainLink.hidden = false;
+      }
+    }
     const turn = rotation * 0.052;
     if (Math.abs(travel) + Math.abs(turn) > 1e-6) stepDeskBotTracks(d.bot, travel - turn, travel + turn);
     const target = d.neckYaw + 0.2 * d.spin / d.spec.turn;
