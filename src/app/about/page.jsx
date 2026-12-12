@@ -1,3 +1,5 @@
+import Contact from "./Contact";
+import Reveals from "./Reveals";
 import Internships from "./Internships";
 import Achievements from "./Achievements";
 import Projects from "./Projects";
@@ -63,12 +65,19 @@ function About() {
 export default function AboutPage() {
   return (
     <>
-      <LabBar />
+      <LabBar>
+        <nav aria-label="On this page" className="hidden gap-6 lg:flex">
+          {["About", "Projects", "Achievements", "Papers", "Internships", "Contact"].map((label) =>
+            <a className="py-3" key={label} href={`#${label.toLowerCase()}`}>{label}</a>)}
+        </nav>
+      </LabBar>
       <main className="about-page mx-auto max-w-[1184px] px-5 md:px-8">
         <About />
         <Projects />
         <Achievements />
         <Internships />
+        <Contact person={person} />
+        <Reveals />
       </main>
     </>
   );
