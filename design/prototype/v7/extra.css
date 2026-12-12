@@ -397,7 +397,11 @@ body.proj .tnav { display: none; }
 @media (min-width: 861px) and (min-height: 501px) {
   body:not(.lite) .xch .xin { --col: min(760px, 52vw); width: var(--col); max-width: var(--col); margin: 0 3vw 0 auto; }
   body:not(.lite) .xstop { min-height: 100svh; box-sizing: border-box; padding-block: 96px 40px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
-  body:not(.lite) .xhead { position: sticky; top: 76px; z-index: 2; padding-bottom: 14px; background: linear-gradient(var(--bg) 82%, transparent); }
+  body:not(.lite) .xhead { position: sticky; top: 76px; z-index: 2; padding-bottom: 14px; }
+  /* Leave room for the camera pullback before the header arrives. Mask passing jobs only while pinned. */
+  body.lay-lab:not(.lite) .stops { padding-bottom: 64vh; }
+  #lab .card.departed, #experience.waiting .xin { visibility: hidden; }
+  #experience.pinned .xhead { background: linear-gradient(var(--bg) 82%, transparent); }
   body:not(.lite) .xhead h2 { max-width: none; font-size: clamp(32px, 3vw, 46px); }
   /* a job screen starts under the fixed header */
   body:not(.lite) #experience .xstop { padding-block: 230px 32px; }

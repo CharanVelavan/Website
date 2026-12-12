@@ -33,6 +33,7 @@ const stopsEl = document.getElementById('stops');
 let homeStops, RN;
 // after the tour the camera pulls back until the room is a small diorama on the left (one stop per job and per
 // achievement group), then comes back in for contact
+const experience = document.getElementById('experience');
 const contactEl = document.getElementById('contact');
 const afterStops = () => [...document.querySelectorAll('#experience [data-work-stop], #achievements [data-aw-stop]'), contactEl];
 function updateHomeStops() {
@@ -152,6 +153,12 @@ function readScroll() {
       const first = stopsEl.firstElementChild.getBoundingClientRect();
       const approach = first.top + first.height / 2 - line - labTop;
       if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
+      // The header isn't a stop. Cross the space before it continuously instead of
+      // holding halfway out until the first job crosses the reading line.
+      if (experience && layId === 'lab' && !narrow() && scrollP >= RN && scrollP < RN + 1) {
+        const last = stopsEl.lastElementChild.getBoundingClientRect();
+        scrollP = RN + clamp01((line - last.top - last.height / 2) / (0.56 * H));
+      }
     }
   }
   // the lab's own controls step aside once a chapter fills most of the screen
@@ -241,6 +248,13 @@ function homeFrame(dt, t, sp) {
   drone.position.copy(DRONE_HOME); drone.rotation.set(0, -0.5, 0); setExplode(0);
   // chapter cards fade and rise as their chapter arrives and leave faster (on phone, before they run under the 3D frame above)
   chCards.forEach((c) => { const r = c.getBoundingClientRect(), H = innerHeight; c.classList.toggle('in', phone ? r.bottom > H * 0.5 && r.top < H * 0.96 : r.top < H * 0.82 && r.bottom > H * 0.18); });
+  // Gate both layers on the same camera progress, including fast jumps and reverse scroll.
+  if (experience) {
+    const handoff = layId === 'lab' && !phone;
+    labCardEl.classList.toggle('departed', handoff && sp > RN + 0.16);
+    experience.classList.toggle('waiting', handoff && sp < RN + 0.98);
+    experience.classList.toggle('pinned', handoff && dioCol.getBoundingClientRect().top <= 76);
+  }
   // on a phone the picture rises above the chapter card; during the lab tour the card is just its title, so it rises less
   // with a project's overview open the picture centres in the space above its sheet (under the header)
   const sheet = phone && document.body.classList.contains('lp-open') ? document.getElementById('lpanel').offsetHeight : 0;
