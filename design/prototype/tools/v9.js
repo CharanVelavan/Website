@@ -24,6 +24,10 @@ async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = 
 // the page lined up with tour stop k (0 = the overview)
 const toStop = (p, k) => p.evaluate((k) => { const el = document.getElementById('stops').children[k]; scrollTo({ top: el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2 - innerHeight / 2, behavior: 'instant' }); }, k);
 const stopNow = (p) => p.evaluate(() => Math.round((window.__p || 0) - 1));
+// wait until frames run and the camera (and a phone's view offset) stops moving; at SwiftShader's few fps a camera ease
+// takes seconds, so a fixed sleep reads a camera still on its way
+const still = (p) => p.evaluate(() => { window.__still = null; }).then(() => p.waitForFunction(() => { const c = __cc.camera.position, y = __cc.camera.projectionMatrix.elements[9],
+  f = __renderer.info.render.frame, l = window.__still, d = l && f > l.f ? c.distanceTo(l.c) + Math.abs(y - l.y) : 1; window.__still = { c: c.clone(), y, f }; return d < 1e-4; }, null, { polling: 250, timeout: 20000 }).catch(() => {}));
 const stopCount = (p) => p.evaluate(() => document.getElementById('stops').children.length);
 const tourBtn = '[data-bar="tour"]';
 const btnText = (p, sel) => p.$eval(sel, (b) => b.textContent.trim());
@@ -500,16 +504,20 @@ const SUITES = {
     await p.evaluate(() => { const s = document.getElementById('achievements'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); }); await sleep(2000);
     const live = await p.evaluate(() => ({ on: window.__trophies.w > 0.9, drawn: !document.getElementById('stage').hidden }));
     ok('the shelf shows above the carousel', live.on, JSON.stringify(live));
-    await p.evaluate(() => window.__awards.go(0)); await sleep(2200); const a0 = await scr(0);
-    await p.evaluate(() => window.__awards.go(3)); await sleep(2200); const a3 = await scr(3), a0b = await scr(0);
+    await p.evaluate(() => window.__awards.go(0)); await sleep(600); await still(p); const a0 = await scr(0);
+    await p.evaluate(() => window.__awards.go(3)); await sleep(600); await still(p); const a3 = await scr(3), a0b = await scr(0);
     const W = await p.evaluate(() => innerWidth), H = await p.evaluate(() => innerHeight);
     ok('the centre card turns the camera to its trophy', Math.abs(a0.x - W / 2) < W * 0.12 && Math.abs(a3.x - W / 2) < W * 0.12 && Math.abs(a0b.x - W / 2) > W * 0.15, JSON.stringify([a0, a3, a0b]));
     ok('the trophy sits above the cards', a3.y > 0 && a3.y < H * (phone ? 0.42 : 0.4), JSON.stringify(a3));
-    // a click on another trophy brings its card to the centre
-    const t2 = await scr(2);
-    if (phone) await p.touchscreen.tap(t2.x, t2.y); else await p.mouse.click(t2.x, t2.y);
-    const got = await p.waitForFunction(() => window.__awards.index === 2, null, { timeout: 4000 }).then(() => true, () => false);
-    ok('a trophy click centres its card', got, JSON.stringify(t2));
+    // a click on another trophy (one on screen: a phone shows only the centre one) brings its card to the centre
+    let t2 = null, k2 = -1;
+    for (const k of [2, 1, 0]) { const t = await scr(k); if (t.x > 20 && t.x < W - 20 && t.z < 1) { t2 = t; k2 = k; break; } }
+    if (!t2) ok('a trophy click centres its card', phone, 'no other trophy on screen');
+    else {
+      if (phone) await p.touchscreen.tap(t2.x, t2.y); else await p.mouse.click(t2.x, t2.y);
+      const got = await p.waitForFunction((k) => window.__awards.index === k, k2, { timeout: 4000 }).then(() => true, () => false);
+      ok('a trophy click centres its card', got, JSON.stringify([k2, t2]));
+    }
     ok('no page errors (trophies)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   },
@@ -525,21 +533,27 @@ const SUITES = {
     ok('no page errors (night)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   },
-  // DeskBots at work: four baked into the room at their chores, heads and arms moving; hover (tap) shows what each is doing
+  // DeskBots at work: four at their chores (shadows baked, bots drawn live), heads and arms moving; hover (tap) shows what each is doing
   async hub(b) {
     const p = await open(b), phone = (VP || { width: 1440 }).width < 600;
     await p.waitForFunction(() => window.__hub && window.__hub.card && window.__scene.getObjectByName('deskbot-roamer'), null, { timeout: 30000 }).catch(() => {});
     const n = await p.evaluate(() => window.__hub ? window.__hub.bots.length : 0);
-    ok('four bots at work in the bake', n === 4, String(n));
+    ok('four bots at work', n === 4, String(n));
     if (n !== 4) { await p.close(); return; }
+    // drawn live where the bake put them (their shadows are in the bake)
+    const off = await p.evaluate(async () => { const m = (await (await fetch('models/lab.json')).json()).bots;
+      return __hub.bots.map((b) => b.root.getWorldPosition(b.root.position.clone()).distanceTo(new b.root.position.constructor(...m[b.id].pos))); });
+    ok('each sits at its baked spot', off.every((d) => d < 0.02), JSON.stringify(off));
     const size = await p.evaluate(() => ({ roam: __scene.getObjectByName('deskbot-roamer').scale.x, desk: __scene.getObjectByName('deskbot-desk').scale.x }));
     ok('floor bots bigger, the desk bot smaller', size.roam >= 1 && size.desk < 1, JSON.stringify(size));
-    // find a lab stop with a station bot on screen
+    // find a lab stop with a station bot on screen, not under a label or a card
     let spot = null;
     for (let k = 0; k < await stopCount(p) && !spot; k++) {
-      await toStop(p, k); await sleep(1800);
+      await toStop(p, k); await sleep(600);
+      // the tour flies the camera to the stop: take the bot's place on screen once it is still
+      await still(p);
       spot = await p.evaluate(() => { for (const b of __hub.bots) { const v = b.root.getWorldPosition(b.root.position.clone()); v.y += 0.08; v.project(__cc.camera);
-        const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; if (v.z < 1 && x > 40 && x < innerWidth - 40 && y > 120 && y < innerHeight - 120) return { id: b.id, x, y }; } return null; });
+        const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; if (v.z < 1 && x > 40 && x < innerWidth - 40 && y > 120 && y < innerHeight - 120 && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { id: b.id, x, y }; } return null; });
     }
     ok('a bot at work is in view on the tour', !!spot, JSON.stringify(spot));
     if (!spot) { await p.close(); return; }
@@ -581,8 +595,12 @@ const SUITES = {
     ok('one caption at most', c.tags <= 1, String(c.tags));
     ok('a year bar', c.yb >= 5, String(c.yb));
     // a year jumps the route to its first milestone
-    await p.click('#tlYears button[data-year="2024"]'); await sleep(2000);
-    const y = await st(), k24 = await p.evaluate(() => window.__route.years.indexOf('2024'));
+    await p.click('#tlYears button[data-year="2024"]');
+    const k24 = await p.evaluate(() => window.__route.years.indexOf('2024'));
+    // the page glides there and the bot drives on: wait (up to 10 s at SwiftShader's frame rate) for its pad
+    let y = await st();
+    for (let i = 0; i < 20 && !y.lit[k24]; i++) { await sleep(500); y = await st(); }
+    await sleep(800); y = await st();
     // 2024 has two milestones (k24, k24 + 1); the 2025 one is not reached yet
     ok('year button jumps to its milestone', k24 > 0 && y.lit[k24] && !y.lit[k24 + 2], JSON.stringify([k24, y.lit]));
     ok('no page errors (route)', !p.errs.length, p.errs.join(' | '));

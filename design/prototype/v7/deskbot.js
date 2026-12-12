@@ -97,6 +97,7 @@ function startDeskBots(room) {
   // the lab uses the lite model for every bot (49 meshes, not 443); the case study loads the full one for its explode view
   const lite = deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => scene);
   lite.then((model) => {
+    deskBots.model = model;
     // the desk bot is smaller than the real one, so it sits in scale with the bench
     const mount = deskBotRig(model.clone(), 0.7);
     mount.name = 'deskbot-desk';

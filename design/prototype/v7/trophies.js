@@ -54,9 +54,11 @@ function buildTrophies() {
     const r = renderer.domElement.getBoundingClientRect();
     trophyNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     trophyRay.setFromCamera(trophyNdc, camera);
-    const o = trophyRay.intersectObjects(TROPHY.items, true)[0]?.object;
-    let p = o; while (p && p.userData.k === undefined) p = p.parent;
-    return p ? p.userData.k : -1;
+    // a sphere round each trophy (they stay on the shelf), so a small one is easy to hit with a finger
+    TROPHY.balls ||= TROPHY.items.map((o) => { const s = new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()); s.radius *= 1.15; return s; });
+    let k = -1, bd = Infinity;
+    TROPHY.balls.forEach((s, i) => { const at = trophyRay.ray.intersectSphere(s, V3()); if (at && at.distanceTo(trophyRay.ray.origin) < bd) { bd = at.distanceTo(trophyRay.ray.origin); k = TROPHY.items[i].userData.k; } });
+    return k;
   };
   // the chapter lies over the canvas, so its see-through top takes the clicks
   const free = (e) => TROPHY.w > 0.5 && !e.target.closest('a, button, h2, .wins, .win');
