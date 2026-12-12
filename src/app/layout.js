@@ -1,7 +1,5 @@
 import PERSON from "@/content/person.ld.json";
-import Navbar from "@/components/Navbar";
-import MobileTabBar from "@/components/MobileTabBar";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import SiteShell from "@/components/SiteShell";
 import { SITE_URL } from "@/lib/site-config";
 
 import { Geist, Geist_Mono } from "next/font/google";
@@ -90,14 +88,7 @@ export default function RootLayout({ children }) {
           tracking-tight
         `}
       >
-        <ThemeProvider>
-          {/* Smart auto-hiding navbar */}
-          <Navbar />
-          <MobileTabBar />
-
-          {/* Page content */}
-          {children}
-        </ThemeProvider>
+        <SiteShell>{children}</SiteShell>
 
         {/* JSON-LD structured data */}
         <script
