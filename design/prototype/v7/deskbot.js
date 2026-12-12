@@ -59,6 +59,46 @@ function deskBotRig(model, scale = 1) {
   return mount;
 }
 
+// The GLB already has the viewer's pivots in metres. Its CAD axes X/Y/Z map
+// to local X/-Z/Y. Keep the viewer's angles relative to each joint's rest pose.
+function deskBotJoints(mount, tracks = false) {
+  const part = name => mount.getObjectByName('db_' + name);
+  return {
+    mount, scale: mount.scale.x, pan: part('neck_pan'), tilt: part('neck_tilt'),
+    left: part('arm_l'), right: part('arm_r'), eyeL: part('eye_l'), eyeR: part('eye_r'),
+    tracks: tracks ? [deskBotTrack(part('track_l_links')), deskBotTrack(part('track_r_links'))] : null,
+    angle: 0
+  };
+}
+function poseDeskBot(bot, t, yaw, pitch, gaze, lift, blend = 1) {
+  const { clamp, lerp } = THREE.MathUtils;
+  bot.pan.rotation.y = lerp(bot.pan.rotation.y, clamp(yaw, -Math.PI / 2, Math.PI / 2), blend);
+  bot.tilt.rotation.z = lerp(bot.tilt.rotation.z, clamp(pitch, -0.349, 0.349), blend);
+  // The eyes roll about the viewing axis. Keep both lenses rigid.
+  const roll = clamp(gaze * 0.17, -0.17, 0.17);
+  bot.eyeL.rotation.x = roll + 0.08 * Math.sin(t * 0.9);
+  bot.eyeR.rotation.x = roll + 0.08 * Math.sin(t * 0.9 + 1);
+  // Stay within the viewer's shoulder range even when the head looks away.
+  bot.left.rotation.z = lerp(bot.left.rotation.z, 0.08 * lift, blend);
+  bot.right.rotation.z = lerp(bot.right.rotation.z, 0.46 * lift, blend);
+}
+
+// The hero and Meet use the same slow orbit and a scroll-driven look and nod.
+// Rotate the parent, leaving the imported model's forward axis intact.
+function presentDeskBot(bot, t, progress, x, y) {
+  if (reduced || deskBotMotion.matches) return;
+  const turn = progress * 1.25;
+  bot.mount.rotation.y = -0.48 + 0.4 * Math.sin(t * 0.25) + turn;
+  poseDeskBot(bot, t, 0.5 * Math.sin(t * 0.5) + x * 0.32 - turn * 0.6,
+    0.14 - 0.1 * Math.sin(t * 0.33) - y * 0.11 - 0.2 * Math.sin(progress * Math.PI),
+    x - progress, 0.54 - 0.4 * Math.sin(t * 0.7));
+  if (bot.angle !== turn) {
+    const delta = (turn - bot.angle) * 0.085;
+    stepDeskBotTracks(bot, -delta, delta);
+    bot.angle = turn;
+  }
+}
+
 function deskBotFree(x, z, self) {
   const { left, right, back, front } = deskBotBounds;
   if (x < left || x > right || z < back || z > front) return false;
@@ -106,16 +146,19 @@ function deskBotTrack(mesh) {
   links.sort((a, b) => Math.atan2(a.position.y - center.y, a.position.x - center.x)
     - Math.atan2(b.position.y - center.y, b.position.x - center.x));
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  return { mesh, links, phase: 0 };
+  // With ascending polar angles the lower run goes toward +X. Reverse
+  // it so links touching the floor travel backwards when the bot advances.
+  links.reverse();
+  const pitch = links[0].position.distanceTo(links[1].position);
+  return { mesh, links, pitch, phase: 0 };
 }
 
 const deskBotLinkPosition = V3(), deskBotLinkRotation = new THREE.Quaternion();
 const deskBotLinkScale = V3(1, 1, 1), deskBotLinkMatrix = new THREE.Matrix4();
 function stepDeskBotTracks(bot, left, right = left) {
-  const distances = [left, right];
   bot.tracks.forEach((track, side) => {
-    const { mesh, links } = track;
-    const phase = track.phase = THREE.MathUtils.euclideanModulo(track.phase + distances[side] / (0.009 * bot.mount.scale.x), 1);
+    const { mesh, links, pitch } = track;
+    const phase = track.phase = THREE.MathUtils.euclideanModulo(track.phase + (side ? right : left) / (pitch * bot.scale), 1);
     for (let i = 0; i < links.length; i++) {
       const a = links[i], b = links[(i + 1) % links.length];
       deskBotLinkPosition.lerpVectors(a.position, b.position, phase);
@@ -126,20 +169,20 @@ function stepDeskBotTracks(bot, left, right = left) {
   });
 }
 
+// Fetch one batched, articulated model alongside the room. All small views
+// share geometry and materials. Only the exploded case loads the full assembly.
+deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb')
+  .then(({ scene }) => (deskBots.model = deskBotBatch(scene)));
+deskBots.lite.catch(error => console.warn('DeskBot model', error));
 function startDeskBots(room) {
-  // the lab uses the lite model for every bot (49 meshes, not 443); the case study loads the full one for its explode view
-  const lite = deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => deskBotBatch(scene));
+  const lite = deskBots.lite;
   lite.then((model) => {
     deskBots.model = model;
     // the desk bot is smaller than the real one, so it sits in scale with the bench
     const mount = deskBotRig(model.clone(), 0.7);
     mount.name = 'deskbot-desk';
     mount.position.set(...deskBotSpot);
-    const pan = mount.getObjectByName('db_neck_pan'), tilt = mount.getObjectByName('db_neck_tilt');
-    deskBots.desk = {
-      mount, pan, tilt, eyes: [mount.getObjectByName('db_eye_l'), mount.getObjectByName('db_eye_r')],
-      clock: 0, blinkAt: THREE.MathUtils.randFloat(3, 6)
-    };
+    deskBots.desk = deskBotJoints(mount);
     room.add(mount);
   }).catch((error) => console.warn('DeskBot model', error));
 
@@ -167,47 +210,41 @@ function startDeskBots(room) {
       shadow.position.y = 0.012;
       shadow.scale.setScalar(1.03);
       mount.add(shadow);
-      const tracks = ['db_track_l_links', 'db_track_r_links'].map((name) => deskBotTrack(mount.getObjectByName(name)));
-      deskBots.roamers.push({ mount, tracks, target: new THREE.Vector2(x, z) });
+      deskBots.roamers.push({ ...deskBotJoints(mount, true), target: new THREE.Vector2(x, z) });
       room.add(mount);
     }
   }).catch((error) => console.warn('DeskBot floor model', error));
 }
 
 const deskBotLook = V3();
-function stepDeskBots(dt) {
+function stepDeskBots(dt, t, sp) {
   if (reduced || deskBotMotion.matches) return;
   const desk = deskBots.desk;
   if (desk) {
-    desk.clock += dt;
     desk.pan.getWorldPosition(deskBotLook);
     deskBotLook.subVectors(camera.position, deskBotLook);
     // greet: for a moment after Enter the lab, every bot looks at you
     const close = deskBots.greet > 0 || deskBotLook.lengthSq() < 2.5 ** 2;
-    const yaw = close ? Math.atan2(deskBotLook.x, deskBotLook.z) : Math.sin(desk.clock * 0.52) * 0.35;
-    const pitch = close ? Math.atan2(deskBotLook.y, Math.hypot(deskBotLook.x, deskBotLook.z)) : Math.sin(desk.clock * 0.81) * 0.12;
-    desk.pan.rotation.y += (THREE.MathUtils.clamp(yaw, -1.65, 1.65) - desk.pan.rotation.y) * damp(3, dt);
-    desk.tilt.rotation.z += (THREE.MathUtils.clamp(pitch, -0.45, 0.55) - desk.tilt.rotation.z) * damp(3, dt);
-    const age = desk.clock - desk.blinkAt;
-    const blink = age >= 0 && age < 0.12 ? 1 - 0.92 * Math.sin(Math.PI * age / 0.12) : 1;
-    for (const eye of desk.eyes) eye.scale.y = blink;
-    if (age >= 0.12) desk.blinkAt = desk.clock + THREE.MathUtils.randFloat(3, 6);
+    const yaw = close ? Math.atan2(deskBotLook.x, deskBotLook.z) : Math.sin(t * 0.5 + sp) * 0.55;
+    const pitch = close ? Math.atan2(deskBotLook.y, Math.hypot(deskBotLook.x, deskBotLook.z)) : 0.12 * Math.sin(t * 0.33 + sp);
+    poseDeskBot(desk, t, yaw, pitch, yaw, close ? 0.75 - 0.2 * Math.sin(t * 2) : 0.25, damp(6, dt));
   }
   const greet = deskBots.greet > 0;
   if (greet) deskBots.greet -= dt;
   for (const bot of deskBots.roamers) {
     if (groundDrive?.bot === bot) continue;
-    bot.pan ||= bot.mount.getObjectByName('db_neck_pan');
     bot.mount.getWorldPosition(deskBotLook);
     const face = greet ? THREE.MathUtils.clamp(wrapA(Math.atan2(camera.position.x - deskBotLook.x, camera.position.z - deskBotLook.z) - bot.mount.rotation.y), -1.65, 1.65) : 0;
-    if (bot.pan) bot.pan.rotation.y += (face - bot.pan.rotation.y) * damp(4, dt);
+    poseDeskBot(bot, t, face + 0.22 * Math.sin(sp), greet ? 0.31 : 0.1 * Math.sin(sp * 2), face, greet ? 0.9 : 0.12, damp(6, dt));
     if (greet) continue;
     const p = bot.mount.position, yaw = bot.mount.rotation.y;
     const dx = bot.target.x - p.x, dz = bot.target.y - p.z;
     const distance = Math.hypot(dx, dz);
     if (distance < 0.02) { deskBotTarget(bot); continue; }
     const turn = wrapA(Math.atan2(dx, dz) - yaw);
-    bot.mount.rotation.y = wrapA(yaw + THREE.MathUtils.clamp(turn, -2.5 * dt, 2.5 * dt));
+    const delta = THREE.MathUtils.clamp(turn, -2.5 * dt, 2.5 * dt);
+    bot.mount.rotation.y = wrapA(yaw + delta);
+    if (Math.abs(delta) > 0.001) stepDeskBotTracks(bot, -delta * 0.085 * bot.scale, delta * 0.085 * bot.scale);
     if (Math.abs(turn) > 0.06) continue;
     const step = Math.min(distance, 0.25 * dt);
     const x = p.x + dx / distance * step, z = p.z + dz / distance * step;

@@ -469,8 +469,8 @@ function labFrame(dt, t, sp, front) {
   const inLab = labRange(sp), q = sp - 1, k = Math.round(q), stop = TOUR[k], near = Math.abs(q - k) < 0.25;
   const wide = !EX.on && near && (stop === 'over' || stop === 'back'), shelf = !EX.on && near && stop === 'shelf';
   const ctr = EX.on ? cc.getTarget(tmpT, false) : null, frontId = front >= 0 ? plinths[front].id : null;
-  labLife(dt, t, inLab ? (EX.on ? hoverId || EX.focus : near ? frontId : null) : null);
-  if (inLab) stepDeskBots(dt);
+  if (!beforeLab || tileProgress > 0) labLife(dt, t, inLab ? (EX.on ? hoverId || EX.focus : near ? frontId : null) : null);
+  if (inLab) stepDeskBots(dt, t, sp);
   hubFrame(dt, t, inLab);
   tourPanel(inLab && !EX.on && near && CASES[stop] ? stop : null, k);
   if (!inLab && !gridEl.hidden) toggleGrid(false);

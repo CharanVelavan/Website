@@ -6,13 +6,14 @@ const introScene = new THREE.Scene(), introCam = new THREE.PerspectiveCamera(38,
 introScene.environment = scene.environment;
 const introBg = new THREE.Color(css('--bg'));
 introCam.position.set(0, 0, 10);
-introScene.add(new THREE.HemisphereLight(0xffffff, 0x3a4560, 1.5));
-const introKey = new THREE.DirectionalLight(0xffffff, 2.4); introKey.position.set(3, 4, 7); introScene.add(introKey);
-const introRim = new THREE.DirectionalLight(0x9fb8ff, 1.2); introRim.position.set(-5, -2, 3); introScene.add(introRim);
+const introSky = new THREE.HemisphereLight(0xffffff, 0xaab4c4, 1.5);
+introScene.add(introSky);
+const introKey = new THREE.DirectionalLight(0xffffff, 2.2); introKey.position.set(-0.6, 1.4, 0.9); introScene.add(introKey);
+const introRim = new THREE.DirectionalLight(0xffffff, 0.6); introRim.position.set(0.8, 0.5, -0.6); introScene.add(introRim);
 const INTRO = { q: 0, objects: [], cam: introCam, drawn: 0, calls: 0, on: false };
 let introLayoutDirty = true;
 const introPtr = { x: 0, y: 0, tx: 0, ty: 0 };
-addEventListener('pointermove', (e) => { if (!INTRO.on) return; introPtr.tx = e.clientX / innerWidth * 2 - 1; introPtr.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+addEventListener('pointermove', (e) => { if (route || reduced) return; introPtr.tx = e.clientX / innerWidth * 2 - 1; introPtr.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
 function introLayout(pin) {
   const W = innerWidth, H = innerHeight, stage = introStage.getBoundingClientRect();
@@ -173,10 +174,10 @@ else if (endPre) {
 }
 
 // The bot uses a small viewport in the existing canvas. Keep the still for Lite and while the GLB loads.
-const heroScene = new THREE.Scene(), heroCam = new THREE.PerspectiveCamera(32, 1, 0.01, 4);
+const heroScene = new THREE.Scene(), heroCam = new THREE.PerspectiveCamera(40, 1, 0.005, 4);
 heroScene.environment = introScene.environment;
-heroScene.add(introKey.clone(), introRim.clone());
-heroCam.position.set(0, 0.23, 0.54);
+heroScene.add(introSky.clone(), introKey.clone(), introRim.clone());
+heroCam.position.set(0, 0.27, 0.46);
 heroCam.lookAt(0, 0.125, 0);
 let heroBot;
 function heroBotFrame(t) {
@@ -184,14 +185,14 @@ function heroBotFrame(t) {
   const slot = bento.querySelector('.bot-view');
   if (!stageView(slot, heroCam)) return;
   if (!heroBot) {
-    heroBot = deskBotRig(deskBots.model.clone());
-    heroScene.add(heroBot);
+    heroBot = deskBotJoints(deskBotRig(deskBots.model.clone()), true);
+    heroScene.add(heroBot.mount);
   }
   slot.classList.add('live-model');
   const scale = 1 - smoothstep(tileProgress, 0.84, 1);
-  heroBot.scale.setScalar(scale);
-  heroBot.position.y = 0.125 * (1 - scale);
-  heroBot.rotation.y = -0.4 + (reduced ? 0 : 0.18 * Math.sin(t * 0.8));
+  heroBot.mount.scale.setScalar(scale);
+  heroBot.mount.position.y = 0.125 * (1 - scale);
+  presentDeskBot(heroBot, t, tileProgress, introPtr.x, introPtr.y);
   renderer.autoClear = false;
   renderer.clearDepth();
   renderer.render(heroScene, heroCam);

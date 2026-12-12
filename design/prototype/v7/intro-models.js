@@ -3,12 +3,12 @@ const introModels = [
   { id: 'ba', node: 'ba_drone', x: 0.19, y: 0.22, z: 1.15, size: 1.2, pitch: 0.37, yaw: -0.35 },
   { id: 'de', node: 'de_static', cut: [-0.035, 0.006, -0.075, 0.16, 0.13, 0.075], x: 0.80, y: 0.23, z: -0.75, size: 1, pitch: 0.2, yaw: -0.28 },
   { id: 'or', node: 'or_static', cut: [-0.078, -0.002, -0.028, 0.147, 0.27, 0.136], x: 0.17, y: 0.68, z: -0.35, size: 1, pitch: 0.38, yaw: 0.32 },
-  { id: 'p10', x: 0.82, y: 0.67, z: 0.6, size: 1.06, pitch: 0.12, yaw: -0.38 },
+  { id: 'p10', x: 0.82, y: 0.67, z: 0.6, size: 1.06, pitch: 0.25, yaw: 0.08 },
   { id: 'thz', node: 'tz_holder_mesh', x: 0.62, y: 0.86, z: -1.1, size: 0.68, pitch: 0.22, yaw: 0.3 }
 ];
 const introFadeMats = new Map();
 const introModelPoint = V3();
-let introModelsStarted = false, introTouchModel = null;
+let introModelsStarted = false, introTouchModel = null, introBotAdded = false;
 
 function introCutMesh(source, model, cut) {
   // Blender joins each bay's static parts into one mesh (or_static: the B210, PC and monitor; de_static: the board,
@@ -57,6 +57,7 @@ function addIntroModel(spec, source) {
     originalRotation: model.quaternion.clone().invert(), rest: V3(), pixels: 0, alpha: -1,
     rotation: new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.pitch, spec.yaw, 0))
   };
+  if (spec.id === 'p10') pivot.userData.bot = deskBotJoints(model, true);
   introScene.add(pivot);
   INTRO.loaded = pivot.userData.loaded = performance.now() + INTRO.objects.length * 75;
   INTRO.objects.push(pivot);
@@ -64,13 +65,16 @@ function addIntroModel(spec, source) {
 }
 
 function loadIntroModels() {
+  if (!introBotAdded && deskBots.model) {
+    addIntroModel(introModels.find(spec => spec.id === 'p10'), deskBotRig(deskBots.model.clone()));
+    introBotAdded = true;
+  }
   if (introModelsStarted || !labRoom.ready) return;
   introModelsStarted = true;
   for (const spec of introModels) {
     if (spec.node) addIntroModel(spec, labRoom.nodes[spec.node]);
   }
-  deskBots.lite?.then(() => addIntroModel(introModels.find((spec) => spec.id === 'p10'), deskBots.desk?.mount))
-    .catch((error) => console.warn('Intro DeskBot', error));
+
 }
 
 function introFadeMaterial(material, alpha) {
@@ -103,6 +107,7 @@ function poseIntroModel(model, drift, enter, t) {
   model.quaternion.copy(d.rotation);
   model.scale.setScalar(d.pixels);
   if (reduced) return;
+  if (d.bot) presentDeskBot(d.bot, t, INTRO.q, introPtr.x, introPtr.y);
   const i = introModels.indexOf(spec);
   model.position.y += Math.sin(t * 1.1 + i * 1.7) * 0.06 + (0.5 - spec.y) * drift * 9 - (1 - enter) * 0.85;
   model.position.x += (drift * 7 + 0.7 * (1 - enter)) * Math.sign(spec.x - 0.5);

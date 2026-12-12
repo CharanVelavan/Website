@@ -82,8 +82,7 @@ function takeDrive(target) {
   const [min, max] = EXHIBITS.sa.box;
   boxes.push(new THREE.Box3(V3(...min), V3(...max)).expandByScalar(spec.margin));
   boxes.forEach((b) => { b.min.y = -1; b.max.y = 2; });
-  const neck = bot && object.getObjectByName('db_neck_pan');
-  groundDrive = { ...target, home, homeQ, yaw, homeYaw: yaw, floor, boxes, neck, neckYaw: neck?.rotation.y,
+  groundDrive = { ...target, home, homeQ, yaw, homeYaw: yaw, floor, boxes,
     moving: 0, pos: home.clone(), speed: 0, spin: 0, path: [home], chase: null, last: performance.now(), parking: false };
   if (!bot) labRoom.walkables[0].parent.add(driveShadow);
   closePanel();
@@ -198,10 +197,12 @@ function driveFrame() {
         terrainLink.hidden = false;
       }
     }
-    const turn = rotation * 0.052;
+    const turn = rotation * 0.085 * d.bot.scale;
     if (Math.abs(travel) + Math.abs(turn) > 1e-6) stepDeskBotTracks(d.bot, travel - turn, travel + turn);
-    const target = d.neckYaw + 0.2 * d.spin / d.spec.turn;
-    if (d.neck) d.neck.rotation.y = parked ? d.neckYaw : THREE.MathUtils.lerp(d.neck.rotation.y, target, damp(8, dt));
+    if (!reduced && !deskBotMotion.matches) {
+      const steer = d.spin / d.spec.turn;
+      poseDeskBot(d.bot, now / 1000, 0.45 * steer, 0.12 - d.speed * 0.18, steer, 0.15, damp(8, dt));
+    }
     if (parked) d.bot.target.set(d.home.x, d.home.z);
   } else {
     driveShadow.visible = !parked;

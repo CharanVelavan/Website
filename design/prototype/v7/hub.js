@@ -76,7 +76,7 @@ function hubTap(e) {
 function hubFrame(dt, t, on) {
   hubSetup();
   if (!HUB.card) return;
-  if (!reduced) for (const b of HUB.bots) {
+  if (on && !reduced) for (const b of HUB.bots) {
     const c = CHORES[b.id], tt = t + b.phase, [l, r] = c.arm(tt);
     if (b.head) b.head.o.quaternion.copy(b.head.q).premultiply(hubQ.setFromAxisAngle(hubY, c.head(tt)));
     b.arms.forEach((a, k) => { if (a) a.o.quaternion.copy(a.q).premultiply(hubQ.setFromAxisAngle(hubZ, k ? r : l)); });
