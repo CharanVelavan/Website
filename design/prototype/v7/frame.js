@@ -31,11 +31,18 @@ const labSection = document.getElementById('lab');
 // the camera holds the lab overview through the intro, then follows the plinths, flight path and contact
 const stopsEl = document.getElementById('stops');
 let homeStops, RN;
+// after the tour the camera pulls back until the room is a small diorama on the left (one stop per job and per
+// achievement group), then comes back in for contact
+const contactEl = document.getElementById('contact');
+const afterStops = () => [...document.querySelectorAll('#experience [data-work-stop], #achievements [data-aw-stop]'), contactEl];
 function updateHomeStops() {
   RN = layId === 'lab' ? TOUR.length : plinths.length;
   stopsEl.innerHTML = '<i></i>'.repeat(RN);
-  homeStops = [labSection, ...stopsEl.children];
+  homeStops = [labSection, ...stopsEl.children, ...(layId === 'lab' ? afterStops() : [])];
 }
+const lastStop = () => homeStops.length - 1;
+// how far the room has pulled back into the diorama: 0 in the tour and at contact, 1 beside the jobs and awards
+const dioramaK = (sp) => layId !== 'lab' ? 0 : ease(clamp01(sp - RN)) * (1 - ease(clamp01(sp - (lastStop() - 1))));
 updateHomeStops();
 onLabLayout = (id) => { applyLayout(id); updateHomeStops(); readScroll(); };
 const dotsEl = document.getElementById('dots');
@@ -187,8 +194,11 @@ function ringCam(q) {
   const look = P.clone().lerp(V3(0, 0, 0), 0.12).add(V3(0, Math.min(top, 1.1) * 0.7 + (ph ? 0.45 : 0), 0)).addScaledVector(right, ph ? 0 : -0.95);
   return { pos, look };
 }
+// the diorama: the whole room from far out in front, a little above; contact: back in, at Charan's desk
+const DIORAMA = { pos: V3(11.4, 9.6, 23.6), look: V3(2.2, 0.3, 2.4) }, LAB_HOME = { pos: V3(1.2, 1.65, 2.3), look: V3(-0.2, 1.05, -1.6) };
 function homeKey(i) {
   const ph = narrow();
+  if (layId === 'lab' && i > RN) return i >= lastStop() ? LAB_HOME : DIORAMA;
   // other lab layouts (layouts.js) bring their own overview, stops and flight-path shot; contact always ends at the bench
   if (layId !== 'ring' && i <= RN + 1) return i === 0 ? LAY.over() : i <= RN ? LAY.cam(i - 1) : LAY.tl ? LAY.tl() : LAY.pinsRing ? homeKeyRing(RN + 1, ph) : tlOver(ph);
   return homeKeyRing(i, ph);
@@ -201,7 +211,7 @@ function homeKeyRing(i, ph) {
 }
 // between two plinths the camera orbits round the ring (not across it), holding still on each one
 function homeCam(sp) {
-  const i = Math.min(Math.floor(sp), RN + 1), f = hold(sp - i);
+  const i = Math.min(Math.floor(sp), Math.max(RN + 1, lastStop())), f = hold(sp - i);
   if (i >= 1 && i < RN) return layId === 'ring' ? ringCam(i - 1 + f) : LAY.cam(i - 1 + f);
   const a = homeKey(i), b = homeKey(i + 1); return { pos: lerpV(a.pos, b.pos, f), look: lerpV(a.look, b.look, f) };
 }
@@ -237,9 +247,15 @@ function homeFrame(dt, t, sp) {
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
   const screen = { x: 0, y: 0, w: innerWidth, h: innerHeight }, fov = phone ? 60 : 38;
   const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) : 0;
-  setView(screen, 0, fov, rise);
+  // the diorama sits in the left part of the screen; the cards take the right
+  // the hills around the room fade into the page, so the room floats
+  const dk = dioramaK(sp); terrainMat.uniforms.uHide.value = dk; terrainMat.mesh.visible = dk < 0.98;
+  // 20 m out, a 5 mm near plane leaves too little depth precision and the baked floor fights the rug and decals
+  camera.near = 0.005 + 0.6 * dk;
+  setView(screen, phone ? 0 : innerWidth * 0.45 * dk, fov, rise);
   const cam = LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp);
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
+  standFrame(dt, t, sp);
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);
   const front = !inRing ? -1 : LAY.front ? LAY.front(qc) : LAY.order[Math.round(qc)];
@@ -346,12 +362,12 @@ function frame() {
   adaptRes(rawDt);
   if (route) { tagsEl.style.clipPath = ''; introFrame(rawDt); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; return; }
   // the lab's labels stay inside the lab's strip, so none hang over Meet Charan or the pages after the lab
-  const lr = labSection.getBoundingClientRect();
+  const lr = { top: labSection.getBoundingClientRect().top, bottom: contactEl.getBoundingClientRect().bottom };
   tagsEl.style.clipPath = `inset(${Math.max(0, lr.top)}px 0 ${Math.max(0, innerHeight - lr.bottom)}px 0)`;
   // home: the plain page background everywhere; Meet Charan, the lab and each dedicated page draw in their own strip
   renderer.setScissorTest(false); renderer.setClearColor(introBg, 1); renderer.clear();
   introFrame(rawDt);
-  if (stripTo(labSection)) { renderer.render(scene, camera); window.__calls = renderer.info.render.calls; }
+  if (stripTo(labSection, contactEl)) { renderer.render(scene, camera); window.__calls = renderer.info.render.calls; }
   PAGES.forEach((pg) => { if (stripTo(pg.el)) pg.draw(dt, t); });
 }
 // dynamic resolution: when frames run long (under ~47 fps) the canvas drops its pixel ratio a step; after a few smooth

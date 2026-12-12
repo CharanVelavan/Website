@@ -31,8 +31,9 @@ const ROUTE_BLUE = new THREE.Color(0.16, 0.52, 1.0);
 // { el, draw(dt, t) } here; frame.js calls draw while el is on screen, with the scissor already set to el's strip.
 const PAGES = [];
 // the scissor to the part of el that is on screen; false when none of it is
-function stripTo(el) {
-  const r = el.getBoundingClientRect(), H = innerHeight, top = Math.max(0, r.top), bot = Math.min(H, r.bottom);
+// last: the strip runs from el's top to last's bottom
+function stripTo(el, last = el) {
+  const H = innerHeight, top = Math.max(0, el.getBoundingClientRect().top), bot = Math.min(H, last.getBoundingClientRect().bottom);
   if (bot <= top) return false;
   renderer.setScissor(0, H - bot, innerWidth, bot - top); renderer.setScissorTest(true); return true;
 }
@@ -205,10 +206,10 @@ function heightAt(x, z) { return (fbm(x * 0.06 + 3, z * 0.06 + 7) - 0.35) * 9 * 
     uniforms: {
       uBase: { value: new THREE.Color(0xd9d2c3) }, uLine: { value: new THREE.Color(0xb59d82) }, uFog: { value: new THREE.Color(0xeeeae2) }, uSun: { value: new THREE.Vector3(4, 8, 5).normalize() },
       uTurf: { value: turfTex }, uField: { value: 0 }, uC: { value: new THREE.Vector2(FIELD_C.x, FIELD_C.z) }, uU: { value: new THREE.Vector2(FIELD_U.x, FIELD_U.z) }, uV: { value: new THREE.Vector2(FIELD_V.x, FIELD_V.z) },
-      uA: { value: new THREE.Vector2(LINE_A.x, LINE_A.z) }, uB: { value: new THREE.Vector2(LINE_B.x, LINE_B.z) }, uBlob: { value: new THREE.Vector4(0, 0, 0, 0) }
+      uA: { value: new THREE.Vector2(LINE_A.x, LINE_A.z) }, uB: { value: new THREE.Vector2(LINE_B.x, LINE_B.z) }, uBlob: { value: new THREE.Vector4(0, 0, 0, 0) }, uHide: { value: 0 }
     },
     vertexShader: 'varying float vH; varying vec3 vN; varying float vD; varying vec2 vW; void main(){ vH = position.y; vN = normal; vW = position.xz; vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform vec3 uBase; uniform vec3 uLine; uniform vec3 uFog; uniform vec3 uSun; uniform sampler2D uTurf; uniform float uField; uniform vec2 uC; uniform vec2 uU; uniform vec2 uV; uniform vec2 uA; uniform vec2 uB; uniform vec4 uBlob;
+    fragmentShader: `uniform float uHide; uniform vec3 uBase; uniform vec3 uLine; uniform vec3 uFog; uniform vec3 uSun; uniform sampler2D uTurf; uniform float uField; uniform vec2 uC; uniform vec2 uU; uniform vec2 uV; uniform vec2 uA; uniform vec2 uB; uniform vec4 uBlob;
       varying float vH; varying vec3 vN; varying float vD; varying vec2 vW;
       float stripe(float d, float w){ float f = max(fwidth(d), 1e-4); return 1.0 - smoothstep(w - f, w + f, abs(d)); }
       void main(){
@@ -225,10 +226,10 @@ function heightAt(x, z) { return (fbm(x * 0.06 + 3, z * 0.06 + 7) - 0.35) * 9 * 
           turf *= 1.0 - b;
           c = mix(c, turf * (0.92 + 0.1 * l), inF);
         }
-        gl_FragColor = vec4(mix(c, uFog, smoothstep(14.0, 70.0, vD)), 1.0);
+        gl_FragColor = vec4(mix(c, uFog, max(uHide, smoothstep(14.0, 70.0, vD))), 1.0);
       }`
   });
-  scene.add(at(new THREE.Mesh(g, terrainMat), 0, -0.065, 0));
+  scene.add(terrainMat.mesh = at(new THREE.Mesh(g, terrainMat), 0, -0.065, 0));
 }
 const people = [];
 [[6, -9], [7.2, -10.5], [8.4, -9.4], [11, -12.5], [5, -13], [9.5, -15]].forEach(([x, z], i) => {

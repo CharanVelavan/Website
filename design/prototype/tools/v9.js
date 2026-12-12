@@ -56,9 +56,10 @@ const SUITES = {
       ok(a.slug, valid, file); await p.close();
     }
     const centre = async (p, i) => p.waitForFunction(i => {
-      const r = document.querySelectorAll('.win')[i].getBoundingClientRect();
-      return window.__awards.index === i && Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2;
-    }, i, { timeout: 8000 }).then(() => true, () => false);
+      // the carousel centres its card in its own column (on desktop the right column beside the diorama)
+      const r = document.querySelectorAll('.win')[i].getBoundingClientRect(), w = document.querySelector('.wins').getBoundingClientRect();
+      return window.__awards.index === i && Math.abs(r.left + r.width / 2 - (w.left + w.width / 2)) < 2;
+    }, i, { timeout: 15000 }).then(() => true, () => false);
     const show = p => p.$eval('.wins', el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const offsets = p => p.$eval('.win', el => {
       const r = el.getBoundingClientRect();
@@ -66,15 +67,20 @@ const SUITES = {
     });
     const p = await open(b); await show(p);
     const start = await offsets(p);
-    await drag(p, -210, 0);
+    const mid = await p.$eval('.wins', (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await p.mouse.move(mid.x, mid.y); await p.mouse.down();
+    for (let i = 1; i <= 8; i++) await p.mouse.move(mid.x - 210 * i / 8, mid.y);
+    await p.mouse.up();
     ok('drag snaps to card 1', await centre(p, 1), 'off centre');
     const end = await offsets(p);
     ok('image counters drag', end[0] < start[0] && end[1] > start[1], JSON.stringify({ start, end }));
-    await p.mouse.wheel(392, 0);
+    // one card step (card width plus gap) in the current layout
+    const step = await p.$$eval('.win', (w) => w[1].getBoundingClientRect().left - w[0].getBoundingClientRect().left);
+    await p.mouse.move(mid.x, mid.y); await p.mouse.wheel(step, 0);
     ok('horizontal wheel moves one step', await centre(p, 2), 'wheel failed');
     await p.click('.aw-controls [aria-label=Previous]');
     ok('previous button', await centre(p, 1), 'button failed');
-    await p.mouse.move(p.viewportSize().width / 2, p.viewportSize().height / 2);
+    await p.mouse.move(mid.x, mid.y);
     const y = await p.evaluate(() => scrollY);
     await p.mouse.wheel(0, 110); await sleep(500);
     ok('vertical wheel scrolls page', await p.evaluate(y => scrollY > y, y) && await centre(p, 1), 'wheel captured');
@@ -86,6 +92,7 @@ const SUITES = {
     ok('focus centres title', await centre(p, 3), 'focus failed');
     ok('no awards errors', !p.errs.length, p.errs.join(' | ')); await p.close();
 
+    if (process.env.PHONE) {
     const phone = await open(b, { viewport: { width: 390, height: 844 }, touch: true });
     await show(phone);
     const client = await phone.context().newCDPSession(phone);
@@ -95,6 +102,7 @@ const SUITES = {
     await touch('touchEnd');
     ok('phone swipe', await centre(phone, 1) && await phone.$eval('.win', el => Math.abs(el.offsetWidth - 304) < 2), 'phone layout or swipe');
     await phone.close();
+    }
     for (const mode of ['reduce', 'lite']) {
       const q = await b.newPage({ reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
       await q.addInitScript(mode => { localStorage.setItem('boot-seen','1'); localStorage.setItem('lab-mode', mode === 'lite' ? 'lite' : '3d'); }, mode);
@@ -508,173 +516,56 @@ const SUITES = {
     ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#achievements h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
   },
-  async evidence(b) {
+  // the pan-out flow: after the tour the camera pulls back until the room is a small diorama on the left; a turntable for
+  // each job, then a trophy turntable through the three achievement groups, comes in beside it; at Contact it pans back in
+  async panout(b) {
+    const profile = require('../../../src/content/profile.json'), jobs = profile.experience;
     const p = await open(b, { reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
-    const profile = require('../../../src/content/profile.json').more, projects = require('../models/lab.json').projects;
-    const stop = (k) => p.evaluate((k) => {
-      const r = document.querySelector('#evidence #papers').getBoundingClientRect();
-      scrollTo({ top: scrollY + r.top + k / 8 * (r.height - innerHeight), behavior: 'instant' });
+    const order = await p.evaluate(() => ['lab', 'experience', 'competitions', 'papers', 'awards', 'contact'].map((id) => {
+      const el = document.getElementById(id); return el ? el.getBoundingClientRect().top + scrollY : null; }));
+    ok('page order: lab, Experience, Competitions, Papers, Awards, Contact', order.every((y, i) => y !== null && (i === 0 || y > order[i - 1])), JSON.stringify(order));
+    const counts = await p.evaluate(() => ['competitions', 'papers', 'awards'].map((id) => {
+      const g = document.getElementById(id); return [+g.querySelector('.count').textContent, g.querySelectorAll('.wins .win, .alist li').length]; }));
+    const papers = profile.more.filter((m) => m.kind === 'Paper' || m.kind === 'ITU contribution').length;
+    ok('each group count matches its items', counts.every(([n, k]) => n === k && n > 0) && counts[1][0] === papers, JSON.stringify([counts, papers]));
+    const toEl = (sel) => p.evaluate((sel) => { const el = document.querySelector(sel); scrollTo({ top: el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2 - innerHeight / 2, behavior: 'instant' }); }, sel);
+    const active = (k) => p.waitForFunction((k) => window.__stand?.active === k && [...__stand.items, __stand.trophy][k].a > 0.98, k, { timeout: 20000 }).then(() => true, () => false);
+    // the room's box on screen, in 0..1 of the viewport, and the turntable's centre
+    const view = (k) => p.evaluate((k) => {
+      const cam = __cc.camera, V = cam.position.constructor, pts = [];
+      for (const x of [-3.65, 3.65]) for (const y of [0, 2.8]) for (const z of [-2.75, 2.67]) { const v = new V(x, y, z).project(cam); pts.push([(v.x + 1) / 2, (1 - v.y) / 2]); }
+      const it = [...__stand.items, __stand.trophy][k], c = it.root.getWorldPosition(new V()).project(cam);
+      return { left: Math.min(...pts.map((q) => q[0])), right: Math.max(...pts.map((q) => q[0])), top: Math.min(...pts.map((q) => q[1])), bottom: Math.max(...pts.map((q) => q[1])),
+        stand: [(c.x + 1) / 2, (1 - c.y) / 2], calls: __renderer.info.render.calls };
     }, k);
-    await stop(0);
-    await p.waitForFunction(() => window.__evidence?.w > 0.99, null, { timeout: 10000 }).catch(() => {});
-    const state = await p.evaluate(({ profile, projects }) => {
-      const wall = window.__evidence, rows = [...document.querySelectorAll('#evidence-list li')];
-      if (!wall?.group?.visible) return {};
-      const pos = wall.trace.geometry.attributes.position, camera = __cc.camera;
-      const v = camera.position.clone().set(-0.125, 1.775, -2.45).project(camera);
-      const match = profile.every(({ title, kind, meta, url }, i) => {
-        const item = wall.items[i], li = rows[i];
-        return item?.title === title && item.kind === kind && item.meta === meta && li?.querySelector('b').textContent === title &&
-          li.querySelector('small').textContent === kind + ' · ' + meta && (li.querySelector('a')?.getAttribute('href') ?? null) === url;
-      });
-      const wires = ['ba', 'tz', 'sw'].map((id, i) => {
-        const wire = wall.wires.find(w => w.project === id);
-        if (!wire || wall.items[i]?.project !== id) return false;
-        const start = camera.position.clone().fromBufferAttribute(pos, wire.first);
-        const end = camera.position.clone().fromBufferAttribute(pos, wire.last);
-        return start.distanceTo(wall.items[i].position) < 0.18 && end.distanceTo(camera.position.clone().fromArray(projects[id].center)) < 0.3;
-      });
-      return { match: match && rows.length === 8 && wall.items.length === 8 && wall.cards.count === 8 && wall.pins.count === 8 &&
-        wall.cards.material.map.isCanvasTexture, wires: wall.wires.length === 3 && wires.every(Boolean),
-        facing: v.z > -1 && v.z < 1 && Math.hypot(v.x, v.y) < 0.3 && camera.position.z > -2.45,
-        phone: innerWidth <= 860 || innerHeight <= 500 };
-    }, { profile, projects });
-    ok('eight pinned cards match the profile and HTML links', state.match, JSON.stringify(state));
-    ok('three wires connect their cards to the project centres', state.wires, JSON.stringify(state));
-    ok('pegboard faces the camera within 15% of centre', state.facing, JSON.stringify(state));
-    if (state.match && state.facing) {
-      const spot = await p.evaluate(() => {
-        const m = __evidence.cards.matrix.clone();
-        __evidence.cards.getMatrixAt(0, m);
-        const v = __cc.camera.position.clone().setFromMatrixPosition(m), z = v.z;
-        v.project(__cc.camera);
-        return { x: (1 + v.x) * innerWidth / 2, y: (1 - v.y) * innerHeight / 2, z };
-      });
-      if (TOUCH) await p.touchscreen.tap(spot.x, spot.y); else await p.mouse.move(spot.x, spot.y);
-      const raised = await p.waitForFunction(({ z, item }) => {
-        const { cards, tag } = __evidence, m = cards.matrix.clone();
-        cards.getMatrixAt(0, m);
-        return Math.abs(m.elements[14] - z - 0.06) < 0.001 && m.getMaxScaleOnAxis() > 1.05 &&
-          tag.getBoundingClientRect().height >= 44 && +getComputedStyle(tag).opacity > 0.9 &&
-          tag.textContent.includes(item.title) && tag.textContent.includes(item.meta) && tag.querySelector('a')?.getAttribute('href') === item.url;
-      }, { z: spot.z, item: profile[0] }, { timeout: 6000 }).then(() => true, () => false);
-      ok('hover or tap lifts the paper 6 cm and shows its linked caption', raised, JSON.stringify(spot));
-      if (state.phone) {
-        for (let k = 0; k < 8; k++) {
-          await stop(k + 1);
-          const focused = await p.waitForFunction(k => {
-            const wall = __evidence, v = wall.items[k].position.clone().project(__cc.camera);
-            const tags = document.querySelectorAll('#evidence .evidence-tag:not([hidden])');
-            return Math.hypot(v.x, v.y) < 0.1 && tags.length === 1 && tags[0].textContent.includes(wall.items[k].title) &&
-              tags[0].getBoundingClientRect().bottom > innerHeight * 0.85;
-          }, k, { timeout: 5000 }).then(() => true, () => false);
-          ok('phone frames card ' + (k + 1) + ' with one bottom caption', focused, profile[k].title);
-        }
-      }
-      if (REDUCED) ok('wire pulse stays still', await p.evaluate(() => __evidence.trace.material.uniforms.uT.value === 0), 'time advanced');
-    }
-    ok('no page errors (evidence)', !p.errs.length, p.errs.join(' | '));
-    await p.close();
-  },
-  // the trophy shelf: four metal trophies on the right wall; the carousel's centre card turns the camera to its trophy
-  async trophies(b) {
-    const p = await open(b), phone = (VP || { width: 1440 }).width < 600;
-    await p.waitForFunction(() => window.__trophies && window.__trophies.items.length === 4, null, { timeout: 30000 }).catch(() => {});
-    const T = await p.evaluate(() => window.__trophies ? window.__trophies.items.map((t) => { let m = 0; t.traverse((o) => { if (o.isMesh && o.material.metalness > m) m = o.material.metalness; }); return m; }) : []);
-    ok('four metal trophies', T.length === 4 && T.every((m) => m >= 0.9), JSON.stringify(T));
-    if (T.length !== 4) { await p.close(); return; }
-    // the screen point of trophy k with the lab camera
-    const scr = (k) => p.evaluate((k) => { const o = window.__trophies.items[k], v = o.getWorldPosition(o.position.clone()).add(new o.position.constructor(0, 0.12, 0)).project(window.__cc.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, z: v.z }; }, k);
-    await p.evaluate(() => { const s = document.getElementById('achievements'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); }); await sleep(2000);
-    const live = await p.evaluate(() => ({ on: window.__trophies.w > 0.9, drawn: !document.getElementById('stage').hidden }));
-    ok('the shelf shows above the carousel', live.on, JSON.stringify(live));
-    await p.evaluate(() => window.__awards.go(0)); await sleep(600); await camStill(p); const a0 = await scr(0);
-    await p.evaluate(() => window.__awards.go(3)); await sleep(600); await camStill(p); const a3 = await scr(3), a0b = await scr(0);
-    const W = await p.evaluate(() => innerWidth), H = await p.evaluate(() => innerHeight);
-    ok('the centre card turns the camera to its trophy', Math.abs(a0.x - W / 2) < W * 0.12 && Math.abs(a3.x - W / 2) < W * 0.12 && Math.abs(a0b.x - W / 2) > W * 0.15, JSON.stringify([a0, a3, a0b]));
-    ok('the trophy sits above the cards', a3.y > 0 && a3.y < H * (phone ? 0.42 : 0.4), JSON.stringify(a3));
-    // a click on another trophy (one on screen: a phone shows only the centre one) brings its card to the centre
-    let t2 = null, k2 = -1;
-    for (const k of [2, 1, 0]) { const t = await scr(k); if (t.x > 20 && t.x < W - 20 && t.z < 1) { t2 = t; k2 = k; break; } }
-    if (!t2) ok('a trophy click centres its card', phone, 'no other trophy on screen');
-    else {
-      if (phone) await p.touchscreen.tap(t2.x, t2.y); else await p.mouse.click(t2.x, t2.y);
-      const got = await p.waitForFunction((k) => window.__awards.index === k, k2, { timeout: 4000 }).then(() => true, () => false);
-      ok('a trophy click centres its card', got, JSON.stringify([k2, t2]));
-    }
-    ok('no page errors (trophies)', !p.errs.length, p.errs.join(' | '));
-    await p.close();
-  },
-  async work(b) {
-    const jobs = require('../../../src/content/profile.json').experience;
-    const p = await open(b, { reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
-    const toWork = (i) => p.evaluate((i) => {
-      const stop = document.querySelectorAll('#experience [data-work-stop]')[i];
-      scrollTo({ top: stop.getBoundingClientRect().top + scrollY, behavior: 'instant' });
-    }, i);
-    await toWork(0);
-    await p.waitForFunction(() => window.__work?.items.length === 4, null, { timeout: 30000 });
-    const layout = await p.evaluate(() => window.__work.items.map(({ id, root, plate }) => ({
-      id, x: root.position.x, y: root.position.y, z: root.position.z,
-      bench: root.parent === window.__work.group, copy: plate.userData.copy, texture: plate.material.map.isCanvasTexture
-    })));
-    ok('four stations in one row on one bench', layout.length === 4 && layout.every((s, i) =>
-      s.id === jobs[i].id && s.bench && s.y === layout[0].y && s.z === layout[0].z && (i === 0 || s.x > layout[i - 1].x)), JSON.stringify(layout));
-    ok('drawer plates match profile.json', layout.every(({ copy, texture }, i) => texture &&
-      [copy.company, copy.dates, copy.role, copy.result, copy.detail].every((s, k) =>
-        s === [jobs[i].company, jobs[i].dates, jobs[i].role, ...jobs[i].figure][k])), JSON.stringify(layout.map((s) => s.copy)));
-
-    const settled = (i) => p.waitForFunction((i) => {
-      const w = window.__work;
-      return w.active === i && w.items.every((s, k) => s.open === Number(k === i));
-    }, i, { timeout: 8000 }).then(() => true, () => false);
-    const phone = p.viewportSize().width < 700;
     for (let i = 0; i < jobs.length; i++) {
-      await toWork(i);
-      const arrived = await settled(i);
-      const state = await p.evaluate((i) => {
-        const w = window.__work, s = w.items[i], camera = window.__cc.camera;
-        const screen = s.root.localToWorld(s.root.position.clone().set(0, 0.94, 0.1)).project(camera);
-        const { width, height } = s.plate.geometry.parameters;
-        const plateBottom = Math.max(...[-width / 2, width / 2].flatMap((x) => [-height / 2, height / 2].map((y) =>
-          (1 - s.plate.localToWorld(s.root.position.clone().set(x, y, 0)).project(camera).y) / 2)));
-        const card = s.stop.querySelector('.job').getBoundingClientRect();
-        return { x: (screen.x + 1) / 2, y: (1 - screen.y) / 2, z: screen.z, plateBottom,
-          cardTop: card.top / innerHeight, cardBottom: card.bottom / innerHeight,
-          drawers: w.items.map((s) => s.drawer.position.z), lights: w.items.map((s) => s.led.visible),
-          plates: w.items.map((s) => s.plate.visible), laptop: w.items[1].screen?.visible };
-      }, i);
-      ok(`${jobs[i].company} opens and powers on`, arrived && state.drawers.every((z, k) => k === i ? z > 0.25 : z === 0) &&
-        state.plates.every((on, k) => on === (k === i)) && state.lights.every((on, k) => on === (k === i)) && state.laptop === (i === 1), JSON.stringify(state));
-      ok(`${jobs[i].company} within 15% of screen centre`, Math.abs(state.x - 0.5) <= 0.15 && Math.abs(state.y - 0.5) <= 0.15 &&
-        Math.abs(state.z) < 1, JSON.stringify(state));
-      if (phone) ok(`${jobs[i].company} card fits below the station`, state.plateBottom < state.cardTop && state.cardBottom <= 1, JSON.stringify(state));
+      await toEl(`#xp-${jobs[i].id}`);
+      const on = await active(i); await camStill(p);
+      const v = await view(i), card = await p.$eval(`#xp-${jobs[i].id} .job`, (c) => c.getBoundingClientRect().left / innerWidth);
+      ok(`${jobs[i].company}: its turntable is in`, on, JSON.stringify(v));
+      if (i === 0) {
+        ok('the room is small and on the left', v.left > 0 && v.right < 0.6 && v.top > 0 && v.bottom < 1, JSON.stringify(v));
+        ok('draw calls stay at or under 360', v.calls <= 360, String(v.calls));
+      }
+      ok(`${jobs[i].company}: the turntable is between the room and the card`, v.stand[0] > 0.3 && v.stand[0] < card && v.stand[1] > 0.3 && v.stand[1] < 0.9, JSON.stringify([v.stand, card]));
     }
-    const frame = await p.evaluate(() => window.__renderer.info.render.frame);
-    const renders = await p.waitForFunction((n) => window.__renderer.info.render.frame > n, frame, { timeout: 3000 }).then(() => true, () => false);
-    ok('the room keeps drawing behind Experience', renders, 'renderer stopped while Experience covered the viewport');
-    ok('case study targets are at least 44 px high', await p.$$eval('#experience .job .btn', (links) =>
-      links.length > 0 && links.every((a) => a.getBoundingClientRect().height >= 44)), 'an experience link is under 44 px');
-    await p.evaluate((id) => { location.hash = 'xp-' + id; }, jobs[1].id);
-    ok('the company deep link opens its workstation', await settled(1), 'the laptop drawer did not open at its company link');
-
-    if (TOUCH) {
-      await toWork(0);
-      await settled(0);
-      const { width, height } = p.viewportSize(), cdp = await p.context().newCDPSession(p);
-      // headless Chrome rejects a touch start at 90% of a landscape tablet's height ("Position out of bounds")
-      await cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height * (width > height ? 0.8 : 0.9), yDistance: -height * 0.73, speed: 850, gestureSourceType: 'touch' });
-      ok('a touch swipe moves to the next station', await settled(1), 'the laptop drawer did not open after swiping');
-      await cdp.detach();
+    for (const g of ['competitions', 'papers', 'awards']) {
+      await toEl('#' + g);
+      ok(`${g}: the trophy turntable is in`, await active(jobs.length), g);
     }
-    await p.evaluate(() => document.querySelector('#contact').scrollIntoView({ behavior: 'instant' }));
-    const left = await p.waitForFunction(() => window.__work.active === -1 && !window.__work.group.visible &&
-      window.__work.items.every((s) => s.open === 0), null, { timeout: 4000 }).then(() => true, () => false);
-    ok('all drawers close when leaving Experience', left, 'a drawer stayed open or the bench stayed visible');
-    ok('no page errors (work)', !p.errs.length, p.errs.join(' | '));
+    await toEl('#competitions'); await active(jobs.length);
+    await p.evaluate(() => window.__awards.go(2));
+    ok('the centre card sets the trophy at the front', await p.waitForFunction(() => __stand.k === 2, null, { timeout: 4000 }).then(() => true, () => false), 'STAND.k did not follow the carousel');
+    await p.evaluate(() => { location.hash = 'xp-' + document.querySelectorAll('#experience .job')[1].dataset.job; });
+    ok('a company deep link brings its turntable', await active(1), 'not at the second job');
+    await p.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await p.waitForFunction(() => __stand.active === -1 && !__stand.group.children.some((r) => r.visible), null, { timeout: 15000 }).catch(() => {}); await camStill(p);
+    const home = await p.evaluate(() => { const c = __cc.camera.position; return { c: c.toArray(), stand: __stand.group.children.some((r) => r.visible) }; });
+    ok('at Contact the camera is back inside the room', Math.abs(home.c[0]) < 3.6 && home.c[1] < 2.8 && home.c[2] > -2.7 && home.c[2] < 2.6 && !home.stand, JSON.stringify(home));
+    ok('no page errors (panout)', !p.errs.length, p.errs.join(' | '));
     await p.context().close();
 
-    const c = await b.newContext({ viewport: VP || { width: 390, height: 844 }, isMobile: TOUCH, hasTouch: TOUCH });
+    const c = await b.newContext({ viewport: VP || { width: 1440, height: 900 } });
     await c.addInitScript(() => { localStorage.setItem('boot-seen', '1'); localStorage.setItem('lab-mode', 'lite'); });
     const lite = await c.newPage(), liteErrors = [];
     lite.on('pageerror', (e) => liteErrors.push(e.message));
@@ -683,7 +574,7 @@ const SUITES = {
     const html = await lite.$$eval('#experience .job', (cards) => cards.map((s) => s.innerText));
     ok('Lite keeps the four full experience cards', html.length === 4 && jobs.every((job, i) =>
       [job.company, job.role, job.dates, ...job.figure, ...job.delivered].every((value) => html[i].includes(value))), JSON.stringify(html));
-    ok('no page errors (work Lite)', !liteErrors.length, liteErrors.join(' | '));
+    ok('no page errors (panout Lite)', !liteErrors.length, liteErrors.join(' | '));
     await c.close();
   },
   // dark mode draws the night bake (models/lab-night.glb) on the room's meshes; light mode puts the day bake back

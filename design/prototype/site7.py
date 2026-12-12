@@ -27,9 +27,9 @@ CASE_ID = {f'/projects/{c["slug"]}': c['id'] for c in cases}
 opens = lambda href: f' data-open="{e(CASE_ID[href])}"' if href in CASE_ID else ''
 
 # ---------- the chapters, as plain HTML ----------
-def logo(name, file, cls='lg', lazy=True, scale=None):
+def logo(name, file, cls='lg', lazy=True, scale=None, alt=None):
     # a missing logo shows the name as a wordmark until the file arrives; scale evens out logos drawn small in their files
-    return (f'<img class="{cls}" src="img/{e(file)}" alt="{e(name)}"{" loading=lazy" if lazy else ""}{f" style=--s:{float(scale)}" if scale else ""}>' if file
+    return (f'<img class="{cls}" src="img/{e(file)}" alt="{e(name if alt is None else alt)}"{" loading=lazy" if lazy else ""}{f" style=--s:{float(scale)}" if scale else ""}>' if file
             else f'<span class="{cls} wm">{e(name)}</span>')
 
 def logos():
@@ -63,39 +63,42 @@ def chapters():
         f'<div class="actions">{link(w["project"], "Case study")}</div></div></article>'
         for w in h)
     projects = {'IEEE ICOEI': ('ba', "Bird’s AI"), 'Journal of Optics': ('tz', 'THz filter'), 'ITU FG-AINN': ('sw', 'UAV swarm')}
-    more = []
-    for m in P['more']:
+    def item(m):
         pid, name = next((pair for venue, pair in projects.items() if m['meta'].startswith(venue)), ('', ''))
         content = (f'<small><span>{e(m["kind"])}</span> · <span>{e(m["meta"])}</span></small>'
                    f'<b>{e(m["title"])}</b>' + (f'<small>Project · {e(name)}</small>' if pid else ''))
-        if m['url']:
-            content = f'<a href="{e(m["url"])}"{opens(m["url"])}>{content}</a>'
-        else:
-            content = f'<div>{content}</div>'
-        more.append(f'<li data-project="{pid}">{content}</li>')
+        content = f'<a href="{e(m["url"])}"{opens(m["url"])}>{content}</a>' if m['url'] else f'<div>{content}</div>'
+        return f'<li data-project="{pid}">{content}</li>'
+    papers = [m for m in P['more'] if m['kind'] in ('Paper', 'ITU contribution')]
+    awards = [m for m in P['more'] if m['kind'] == 'Award']
+    certs = [m for m in P['more'] if m['kind'] == 'Certificate']
+    assert len(papers) + len(awards) + len(certs) == len(P['more']), 'a new kind in profile.json needs a group'
     xp = ''.join(
-        f'<div id="xp-{e(j["id"])}" data-work-stop><article class="job" data-job="{e(j["id"])}">'
-        f'<div class="jh"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small>'
-        f'<small>{e(work_kit.get(j["id"], ""))}</small></div>'
-        f'<figure class="jp">{"<img src=" + chr(34) + "img/" + e(j["photo"]) + ".webp" + chr(34) + " alt=" + chr(34) + "Charan at " + e(j["company"]) + chr(34) + " loading=lazy>" if j["photo"] else logo("", j["logo"], "lg ghost")}</figure>'
+        f'<div class="xstop" id="xp-{e(j["id"])}" data-work-stop><article class="job" data-job="{e(j["id"])}">'
+        f'<div class="jh">{logo(j["company"], j["logo"], cls="lg jl", alt="")}<h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small>'
+        f'<small class="kit">On the turntable: {e(work_kit.get(j["id"], "").lower())}</small></div>'
         f'<div class="jd"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
         f'<ul>{"".join(f"<li>{e(d)}</li>" for d in j["delivered"])}</ul>'
         + (f'<p class="note">{e(j["note"])}</p>' if j.get('note') else '')
         + (f'<div class="actions">{link(j["link"], "Case study")}</div>' if j.get('link') else '')
         + '</div></article></div>'
         for j in P['experience'])
-    # the page order after the lab: Experience, Awards, Papers (v10.1)
+    group = lambda gid, title, items, body: (f'<div class="agroup xstop" id="{gid}" data-aw-stop aria-labelledby="{gid}-h">'
+                                             f'<h3 id="{gid}-h">{title} <span class="count">{items}</span></h3>{body}</div>')
+    certs_line = ('<p class="certs"><b>Certificates</b> ' + ' · '.join(f'{e(c["title"])} ({e(c["meta"])})' for c in certs) + '</p>') if certs else ''
+    # after the lab, beside the room (pulled back into a diorama): where I worked, then what the work won (v10.1)
     return (f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">'
             f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><div class="jobs">{xp}</div></div></section>\n'
             f'<section class="xch" id="achievements" aria-labelledby="awTitle"><div class="xin">'
-            f'<h2 id="awTitle">Recognised <em>for the work.</em></h2><div class="wins" role="group" aria-labelledby="awTitle" tabindex="0">{wins}</div>'
-            '<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
-            '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>'
-            f'<a class="btn" href="/achievements">All achievements</a></div></section>\n'
-            '<section class="xch" id="evidence" aria-labelledby="evidenceTitle"><div id="papers">'
-            '<div class="evidence-view"><a href="#evidence-list">Skip to list ↓</a></div></div>'
-            '<div id="evidence-list"><div class="xin"><h2 id="evidenceTitle">Evidence <em>wall.</em></h2>'
-            f'<ul aria-label="Papers, ITU contribution, award and certificates">{"".join(more)}</ul></div></div></section>\n')
+            f'<h2 id="awTitle">Recognised <em>for the work.</em></h2>'
+            + group('competitions', 'Competitions', len(h),
+                    f'<div class="wins" role="group" aria-labelledby="competitions-h" tabindex="0">{wins}</div>'
+                    '<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
+                    '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>')
+            + group('papers', 'Papers published', len(papers), f'<ul class="alist">{"".join(map(item, papers))}</ul>')
+            + group('awards', 'Awards', len(awards), f'<ul class="alist">{"".join(map(item, awards))}</ul>{certs_line}'
+                    '<a class="btn" href="/achievements">All achievements</a>')
+            + '</div></section>\n')
 
 for mark, part in (('<!--@logos-->', logos()), ('<!--@creds-->', creds()), ('<!--@chapters-->', chapters())):
     assert s.count(mark) == 1, mark

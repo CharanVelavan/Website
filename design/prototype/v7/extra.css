@@ -320,13 +320,12 @@ body.proj .tnav { display: none; }
 .rail a:hover { background: var(--solid); }
 .rail b { font-weight: 600; font-size: var(--t1); line-height: 1.35; }
 
-/* experience: logo and role, then the photo, then what I delivered */
+/* experience: logo, role and dates, then what I delivered (the 3D turntable beside the room shows the kit) */
 .jobs { width: 100%; display: flex; flex-direction: column; gap: 16px; }
-.job { display: grid; grid-template-columns: 220px 240px 1fr; gap: 24px; align-items: start; background: var(--solid); border-radius: 22px; padding: 24px; }
+.job { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; background: var(--solid); border-radius: 22px; padding: 24px; }
 .jh { display: flex; flex-direction: column; gap: 8px; }
-.jp { margin: 0; aspect-ratio: 4 / 5; border-radius: 18px; background: var(--tile); overflow: hidden; display: grid; place-items: center; }
-.jp > img:not(.lg) { width: 100%; height: 100%; object-fit: cover; }
-.jp .ghost { height: 40px; max-width: 60%; opacity: .28; } .jp .wm.ghost { font-size: var(--t3); }
+.jh .jl { height: calc(26px * var(--s, 1)); width: auto; max-width: 160px; align-self: flex-start; margin-bottom: 6px; object-fit: contain; }
+.jh .kit { color: var(--mute); }
 .jd { display: flex; flex-direction: column; gap: 16px; }
 .jd .fig { display: flex; flex-direction: column; gap: 4px; } .jd .fig strong { font-size: var(--t4); line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; } .jd .fig span { color: var(--mute); font-size: var(--t1); }
 .jd ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--sub); }
@@ -339,12 +338,25 @@ body.proj .tnav { display: none; }
   .logos ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
   .logos img.lg { height: calc(20px * var(--s, 1)); max-width: 100%; } .logos .wm { font-size: var(--t1); }
   .xch { padding-block: 72px; } .xin { gap: 24px; }
-  .job { grid-template-columns: 1fr; gap: 16px; padding: 16px; } .jp { aspect-ratio: 16 / 10; }
+  .job { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
 }
-/* iPad portrait: logo and photo on the left, what I delivered on the right */
-@media (min-width: 600px) and (max-width: 860px) {
-  .job { grid-template-columns: 200px 1fr; grid-template-rows: auto 1fr; column-gap: 24px; }
-  .jh { grid-column: 1; grid-row: 1; } .jp { grid-column: 1; grid-row: 2; aspect-ratio: 4 / 5; } .jd { grid-column: 2; grid-row: 1 / span 2; }
+/* achievements: three groups, each with its count */
+.agroup { display: flex; flex-direction: column; gap: 20px; width: 100%; }
+.agroup > h3 { font-size: var(--t4); display: flex; align-items: center; gap: 12px; }
+.agroup .count { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 .4em; box-sizing: border-box; border-radius: 999px;
+  background: var(--ac); color: var(--ai); font-size: .55em; font-variant-numeric: tabular-nums; }
+.alist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; width: 100%; }
+.alist li { background: var(--solid); border-radius: 16px; line-height: 1.35; }
+.alist li > * { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; color: inherit; text-decoration: none; }
+.alist a b { text-decoration: underline; text-underline-offset: .18em; } .alist a:hover { color: var(--ac); }
+.certs { font-size: var(--t1); } .certs b { color: var(--ink); margin-right: 4px; }
+/* desktop 3D: after the lab the room is a small diorama on the left, so each job and each group holds a screen in a
+   column on the right */
+@media (min-width: 861px) and (min-height: 501px) {
+  body:not(.lite) .xch .xin { margin: 0 4vw 0 auto; max-width: min(560px, 40vw); }
+  body:not(.lite) .xstop { min-height: 100svh; box-sizing: border-box; padding-block: 12svh; display: flex; flex-direction: column; justify-content: center; }
+  body:not(.lite) .job { grid-template-columns: 1fr; gap: 16px; }
+  body:not(.lite) .wins { --width: min(340px, 30vw); }
 }
 body.inchap #labbar, body.inchap #zoomctl { opacity: 0; visibility: hidden; pointer-events: none; }
 
@@ -420,26 +432,3 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 @keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }
 
-#evidence { padding: 0; min-height: 0; background: transparent; }
-body:not(.evidence-on) .evidence-view, body.lite .evidence-view { display: none; }
-body.evidence-on:not(.lite) #papers { display: block; height: 100vh; }
-.evidence-view { position: sticky; top: 0; height: 100vh; }
-.evidence-view > a { position: absolute; top: 76px; right: 5%; display: grid; place-items: center; min-height: 44px; padding: 0 16px;
-  background: var(--solid); color: var(--ink); border-radius: 24px; font-size: var(--t1); }
-.tag.evidence-tag { inset: auto auto max(24px, env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); padding: 0; width: min(420px, 92vw);
-  white-space: normal; box-shadow: 0 6px 28px #0003; border-radius: 16px; overflow: hidden; }
-.evidence-tag::after { display: none; }
-.evidence-tag > *, #evidence-list li > * { display: flex; flex-direction: column; gap: 6px; padding: 16px; color: inherit; text-decoration: none; }
-.evidence-tag b { margin: 0; }
-.evidence-tag small { color: var(--sub); }
-#evidence-list { background: transparent; padding: 80px max(16px, 4vw); }
-#evidence-list ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; width: 100%; padding: 0; margin: 0; list-style: none; }
-#evidence-list li { display: grid; background: var(--tile); border-radius: 16px; line-height: 1.35; }
-#evidence-list a b, .evidence-tag a b { text-decoration: underline; text-underline-offset: .18em; }
-#evidence-list a:hover, .evidence-tag a:hover { color: var(--ac); }
-@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
-  body.evidence-on:not(.lite) #papers { height: 500vh; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tag.evidence-tag { transition: none; }
-}

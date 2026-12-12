@@ -59,7 +59,7 @@ function renderBento() {
   bento.innerHTML = rows.map((g, ri) => `<div class="row r${ri}">${g.map((id) => {
     const p = PROJECTS.find((x) => x.id === id);
     if (p) return `<a class="cell ${id === 'ba' ? 'big' : ''} ${id === 'wb' ? 'wb' : ''}" data-id="${id}" href="${CASES[id].route}" aria-label="${p.name}: ${p.story}">${tileHTML(p)}</a>`;
-    if (id === 'aw') return `<a class="cell" data-id="aw" href="#achievements"><span class="ph"><img src="img/de-win.webp" alt=""></span><span class="cap"><span class="nm">6 wins and national finals</span><span class="tg">See the flight path</span></span></a>`;
+    if (id === 'aw') return `<a class="cell" data-id="aw" href="#achievements"><span class="ph"><img src="img/de-win.webp" alt=""></span><span class="cap"><span class="nm">6 wins and national finals</span><span class="tg">See the trophies</span></span></a>`;
     if (id === 'now') return `<a class="cell nowc now" data-id="now" href="#experience"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
     // four doors: each number leads to the part of the page it counts
     return `<div class="cell dark st" data-id="st"><nav class="stats" aria-label="At a glance">${[[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '#experience'], [3, 'papers', '#papers'], [6, 'awards', '#achievements']].map(([n, w, h]) => `<a href="${h}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('')}</nav></div>`;
