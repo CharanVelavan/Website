@@ -54,9 +54,11 @@ def chapters():
     h = P['highlights']
     wins = ''.join(
         f'<article class="win{" lead" if i == 0 else ""}" id="aw-{e(w["id"])}">'
-        f'<img src="img/{e(w["photo"])}.webp" alt="{e(w["line"])}" loading="lazy" style="object-position:{e(w["pos"])}">'
-        f'<div class="wt"><small>{e(w["event"])}</small><h3>{e(w["title"])}</h3><p>{e(w["line"])}</p>'
-        f'<div class="actions">{link(w["project"], "Case study")}{link(w["more"], "Details")}</div></div></article>'
+        # the photo is decoration: the card's own words describe it, so it has no alt text to read twice
+        f'<img src="img/{e(w["photo"])}.webp" alt="" loading="lazy" style="object-position:{e(w["pos"])}">'
+        f'<div class="wt"><small>{e(w["event"])}</small><strong class="res">{e(w["result"])}</strong>'
+        f'<h3><a href="{e(w["more"])}">{e(w["title"])}</a></h3><p>{e(w["line"])}</p>'
+        f'<div class="actions">{link(w["project"], "Case study")}</div></div></article>'
         for i, w in enumerate(h))
     more = ''.join(
         f'<li>{"<a href=" + chr(34) + e(m["url"]) + chr(34) + opens(m["url"]) + ">" if m["url"] else "<span>"}'
@@ -65,7 +67,7 @@ def chapters():
     xp = ''.join(
         f'<article class="job" id="xp-{e(j["id"])}">'
         f'<div class="jh"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small></div>'
-        f'<figure class="jp">{"<img src=" + chr(34) + "img/" + e(j["photo"]) + ".webp" + chr(34) + " alt=" + chr(34) + "Charan at " + e(j["company"]) + chr(34) + " loading=lazy>" if j["photo"] else logo(j["company"], j["logo"], "lg ghost")}</figure>'
+        f'<figure class="jp">{"<img src=" + chr(34) + "img/" + e(j["photo"]) + ".webp" + chr(34) + " alt=" + chr(34) + "Charan at " + e(j["company"]) + chr(34) + " loading=lazy>" if j["photo"] else logo("", j["logo"], "lg ghost")}</figure>'
         f'<div class="jd"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
         f'<ul>{"".join(f"<li>{e(d)}</li>" for d in j["delivered"])}</ul>'
         + (f'<p class="note">{e(j["note"])}</p>' if j.get('note') else '')

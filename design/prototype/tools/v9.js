@@ -2,6 +2,8 @@
 // Prints PASS name / FAIL name: why, and exits 1 on any FAIL.
 const { chromium } = require('playwright'); const path = require('path');
 const args = process.argv.slice(2), file = args[0], suite = args[1];
+// a built page on disk, or an http address (the dev server serves the home page with its chapters)
+const PAGE = /^https?:/.test(file) ? file : 'file://' + path.resolve(file);
 const vpArg = (args[args.indexOf('--viewport') + 1] || '').match(/^(\d+)x(\d+)$/);
 const TOUCH = args.includes('--touch'), VP = vpArg && args.includes('--viewport') ? { width: +vpArg[1], height: +vpArg[2] } : null;
 const results = [];
@@ -14,7 +16,7 @@ async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = 
   await c.addInitScript(() => { try { localStorage.setItem('boot-seen', '1'); } catch (e) {} });
   if (init) await c.addInitScript(init);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
-  await p.goto('file://' + path.resolve(file), { waitUntil: 'load' });
+  await p.goto(PAGE, { waitUntil: 'load' });
   await p.waitForFunction(() => document.body.classList.contains('lab-ready'), null, { timeout: 120000 });
   if (settle) await sleep(settle); return p;
 }
@@ -131,7 +133,9 @@ const SUITES = {
     // a click on the floor below the centre glides to the nearest viewpoint
     await toStop(p, 0); await sleep(2000);
     const c0 = await cam(p), v = p.viewportSize();
-    await p.mouse.click(v.width / 2, v.height * 0.72); await sleep(1800);
+    // on a phone the lab card covers the lower half: click the floor just above it
+    const fy = await p.evaluate(() => { const t = document.querySelector('#lab .card').getBoundingClientRect().top; return t < innerHeight * 0.72 + 20 ? t - 80 : innerHeight * 0.72; });
+    await p.mouse.click(v.width / 2, fy); await sleep(1800);
     const c1 = await cam(p), at1 = await p.evaluate(() => window.__nav.at);
     ok('click floor glides', at1 >= 0 && dist(c0.p, c1.p) > 0.5, `at ${at1}, moved ${dist(c0.p, c1.p).toFixed(2)} m`);
     // a drag turns the view in place; dragging right turns to look left, as in Street View
@@ -216,20 +220,39 @@ const SUITES = {
     await p.evaluate(() => document.getElementById('timeline').scrollIntoView({ behavior: 'instant' })); 
     const h1 = await p.waitForFunction((H) => { const w = [...document.querySelectorAll(H + ' .w')].pop(); return w && getComputedStyle(w).opacity === '1'; }, H, { timeout: 10000 }).then(() => true, () => false);
     ok('heading splits and rises', h0.words >= 3 && h1 && h0.text === 'Five years, one route.', JSON.stringify({ h0, h1 }));
+    // record every figure the results show (desktop: the #rbody tab; phone: the #ps-results page): the count can finish before the test looks
+    await p.evaluate(() => { window.__kv = () => [...document.querySelectorAll('.kpis strong')].filter((e) => e.getBoundingClientRect().height > 0); window.__kt = new Set(); new MutationObserver(() => window.__kv().forEach((e) => window.__kt.add(e.textContent))).observe(document.body, { childList: true, subtree: true, characterData: true }); });
     await p.evaluate(() => { location.hash = '#/projects/ai-native-network-uav'; }); await sleep(2500);
-    await p.click(await p.isVisible('#tab-results') ? '#tab-results' : '#chips [data-goto="results"]'); await p.waitForFunction(() => document.querySelectorAll('#rbody .kpis strong').length === 4, null, { timeout: 10000 }).catch(() => {});
-    const kp = () => p.evaluate(() => [...document.querySelectorAll('#rbody .kpis strong')].map((e) => e.textContent));
-    // on phones the figures start below the screen; they count once they are in view
-    await p.evaluate(() => { const k = document.querySelector('#rbody .kpis'); if (k) k.scrollIntoView({ block: 'center', behavior: 'instant' }); }); await sleep(250);
-    const mid = await kp(); await p.waitForFunction(() => [...document.querySelectorAll('#rbody .kpis strong')].map((e) => e.textContent).join('|') === '~98%|~147 MB|32–33%|<50 ms', null, { timeout: 10000 }).catch(() => {}); const end = await kp();
-    ok('numbers count up', mid[0] !== '~98%' && end.join('|') === '~98%|~147 MB|32–33%|<50 ms', JSON.stringify({ mid, end }));
-    ok('a range does not count', mid[2] === '32–33%', JSON.stringify(mid));
+    await p.click(await p.isVisible('#tab-results') ? '#tab-results' : '#chips [data-goto="results"]'); await p.waitForFunction(() => window.__kv().length === 4, null, { timeout: 10000 }).catch(() => {});
+    const kp = () => p.evaluate(() => window.__kv().map((e) => e.textContent));
+    // the count starts when the figures are in view, after the page glides there; it lasts 0.9 s
+    await p.waitForFunction(() => window.__kv().some((e) => e.style.minWidth), null, { timeout: 6000 }).catch(() => {}); await sleep(1200);
+    await p.waitForFunction(() => window.__kv().map((e) => e.textContent).join('|') === '~98%|~147 MB|32–33%|<50 ms', null, { timeout: 10000 }).catch(() => {}); const end = await kp();
+    const mid = await p.evaluate(() => [...window.__kt].filter((t) => !['~98%', '~147 MB', '32–33%', '<50 ms'].includes(t)).slice(0, 4));
+    ok('numbers count up', mid.length > 0 && end.join('|') === '~98%|~147 MB|32–33%|<50 ms', JSON.stringify({ mid, end }));
+    ok('a range does not count', ![...await p.evaluate(() => [...window.__kt])].some((t) => t.endsWith('–33%') && t !== '32–33%'), JSON.stringify(mid));
     ok('no page errors (motion)', !p.errs.length, p.errs.join(' | '));
     await p.close();
     const c = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await c.addInitScript(() => localStorage.setItem('boot-seen', '1'));
-    const q = await c.newPage(); await q.goto('file://' + path.resolve(file)); await sleep(5000);
+    const q = await c.newPage(); await q.goto(PAGE); await sleep(5000);
     ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
+  },
+  // the awards and jobs chapters (site7 writes them into public/lab.html): no line said twice, one action per award, short job notes
+  async copy(b) {
+    const p = await open(b);
+    const r = await p.evaluate(() => ({
+      alts: [...document.querySelectorAll('.xch img')].map((i) => i.alt).filter(Boolean),
+      acts: [...document.querySelectorAll('.win .actions')].map((a) => a.querySelectorAll('a').length),
+      res: [...document.querySelectorAll('.win')].map((w) => (w.querySelector('.res') || {}).textContent || ''),
+      bullets: [...document.querySelectorAll('#experience li')].length,
+      jobs: [...document.querySelectorAll('#experience .job, #experience article')].length,
+    }));
+    ok('pictures carry no repeated text', r.alts.length === 0, JSON.stringify(r.alts));
+    ok('one action per award', r.acts.length === 4 && r.acts.every((n) => n === 1), JSON.stringify(r.acts));
+    ok('each award shows its result', r.res.length === 4 && r.res.every(Boolean), JSON.stringify(r.res));
+    ok('two notes per job', r.jobs > 0 && r.bullets <= r.jobs * 2, JSON.stringify(r));
+    await p.close();
   },
   // the lab bar stays on screen and clear of an open project panel, at every width that puts the panel at the side
   async barfit(b) {
@@ -428,7 +451,7 @@ const SUITES = {
     await p.close();
     // Lite has no 3D room, so no way in
     const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); await c.addInitScript(() => localStorage.setItem('lab-mode', 'lite'));
-    p = await c.newPage(); await p.goto('file://' + path.resolve(file), { waitUntil: 'load' }); await sleep(1500);
+    p = await c.newPage(); await p.goto(PAGE, { waitUntil: 'load' }); await sleep(1500);
     const lite = await p.evaluate(() => ({ lite: document.body.classList.contains('lite'), shown: [...document.querySelectorAll('#enterCard, #enterBtn')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => e.id) }));
     ok('lite hides enter', lite.lite && !lite.shown.length, JSON.stringify(lite));
     await p.close();
@@ -438,7 +461,7 @@ const SUITES = {
   // step 3: the terminal boot, the 3D intro and its logo burst, the About panel
   async intro(b) {
     const vp = VP || { width: 1440, height: 900 };
-    const fresh = async () => { const c = await b.newContext({ viewport: vp, isMobile: TOUCH, hasTouch: TOUCH }); const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto('file://' + path.resolve(file), { waitUntil: 'domcontentloaded' }); return p; };
+    const fresh = async () => { const c = await b.newContext({ viewport: vp, isMobile: TOUCH, hasTouch: TOUCH }); const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto(PAGE, { waitUntil: 'domcontentloaded' }); return p; };
     const bootOn = (p) => p.evaluate(() => { const e = document.getElementById('boot'); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; });
     let p = await fresh();
     const shown = await bootOn(p);

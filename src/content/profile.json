@@ -63,9 +63,8 @@
       "dates": "Apr 2026 - present",
       "current": true,
       "delivered": [
-        "Telemetry SDK for Renesas RX65N MCUs on ThreadX RTOS that snapshots CPU, memory and temperature over a custom protocol",
-        "Host worker over UART and RS485 into InfluxDB and Grafana, plus a Flutter desktop app with an AI chat assistant",
-        "Hardware-in-the-loop HMI test rig: STM32 relay button presses, Python orchestration and OpenCV display checks"
+        "ThreadX telemetry SDK for Renesas RX65N: CPU, memory and temperature into InfluxDB and Grafana",
+        "Hardware-in-the-loop HMI test rig: STM32 relays, Python and OpenCV display checks"
       ],
       "figure": [
         "RX65N",
@@ -82,8 +81,8 @@
       "role": "Intern, ManageEngine Endpoint Central",
       "dates": "Jan 2025 - Jun 2025",
       "delivered": [
-        "Governed the software inventory for asset management across managed endpoints",
-        "Resolved software deployment issues in Endpoint Central"
+        "Software inventory for asset management across managed endpoints",
+        "Fixed software deployment issues in Endpoint Central"
       ],
       "figure": [
         "3,000+",
@@ -99,9 +98,8 @@
       "role": "Research intern, THz RF",
       "dates": "Jun 2024 - Aug 2024",
       "delivered": [
-        "Designed a dual-mode fractal bandpass filter for 3.88 THz medical imaging in CST Studio Suite",
-        "7.99 × 7.99 µm² footprint with 1.637 dB insertion loss and over 38 dB return loss",
-        "Published in the Journal of Optics (Springer, 2024)"
+        "Dual-mode fractal bandpass filter for 3.88 THz medical imaging, designed in CST",
+        "7.99 × 7.99 µm², 1.637 dB insertion loss; published in the Journal of Optics, 2024"
       ],
       "figure": [
         "3.88 THz",
@@ -117,8 +115,8 @@
       "role": "5G intern",
       "dates": "Mar 2024 - May 2024",
       "delivered": [
-        "Brought up a 5G O-RAN with a CU/DU split on a USRP B210 software-defined radio, with open-source tools",
-        "Analysed RAN and core logs to bring latency down"
+        "5G O-RAN with a CU/DU split on a USRP B210, with open-source tools",
+        "Lowered latency by analysing RAN and core logs"
       ],
       "figure": [
         "CU/DU",
@@ -138,7 +136,8 @@
       "photo": "aw-nbuc",
       "pos": "50% 40%",
       "project": "/projects/Birds-AI",
-      "more": "/achievements/nbuc-24-first-place"
+      "more": "/achievements/nbuc-24-first-place",
+      "result": "Winner"
     },
     {
       "id": "aicte",
@@ -149,7 +148,8 @@
       "photo": "de-board",
       "pos": "50% 50%",
       "project": "/projects/emotion-monitoring-system",
-      "more": "/achievements/inventors-challenge-23"
+      "more": "/achievements/inventors-challenge-23",
+      "result": "Winner"
     },
     {
       "id": "itu",
@@ -160,7 +160,8 @@
       "photo": "sw-dash",
       "pos": "50% 20%",
       "project": "/projects/ai-native-network-uav",
-      "more": "/achievements/buildathon-4-2nd-place"
+      "more": "/achievements/buildathon-4-2nd-place",
+      "result": "2nd place"
     },
     {
       "id": "sih",
@@ -171,7 +172,8 @@
       "photo": "wb-build",
       "pos": "50% 40%",
       "project": "/projects/waterbot",
-      "more": "/achievements/sih-22-finalist"
+      "more": "/achievements/sih-22-finalist",
+      "result": "Finalist ×2"
     }
   ],
   "more": [
