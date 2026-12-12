@@ -429,7 +429,16 @@ const SUITES = {
     let p = await open(b); await toStop(p, 1); await sleep(2500);
     if (!await p.$('#enterBtn')) { ok('enter locks scroll', false, 'no #enterBtn'); await p.close(); return; }
     const y0 = await p.evaluate(() => scrollY);
-    await p.click('#enterBtn'); await sleep(1500);
+    // the fly-in: the camera starts outside the room and comes in to the door view; the guide shows once
+    await p.evaluate(() => { try { sessionStorage.removeItem('labGuide'); } catch (e) {} });
+    await p.click('#enterBtn');
+    const zIn = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(window.__cc.camera.position.z)))));
+    await camStill(p);
+    const fly = await p.evaluate(() => ({ z: window.__cc.camera.position.z, guide: !document.getElementById('labGuide').hidden }));
+    ok('enter flies in through the front', zIn - fly.z > 1.5, `z ${zIn.toFixed(2)} -> ${fly.z.toFixed(2)}`);
+    ok('enter shows the guide', fly.guide, JSON.stringify(fly));
+    await p.click('#labGuide button');
+    const gone = await p.evaluate(() => document.getElementById('labGuide').hidden);
     const s1 = await st(p);
     await p.mouse.move(700, 400); await p.mouse.wheel(0, 500); await sleep(800);
     const s2 = await st(p);
@@ -449,8 +458,12 @@ const SUITES = {
     if (eb && eb.vis) { await p.click('#exitLab'); await sleep(800); }
     const s5 = await st(p);
     ok('exit button', eb && eb.vis && eb.w >= 44 && eb.h >= 44 && !s5.entered, JSON.stringify([eb, s5]));
+    const again = await p.evaluate(() => document.getElementById('labGuide').hidden);
+    ok('guide: Got it closes it, and it shows once per visit', gone && again, JSON.stringify({ gone, again }));
     ok('no page errors (enter)', !p.errs.length, p.errs.join(' | '));
     await p.close();
+    // desktop only for v10.1: the phone checks run with PHONE=1
+    if (!process.env.PHONE) return;
     // phone: a sideways swipe turns the view, a tap on a ring moves there
     p = await open(b, { viewport: { width: 412, height: 915 }, touch: true }); await toStop(p, 1); await sleep(2500);
     await p.tap('#enterBtn'); await sleep(1500);
