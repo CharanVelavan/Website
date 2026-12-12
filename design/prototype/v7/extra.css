@@ -53,7 +53,7 @@ body:not(.proj) #spinhint { display: none; }
 /* Lite: no WebGL, the plain case study */
 #litedoc { display: none; }
 body.lite #stage, body.lite #veil, body.lite #tags, body.lite #proj { display: none !important; }
-body.lite section.ch { min-height: 0; padding-block: 28px; }
+body.lite main > section { min-height: 0; padding-block: 28px; }
 body.lite.proj #litedoc { display: block; }
 body.lite.proj .hero, body.lite.proj main, body.lite.proj footer.status { display: none; }
 .doc { max-width: 760px; margin: 72px auto 48px; padding: 0 max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; }
@@ -242,8 +242,7 @@ body.grid-open .ringch .card { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { #lpanel, #labbar { transition: none; } }
 
-/* ===================== v8: logo strip, achievements and experience (content from src/content/profile.json) =====================
-   Both chapters cover the lab completely: the room is out of view and the 3D stops drawing (frame.js `covered`). */
+/* Home logo strip */
 .logos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
 .lgroup { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
 .lgroup small { min-width: 96px; font-size: var(--t1); color: var(--mute); white-space: nowrap; } /* same width, so two stacked rows line up */
@@ -281,135 +280,13 @@ body.grid-open .ringch .card { visibility: hidden; }
 body.proj .tnav { display: none; }
 .wm { font: 600 var(--t2) var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: currentColor; }
 
-.xch { position: relative; z-index: 3; pointer-events: auto; background: transparent; color: var(--ink); min-height: 100svh; box-sizing: border-box;
-  padding: 96px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
-.xin { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; align-items: flex-start; }
-.xch h2 { margin: 0; font-size: var(--t5); line-height: 1.04; font-weight: 600; max-width: 14ch; }
-.xch h3 { margin: 0; font-size: var(--t3); font-weight: 600; line-height: 1.2; }
-.xch p { margin: 0; color: var(--sub); }
-.xch small { color: var(--mute); font-size: var(--t1); }
-.xch .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-/* Centre the end cards with real scrollable space, including without JS. */
-.wins { --width: min(360px, 78vw); width: 100%; box-sizing: border-box; display: flex; gap: 32px;
-  padding-inline: calc((100% - var(--width)) / 2); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
-.wins.aw-motion { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
-.wins.aw-motion:active { cursor: grabbing; }
-.win { position: relative; isolation: isolate; flex: 0 0 var(--width); min-width: 0; aspect-ratio: 3 / 4; border-radius: 16px;
-  display: flex; align-items: flex-end; overflow: hidden; scroll-snap-align: center; background: #111; color: #fff; }
-.win img, .win::before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.aw-motion img { width: calc(100% / .85); height: calc(100% / .85); inset: calc((100% - 100% / .85) / 2); }
-.win::before { content: ''; z-index: -1; background: linear-gradient(transparent 12%, #08090bd9 54%, #08090bfa); }
-.win .wt { padding: clamp(14px, 5vw, 24px); display: grid; gap: 8px; line-height: 1.3; }
-.win small, .win p { color: #eee; font-size: clamp(13px, 3.6vw, 15px); }
-.win .res { font-size: clamp(34px, 11vw, 52px); line-height: 1; letter-spacing: -.035em; }
-.win h3 { font-size: clamp(17px, 5vw, 21px); }
-.win h3 a { color: inherit; text-decoration: none; }
-.win h3 a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
-.win .btn, .aw-controls button { display: inline-grid; place-items: center; min-height: 44px; box-sizing: border-box; }
-.win .actions { margin-top: 6px; }
-.aw-controls:not([hidden]) { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: -12px; }
-.aw-controls span { flex: 1; height: 2px; margin-right: 12px; background: var(--line); }
-.aw-controls i { display: block; height: 100%; background: var(--ac); }
-.aw-controls button { width: 44px; border: 0; border-radius: 50%; background: var(--tile); color: var(--ink); font-size: 21px; cursor: pointer; }
-.aw-controls button:disabled { color: var(--mute); cursor: default; }
-.aw-controls button:enabled:hover { background: var(--ac); color: var(--ai); }
-.rail { list-style: none; margin: 0; padding: 0 0 8px; width: 100%; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-.rail li { flex: 0 0 auto; scroll-snap-align: start; }
-.rail a, .rail span { display: flex; flex-direction: column; gap: 4px; width: 240px; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 18px; background: var(--tile); color: var(--ink); text-decoration: none; }
-.rail a:hover { background: var(--solid); }
-.rail b { font-weight: 600; font-size: var(--t1); line-height: 1.35; }
-
-/* the label over a section title: a spaced capital word, an optional counter, a short accent line */
-.eyebrow { margin: 0; display: flex; align-items: center; gap: 14px; font: 600 var(--t1)/1 var(--font-body); letter-spacing: .22em; text-transform: uppercase; color: var(--mute); }
-.eyebrow::after { content: ''; width: 44px; height: 2px; border-radius: 1px; background: var(--ac); }
-.xcount { letter-spacing: .08em; color: var(--sub); font-variant-numeric: tabular-nums; } .xcount b { color: var(--ac); font-weight: 600; }
-/* experience: a header (title, counter, a logo per company), then per job one card and one picture row */
-.xhead { width: 100%; display: flex; flex-direction: column; gap: 14px; }
-.xtabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.xtabs a { display: inline-grid; place-items: center; min-height: 44px; min-width: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; background: #fff;
-  border: 1px solid var(--line); opacity: .5; transition: opacity var(--dur-2) ease, box-shadow var(--dur-2) ease; }
-.xtabs a:is(:hover, :focus-visible, [aria-current]) { opacity: 1; } .xtabs a[aria-current] { box-shadow: 0 0 0 2px var(--ac); }
-.xtabs img.lg { height: calc(18px * var(--s, 1)); width: auto; max-width: 104px; object-fit: contain; }
-.jobs { width: 100%; display: flex; flex-direction: column; gap: 16px; }
-.job { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; padding: 28px; border-radius: 24px; background: var(--card);
-  border: 1px solid var(--line); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 10%, transparent), 0 40px 90px -56px color-mix(in srgb, var(--ac) 60%, transparent); }
-.jh { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; }
-/* the logo sits on a white chip so the dark logos read in dark mode too */
-.jh .jl { box-sizing: content-box; height: calc(24px * var(--s, 1)); width: auto; max-width: 112px; padding: 12px 14px; border-radius: 14px; background: #fff; object-fit: contain; }
-.jt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.jm { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; text-align: right; }
-.live { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 var(--font-body); padding: 6px 10px; border-radius: 999px;
-  background: color-mix(in srgb, var(--ac) 15%, transparent); color: var(--ac); }
-.live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.jd { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
-.jfig { display: flex; flex-direction: column; gap: 14px; }
-.jd .fig { display: flex; flex-direction: column; gap: 4px; }
-.jd .fig strong { font-size: clamp(34px, 3.2vw, 50px); line-height: 1; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.jd .fig span { color: var(--mute); font-size: var(--t1); }
-.tools { display: flex; flex-wrap: wrap; gap: 6px; } .tools span { font-size: 12.5px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--tile); color: var(--sub); }
-.jfig .kit { color: var(--mute); }
-.jdid { display: flex; flex-direction: column; gap: 14px; }
-.jdid ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; color: var(--sub); }
-.jdid li { position: relative; padding-left: 24px; line-height: 1.45; }
-.jdid li::before { content: ''; position: absolute; left: 2px; top: .45em; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--ac); }
-.jd .note { color: var(--mute); font-size: var(--t1); }
-/* the picture row: the awards carousel (awSetup) with smaller, left-aligned cards; a striped tile until a photo arrives */
-.gal { --width: min(220px, 62vw); width: 100%; box-sizing: border-box; display: flex; gap: 14px; padding-right: calc(100% - var(--width));
-  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
-.gal.aw-motion { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
-.gcard { flex: 0 0 var(--width); min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
-.gcard .ph, .gcard .gopen, .gcard img { flex: none; display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; object-fit: cover; }
-.gcard .gopen { padding: 0; border: 0; overflow: hidden; cursor: zoom-in; background: var(--tile); }
-.gcard .ph { position: relative; box-sizing: border-box; border: 1px dashed var(--line); background: repeating-linear-gradient(135deg, var(--tile) 0 12px, transparent 12px 24px), var(--solid); }
-.gcard .ph::after { content: ''; position: absolute; inset: 0; margin: auto; width: 34px; height: 34px; background: var(--mute);
-  -webkit-mask: var(--cam) center / contain no-repeat; mask: var(--cam) center / contain no-repeat;
-  --cam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E"); }
-.gcard figcaption { font-size: var(--t1); color: var(--mute); }
-
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   /* phones and tablets: a label over each group, the logos in even columns */
   .logos { flex-direction: column; align-items: stretch; gap: 12px; }
   .lgroup { flex-direction: column; align-items: stretch; gap: 0; }
   .logos ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
   .logos img.lg { height: calc(20px * var(--s, 1)); max-width: 100%; } .logos .wm { font-size: var(--t1); }
-  .xch { padding-block: 72px; } .xin { gap: 24px; }
-  .job { padding: 18px; gap: 16px; } .jh { grid-template-columns: auto minmax(0, 1fr); } .jm { grid-column: 1 / -1; flex-direction: row; align-items: center; }
-  .jd { grid-template-columns: 1fr; gap: 16px; }
 }
-/* achievements: three groups, each with its count */
-.agroup { display: flex; flex-direction: column; gap: 20px; width: 100%; }
-.ghead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.ghead h3 { font-size: var(--t4); display: flex; align-items: center; gap: 12px; }
-.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); font-weight: 600; text-decoration: none; } .more:hover { color: var(--ac); }
-.ahead { display: flex; flex-direction: column; gap: 14px; } .ahead .lede { font-size: var(--t2); max-width: 46ch; }
-.acol { display: flex; flex-direction: column; gap: 20px; min-width: 0; } .acol .ghead h3 { font-size: clamp(26px, 2.3vw, 38px); }  /* two columns: one line each */
-.agroup .count { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 .4em; box-sizing: border-box; border-radius: 999px;
-  background: var(--ac); color: var(--ai); font-size: .55em; font-variant-numeric: tabular-nums; }
-.alist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; width: 100%; }
-.alist li { background: var(--solid); border-radius: 16px; line-height: 1.35; }
-.alist li > * { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; color: inherit; text-decoration: none; }
-.alist a b { text-decoration: underline; text-underline-offset: .18em; } .alist a:hover { color: var(--ac); }
-.certs { font-size: var(--t1); } .certs b { color: var(--ink); margin-right: 4px; }
-/* desktop 3D: after the lab the room stands on the left half; each job and each achievement screen holds a screen in the
-   right half. The Experience header stays at the top of that column while the jobs scroll under it. */
-@media (min-width: 861px) and (min-height: 501px) {
-  body:not(.lite) .xch .xin { --col: min(760px, 52vw); width: var(--col); max-width: var(--col); margin: 0 3vw 0 auto; }
-  body:not(.lite) .xstop { min-height: 100svh; box-sizing: border-box; padding-block: 96px 40px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
-  body:not(.lite) .xhead { position: sticky; top: 76px; z-index: 2; padding-bottom: 14px; }
-  /* Leave room for the camera pullback before the header arrives. Mask passing jobs only while pinned. */
-  body.lay-lab:not(.lite) .stops { padding-bottom: 64vh; }
-  #lab .card.departed, #experience.waiting .xin { visibility: hidden; }
-  #experience.pinned .xhead { background: linear-gradient(var(--bg) 82%, transparent); }
-  body:not(.lite) .xhead h2 { max-width: none; font-size: clamp(32px, 3vw, 46px); }
-  /* a job screen starts under the fixed header */
-  body:not(.lite) #experience .xstop { padding-block: 230px 32px; }
-  body:not(.lite) .wins { --width: calc((var(--col) - 24px) / 2); gap: 24px; padding-inline: 0 calc(100% - var(--width)); }
-  body:not(.lite) .win { aspect-ratio: 5 / 6; scroll-snap-align: start; }
-  body:not(.lite) .agroup.apair { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 40px; }
-}
-body.inchap #labbar, body.inchap #zoomctl { opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* the sun/moon button: the two icons turn through each other (180ms) */
 #modeBtn { position: relative; width: 40px; padding: 0; display: inline-grid; place-items: center; }
@@ -465,11 +342,6 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #pilotHint, #pad .thumb i { transition: none; } }
 /* 861 to 1099 px (small laptops, big phones turned sideways): a narrower panel, and no zoom buttons beside it (the wheel and pinch still zoom), so the bar fits on its left */
 @media (min-width: 861px) and (max-width: 1099px) and (min-height: 501px), (min-width: 861px) and (max-width: 1099px) and (orientation: portrait) { #lpanel { width: 360px; } body.lp-open #labbar { left: calc(50% - 188px); } body.lp-open #labbar :is([data-bar="out"], [data-bar="in"]) { display: none; } }
-/* motion.js: headings rise word by word once they come into view */
-.split .w { display: inline-block; opacity: 0; transform: translateY(.35em); transition: opacity 420ms cubic-bezier(.165,.84,.44,1), transform 420ms cubic-bezier(.165,.84,.44,1); transition-delay: calc(var(--i) * 45ms); }
-.split.in .w, section.ch .card.in .split .w { opacity: 1; transform: none; }
-@media print { .split .w { opacity: 1; transform: none; } }
-
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .bento .row { perspective: 900px; }
   .bento a.cell { transition: rotate var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
@@ -479,7 +351,6 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 .tag.link::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: max(100%, 44px); height: 44px; }
 .lp-grab::after { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 112px; height: 44px; }
 
-#experience .actions .btn { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
 /* a DeskBot's card (hub.js): what it is doing now, and a bar that fills over each step */
 .tag.botcard { display: grid; gap: 2px; padding: 8px 10px 10px; white-space: normal; width: max-content; max-width: 220px; }
 .tag.botcard b { margin: 0; } .tag.botcard i { color: var(--sub, var(--ink)); } .tag.botcard small { color: var(--acc); font-size: var(--t1); }
@@ -487,15 +358,3 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 .tag.botcard .bar span { display: block; height: 100%; background: var(--acc); transform-origin: left; animation: botstep linear forwards; }
 @keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }
-
-
-/* dark mode: a soft accent glow behind the diorama while it is on screen (--dk, --dio-x and .dio-glow come from frame.js);
-   the layer exists only then, since a full-screen layer over the canvas costs frame time */
-body.dio-glow::after { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
-  background: radial-gradient(ellipse 30vw 42vh at var(--dio-x, 25vw) 54%, color-mix(in srgb, var(--ac) 16%, transparent), transparent 72%); }
-:root[data-theme="dark"] body.dio-glow:not(.lite)::after { content: ''; opacity: var(--dk, 0); }
-:root[data-theme="dark"] .win { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 30%, transparent), 0 24px 60px -24px color-mix(in srgb, var(--ac) 55%, transparent); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body.dio-glow:not(.lite)::after { content: ''; opacity: var(--dk, 0); }
-  :root:not([data-theme="light"]) .win { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 30%, transparent), 0 24px 60px -24px color-mix(in srgb, var(--ac) 55%, transparent); }
-}

@@ -20,7 +20,7 @@
   .pc pre.code { display: none; }
   .kpis strong { font-size: var(--t4); }
   /* homepage chapters on phone: the card sits at the bottom, fully on screen, the 3D frames above it */
-  section.ch, section.ch.right { min-height: 100vh; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  main > section { min-height: 100vh; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   .card { gap: 8px; padding: 16px; } .card h2 { font-size: var(--t4); } .card .note { display: none; }
   .tag { font-size: var(--t1); padding: 3px 7px; } .tag b { font-size: var(--t1); margin-left: 2px; } .tag i { display: none; }
   .tag.link[data-id="ba"] i { display: inline; }

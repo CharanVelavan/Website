@@ -64,7 +64,7 @@ function renderBento() {
       <a class="learn" href="#intro">Learn more about me</a>
       <a class="btn primary drive" href="/drive" target="_blank" rel="noopener">Drive me</a>
     </div>`;
-    if (id === 'now') return `<a class="cell nowc now" data-id="now" href="#experience"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
+    if (id === 'now') return `<a class="cell nowc now" data-id="now" href="/about#internships"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
   }).join('')}</div>`).join('');
   bento.querySelectorAll('a.cell').forEach((c) => {
     c.addEventListener('click', (e) => {
@@ -77,7 +77,7 @@ function renderBento() {
 }
 // the four numbers count up once, the first time they are on screen
 const stats = document.querySelector('.stats');
-stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '#experience'], [3, 'papers', '#papers'], [6, 'awards', '#achievements']]
+stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '/about#internships'], [3, 'papers', '/about#papers'], [6, 'awards', '/about#achievements']]
   .map(([n, w, h]) => `<a href="${h}" aria-label="${n} ${w}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('');
 if (!reduced) {
   new IntersectionObserver(([entry], observer) => {
@@ -141,7 +141,7 @@ tickClock(); setInterval(tickClock, 30000);
 if (!LITE && navigator.getBattery) navigator.getBattery().then((b) => { if (!b.charging && b.level < 0.2) toast('Battery low. Choose Lite in Settings for the lighter version.'); }).catch(() => {});
 
 // ===================== keyboard, help, terminal =====================
-const homeIds = ['top', 'intro', ...[...document.querySelectorAll('section.ch')].map((s) => s.id)];
+const homeIds = ['top', 'intro', ...[...document.querySelectorAll('main > section')].map((s) => s.id)];
 const help = document.getElementById('help'), term = document.getElementById('term'), termOut = document.getElementById('termOut'), termIn = document.getElementById('termIn');
 const smooth = () => (reduced ? 'auto' : 'smooth');
 const go = (id) => document.getElementById(id).scrollIntoView({ behavior: smooth() });
@@ -299,23 +299,6 @@ const hoverAt = (t) => { const p = t.closest && t.closest('[data-part]'), n = t.
 document.addEventListener('pointerover', (e) => hoverAt(e.target));
 document.addEventListener('focusin', (e) => hoverAt(e.target));
 
-// The carousel also provides keyboard controls in Lite. awSetup is hoisted from awards.js.
-const awCarousel = awSetup();
-window.__awards = awCarousel;
-// each job's picture row is a carousel too; the counter and the logo row in the Experience header follow the job in view
-document.querySelectorAll('#experience .gal').forEach((row) => awSetup(row));
-{
-  const stops = [...document.querySelectorAll('#experience [data-work-stop]')], count = document.querySelector('.xcount b'), tabs = [...document.querySelectorAll('.xtabs a')];
-  let shown = 0;
-  const follow = () => {
-    let k = 0, best = Infinity;
-    stops.forEach((el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < best) { best = d; k = i; } });
-    if (k === shown || !count) return;
-    shown = k; count.textContent = String(k + 1).padStart(2, '0');
-    tabs.forEach((t, i) => { if (i === k) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
-  };
-  addEventListener('scroll', follow, { passive: true });
-}
 // ===================== Lite stops here; otherwise the 3D world loads once the page has painted =====================
 if (LITE) {
   const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none');

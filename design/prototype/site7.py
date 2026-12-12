@@ -2,8 +2,7 @@
 # package.json runs it before `next build` and `next dev`. It writes public/lab.html, one page per case study in
 # public/projects/<slug>.html (served at /projects/<slug>), and copies the lab's img/, media/, og/ and models/ into
 # public/. Switzer is inlined here from Fontshare (assemble7.py), so all of that is git-ignored.
-# The text a search engine needs is in the HTML before any script runs: the achievements and experience chapters come
-# from src/content/profile.json, and each case study page carries the plain case study that Lite mode shows.
+# Each case study includes the plain HTML that Lite mode shows.
 import html, json, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
@@ -22,22 +21,18 @@ cases = json.loads(subprocess.run(['node', os.path.join(HERE, 'tools', 'prerende
 assert sorted(c['slug'] for c in cases) == sorted(LAB_CASES), ([c['slug'] for c in cases], LAB_CASES)
 # next.config.mjs puts the slugs into a route pattern unescaped
 assert all(re.fullmatch(r'[A-Za-z0-9-]+', x) for x in LAB_CASES), LAB_CASES
-CASE_ID = {f'/projects/{c["slug"]}': c['id'] for c in cases}
-# a link to a case study opens it in place (ui.js), the href stays for crawlers and new tabs
-opens = lambda href: f' data-open="{e(CASE_ID[href])}"' if href in CASE_ID else ''
-
-# ---------- the chapters, as plain HTML ----------
-def logo(name, file, cls='lg', lazy=True, scale=None, alt=None):
-    # a missing logo shows the name as a wordmark until the file arrives; scale evens out logos drawn small in their files
-    return (f'<img class="{cls}" src="img/{e(file)}" alt="{e(name if alt is None else alt)}"{" loading=lazy" if lazy else ""}{f" style=--s:{float(scale)}" if scale else ""}>' if file
-            else f'<span class="{cls} wm">{e(name)}</span>')
+# The two logo rows point to the matching sections of the detailed profile.
+def logo(name, file, scale=None):
+    return (f'<img class="lg" src="img/{e(file)}" alt="{e(name)}"{f" style=--s:{float(scale)}" if scale else ""}>' if file
+            else f'<span class="lg wm">{e(name)}</span>')
 
 def logos():
     # in colour, in the first screen: who I worked for, then who recognised the work. Each says what I did there on hover
     # and focus, and jumps to it. The order of the list is the order they arrive in (--i, extra.css).
     n = iter(range(len(P['logos'])))
     def group(key, label):
-        items = ''.join(f'<li style="--i:{next(n)}"><a href="{e(l["href"])}"{" class=mono" if l.get("mono") else ""}>{logo(l["name"], l["file"], lazy=False, scale=l.get("scale"))}'
+        href = "/about#internships" if key == "worked" else "/about#achievements"
+        items = ''.join(f'<li style="--i:{next(n)}"><a href="{href}"{" class=mono" if l.get("mono") else ""}>{logo(l["name"], l["file"], scale=l.get("scale"))}'
                         f'<span class="tip">{e(l["tip"])}</span></a></li>' for l in P['logos'] if l['group'] == key)
         return f'<div class="lgroup"><small>{label}</small><ul>{items}</ul></div>'
     assert {l['group'] for l in P['logos']} == {'worked', 'recognised'}
@@ -47,79 +42,7 @@ def logos():
 def creds():
     return '<p class="cred">' + ''.join(f'<span>{e(c)}</span>' for c in P['person']['credentials']) + '</p>\n'
 
-def link(href, text):
-    return f'<a class="btn" href="{e(href)}"{opens(href)}>{text}</a>' if href else ''
-
-def chapters():
-    h = P['highlights']
-    work_kit = {'grundfos': 'Pump, RX65N board and debug probe', 'zoho': 'Laptop with a software inventory dashboard',
-                'ssn': 'THz filter chip, test fixture and notebook', 'techphosis': 'USRP B210 with two antennas'}
-    wins = ''.join(
-        f'<article class="win" id="aw-{e(w["id"])}">'
-        # the photo is decoration: the card's own words describe it, so it has no alt text to read twice
-        f'<img src="img/{e(w["photo"])}.webp" alt="" loading="lazy" style="object-position:{e(w["pos"])}">'
-        f'<div class="wt"><small>{e(w["event"] if w["year"] in w["event"] else w["year"] + " · " + w["event"])}</small><strong class="res">{e(w["result"])}</strong>'
-        f'<h3><a href="{e(w["more"])}">{e(w["title"].removeprefix(w["result"] + ", "))}</a></h3><p>{e(w["line"])}</p>'
-        f'<div class="actions">{link(w["project"], "Case study")}</div></div></article>'
-        for w in h)
-    projects = {'IEEE ICOEI': ('ba', "Bird’s AI"), 'Journal of Optics': ('tz', 'THz filter'), 'ITU FG-AINN': ('sw', 'UAV swarm')}
-    def item(m):
-        pid, name = next((pair for venue, pair in projects.items() if m['meta'].startswith(venue)), ('', ''))
-        content = (f'<small><span>{e(m["kind"])}</span> · <span>{e(m["meta"])}</span></small>'
-                   f'<b>{e(m["title"])}</b>' + (f'<small>Project · {e(name)}</small>' if pid else ''))
-        content = f'<a href="{e(m["url"])}"{opens(m["url"])}>{content}</a>' if m['url'] else f'<div>{content}</div>'
-        return f'<li data-project="{pid}">{content}</li>'
-    papers = [m for m in P['more'] if m['kind'] in ('Paper', 'ITU contribution')]
-    awards = [m for m in P['more'] if m['kind'] == 'Award']
-    certs = [m for m in P['more'] if m['kind'] == 'Certificate']
-    assert len(papers) + len(awards) + len(certs) == len(P['more']), 'a new kind in profile.json needs a group'
-    jobs = P['experience']
-    def tile(g):
-        # a picture slot: a striped tile until the photo arrives. A photo opens in the case-study lightbox (data-lb, ui.js)
-        # and has alt="" because its caption shows under it
-        pic = (f'<button type="button" class="gopen" data-lb="img/{e(g["src"])}" data-cap="{e(g["caption"])}" aria-label="Open the picture: {e(g["caption"])}">'
-               f'<img src="img/{e(g["src"])}" alt="" loading="lazy"></button>') if g.get('src') else '<span class="ph" aria-hidden="true"></span>'
-        return f'<figure class="gcard{"" if g.get("src") else " empty"}">{pic}<figcaption>{e(g["caption"])}</figcaption></figure>'
-    controls = ('<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
-                '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>')
-    xp = ''.join(
-        f'<div class="xstop" id="xp-{e(j["id"])}" data-work-stop><article class="job" data-job="{e(j["id"])}">'
-        f'<div class="jh">{logo(j["company"], j["logo"], cls="lg jl", alt="")}<div class="jt"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p></div>'
-        f'<div class="jm"><small>{e(j["dates"])}</small>' + ('<span class="live">Current</span>' if j.get('current') else '') + '</div></div>'
-        f'<div class="jd"><div class="jfig"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
-        f'<p class="tools">{"".join(f"<span>{e(t)}</span>" for t in j.get("tools", []))}</p>'
-        f'<small class="kit">On the turntable: {e(work_kit.get(j["id"], "").lower())}</small></div>'
-        f'<div class="jdid"><ul>{"".join(f"<li>{e(d)}</li>" for d in j["delivered"])}</ul>'
-        + (f'<p class="note">{e(j["note"])}</p>' if j.get('note') else '')
-        + (f'<div class="actions">{link(j["link"], "Case study")}</div>' if j.get('link') else '')
-        + '</div></div></article>'
-        + (f'<div class="gal" role="group" aria-label="Pictures from {e(j["company"])}" tabindex="0">{"".join(map(tile, j["gallery"]))}</div>{controls}'
-           if j.get('gallery') else '')
-        + '</div>'
-        for j in jobs)
-    # the title, a counter and a logo per company stay at the top of the column while the jobs scroll under them
-    tabs = ''.join(f'<a href="#xp-{e(j["id"])}" aria-label="{e(j["company"])}"{" aria-current=true" if i == 0 else ""}>{logo(j["company"], j["logo"], cls="lg", alt="")}</a>'
-                   for i, j in enumerate(jobs))
-    xhead = (f'<div class="xhead"><p class="eyebrow"><span>Internships</span><span class="xcount"><b>01</b> / {len(jobs):02d}</span></p>'
-             f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><nav class="xtabs" aria-label="Internships">{tabs}</nav></div>')
-    head = lambda gid, title, n, more='': f'<div class="ghead"><h3 id="{gid}-h">{title} <span class="count">{n}</span></h3>{more}</div>'
-    certs_line = ('<p class="certs"><b>Certificates</b> ' + ' · '.join(f'{e(c["title"])} ({e(c["meta"])})' for c in certs) + '</p>') if certs else ''
-    plural = lambda n, word: f'{n} {word}{"" if n == 1 else "s"}'
-    lede = f'{plural(len(h), "competition win")}, {plural(len(papers), "paper")} published and {plural(len(awards), "award")}.'
-    # after the lab, beside the room (pulled back into a diorama): where I worked, then what the work won (v10.1)
-    return (f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">{xhead}<div class="jobs">{xp}</div></div></section>\n'
-            f'<section class="xch" id="achievements" aria-labelledby="awTitle"><div class="xin">'
-            f'<div class="agroup xstop" id="competitions" data-aw-stop aria-labelledby="competitions-h">'
-            f'<div class="ahead"><p class="eyebrow"><span>Achievements</span></p><h2 id="awTitle">Recognised <em>for the work.</em></h2><p class="lede">{lede}</p></div>'
-            + head('competitions', 'Competitions', len(h), '<a class="more" href="/achievements">View all <span aria-hidden="true">→</span></a>')
-            + f'<div class="wins" role="group" aria-labelledby="competitions-h" tabindex="0">{wins}</div>{controls}</div>'
-            # papers and awards are short lists: one screen, two columns
-            + f'<div class="agroup xstop apair" id="papers" data-aw-stop>'
-            f'<div class="acol">{head("papers", "Papers published", len(papers))}<ul class="alist">{"".join(map(item, papers))}</ul></div>'
-            f'<div class="acol" id="awards">{head("awards", "Awards", len(awards))}<ul class="alist">{"".join(map(item, awards))}</ul>{certs_line}</div></div>'
-            + '</div></section>\n')
-
-for mark, part in (('<!--@logos-->', logos()), ('<!--@creds-->', creds()), ('<!--@chapters-->', chapters())):
+for mark, part in (('<!--@logos-->', logos()), ('<!--@creds-->', creds())):
     assert s.count(mark) == 1, mark
     s = s.replace(mark, part)
 
@@ -169,7 +92,7 @@ def page(path, title, desc, image, ld, lite='', cap=None):
     return absolute('<!doctype html><html lang="en"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
                     + head + meta + '<style>[hidden]{display:none!important}</style>\n</head><body>\n' + b + '</body></html>\n')
 
-desc = 'Charan Velavan, embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Ten projects in a 3D lab, plus awards and experience.'
+desc = 'Charan Velavan, embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Ten projects in an interactive 3D lab.'
 home_ld = {'@context': 'https://schema.org', '@graph': [
     {'@type': 'ProfilePage', '@id': f'{SITE}/#page', 'url': f'{SITE}/', 'name': 'Charan Velavan', 'mainEntity': {'@id': PERSON['@id']}},
     PERSON,

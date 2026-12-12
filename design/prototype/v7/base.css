@@ -141,7 +141,7 @@ h1 em, h2 em { font-style: normal; color: var(--acc); }
 
 /* ---------- 3D chapters ---------- */
 main { position: relative; z-index: 3; pointer-events: none; }
-section.ch { min-height: 125vh; display: flex; align-items: center; padding-block: 12vh; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
+main > section { min-height: 125vh; display: flex; align-items: center; padding-block: 12vh; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
 section.ch.right { justify-content: flex-end; }
 /* the lab: one scroll stop per plinth while the card stays put (top left on desktop, along the bottom on phone) */
 section.ch.ringch { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; padding-block: 0; }
@@ -152,9 +152,9 @@ body:not(.lite) .stops { padding-top: 64vh; }
 .stops i:first-child { margin-top: -30vh; } .stops i:last-child { height: 60vh; }
 .card { pointer-events: auto; width: min(430px, 100%); background: var(--solid); border: 0; border-radius: 22px; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
 .card.wide { width: min(560px, 100%); }
-body.motion section.ch .card { transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
-body.motion section.ch .card:not(.in) { opacity: 0; transform: translateY(12px); pointer-events: none; }
-body.motion section.ch .card.in { transition-duration: var(--dur-4); }
+body.motion main > section .card { transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+body.motion main > section .card:not(.in) { opacity: 0; transform: translateY(12px); pointer-events: none; }
+body.motion main > section .card.in { transition-duration: var(--dur-4); }
 .marquee:hover, .marquee.off, #pticker.off { --marq: paused; }
 h2 { font-size: var(--t4); }
 .card p { margin: 0; color: var(--sub); }
@@ -207,7 +207,7 @@ kbd { font-family: var(--font-body); font-size: var(--t1); border: 0; border-rad
   .row { flex: 0 0 auto; height: 220px; }
   .row.r0 { height: 280px; }
   .cell.big, .cell.wb, .cell.now { flex-grow: 1; }
-  section.ch, section.ch.right { align-items: flex-end; justify-content: center; padding-bottom: 6vh; }
+  main > section { align-items: flex-end; justify-content: center; padding-bottom: 6vh; }
   section.ch.ringch { align-items: stretch; padding-bottom: 0; }
   .ringch .card { order: 1; top: auto; bottom: 6vh; }
   body.touring .ringch .card p, body.touring .ringch .card .chips { display: none; }
