@@ -62,7 +62,8 @@ export function landscape(scene) {
   }
   for (let i = 0; i < 92; i++) {
     const angle = i * 2.39996;
-    const r = 4.75 + 0.65 * Math.sin(2.8 * i);
+    // Leave the chase camera a full orbit outside the course boundary.
+    const r = 5.14 + 0.24 * Math.sin(2.8 * i);
     const x = r * Math.cos(angle), z = r * Math.sin(angle);
     const y = ground(x, z), h = 0.75 + 0.34 * Math.sin(4.35 * i);
     trunks.push([x, y + h * 0.14, z, h * 0.045, h * 0.46, 0x715542]);

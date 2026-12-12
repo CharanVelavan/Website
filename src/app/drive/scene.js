@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { ground, startPose, step } from "./physics.js";
+import { ground, rocks, startPose, step } from "./physics.js";
 import { landscape } from "./terrain.js";
 import { rig } from "./robot.js";
 
@@ -36,7 +36,18 @@ export function mountCourse(canvas, controls, setStatus) {
     const c = Math.cos(heading), s = Math.sin(heading);
     const x = bot.x - distance * c, z = bot.z + distance * s;
     const y = model.position.y;
-    camera.position.set(x, Math.max(y + 0.42, ground(x, z) + 0.27), z);
+    // Raise the sight line over a boulder when reversing or pivoting near it.
+    let cameraY = Math.max(y + 0.42, ground(x, z) + 0.27);
+    for (const [rx, rz, size] of rocks) {
+      const behind = (bot.x - rx) * c - (bot.z - rz) * s;
+      if (behind <= 0 || behind > distance + size) continue;
+      const offset = Math.abs((bot.x - rx) * s + (bot.z - rz) * c);
+      const overlap = THREE.MathUtils.smoothstep(size + 0.14 - offset, 0, 0.22);
+      const top = ground(rx, rz) + 1.15 * size;
+      const lift = (top - y - 0.14) * distance / Math.max(behind, 0.3);
+      cameraY = Math.max(cameraY, y + 0.22 + overlap * lift);
+    }
+    camera.position.set(x, cameraY, z);
     camera.lookAt(bot.x + c * 0.36, y + 0.1, bot.z - s * 0.36);
     renderer.render(scene, camera);
   }
