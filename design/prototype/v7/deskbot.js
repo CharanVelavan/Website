@@ -95,7 +95,7 @@ function stepDeskBotTracks(bot, left, right = left) {
 
 function startDeskBots(room) {
   // the lab uses the lite model for every bot (49 meshes, not 443); the case study loads the full one for its explode view
-  const lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => scene);
+  const lite = deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => scene);
   lite.then((model) => {
     const mount = deskBotRig(model.clone());
     mount.position.set(...deskBotSpot);

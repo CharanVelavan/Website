@@ -162,6 +162,8 @@ const SUITES = {
         const start = await state(p);
         ok(`take DeskBot by ${touch ? 'tap' : 'click'}`, start.craft === 'deskbot' && start.entered, JSON.stringify(start));
         if (start.craft !== 'deskbot') continue;
+        // a tile flying to an off-screen object once made the phone page 1648 px wide (the browser zoomed out)
+        if (touch) { const iw = await p.evaluate(() => innerWidth + ' ' + document.documentElement.scrollWidth); ok('phone page keeps its width while driving', iw === '412 412', iw); }
         const park = p.locator('#exitLab');
         ok(`Park shown and lab bar hidden (${label})`, (await park.textContent()).trim() === 'Park' && !await p.locator('#labbar').isVisible(), await park.textContent());
         if (touch) {
@@ -373,6 +375,38 @@ const SUITES = {
     const q = await c.newPage(); await q.goto(PAGE); await sleep(5000);
     ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
+  },
+  // the timeline: a big DeskBot drives a neon trace on the floor as the page scrolls; copper pads light as it passes
+  async route(b) {
+    const p = await open(b);
+    await p.waitForFunction(() => window.__route && window.__route.bot && window.__scene.getObjectByName('deskbot-roamer'), null, { timeout: 30000 }).catch(() => {});
+    if (!await p.evaluate(() => !!(window.__route && window.__route.bot))) { ok('big DeskBot exists', false, 'window.__route.bot missing'); await p.close(); return; }
+    // u = how far through the timeline section the page is (0 at its start, 1 at its end)
+    const at = async (u) => { await p.evaluate((u) => { const s = document.getElementById('timeline'), top = s.getBoundingClientRect().top + scrollY; scrollTo({ top: top + u * (s.offsetHeight - innerHeight), behavior: 'instant' }); }, u); await sleep(1800); };
+    const st = () => p.evaluate(() => { const R = window.__route, c = window.__cc.camera, bp = R.bot.getWorldPosition(R.bot.position.clone());
+      return { vis: R.bot.visible, scale: R.bot.scale.x, roam: window.__scene.getObjectByName('deskbot-roamer').scale.x, s: R.s, pos: bp.toArray(), cam: c.position.toArray(),
+        lit: R.pads.map((d) => !!d.userData.lit), trace: R.trace.visible, col: R.trace.material.uniforms.uColor.value.toArray(),
+        tags: [...document.querySelectorAll('#tags .tag')].filter((t) => t.classList.contains('on') || (t.style.opacity !== '0' && t.style.visibility !== 'hidden' && t.offsetParent && getComputedStyle(t).opacity > 0.1)).length,
+        yb: document.querySelectorAll('#tlYears button').length }; });
+    await toStop(p, 0); await sleep(1200);
+    const off = await st();
+    ok('big DeskBot hidden away from the timeline', !off.vis, JSON.stringify(off.vis));
+    await at(0.15); const a = await st();
+    await at(0.7); const c = await st();
+    ok('big DeskBot is over 3x a roaming one', a.scale > a.roam * 3, `${a.scale} vs ${a.roam}`);
+    ok('it moves forward with the scroll', a.vis && c.vis && c.s > a.s + 0.2, JSON.stringify([a.s, c.s]));
+    ok('the trace glows neon blue', a.trace && a.col[2] > 0.8 && a.col[2] > a.col[0] * 2, JSON.stringify(a.col));
+    ok('pads light as it passes', c.lit[0] && !c.lit[c.lit.length - 1] && c.lit.filter(Boolean).length > a.lit.filter(Boolean).length, JSON.stringify([a.lit, c.lit]));
+    ok('the camera follows from behind and above', Math.hypot(c.cam[0] - c.pos[0], c.cam[2] - c.pos[2]) < 3.5 && c.cam[1] > c.pos[1] + 0.6, JSON.stringify([c.cam, c.pos]));
+    ok('one caption at most', c.tags <= 1, String(c.tags));
+    ok('a year bar', c.yb >= 5, String(c.yb));
+    // a year jumps the route to its first milestone
+    await p.click('#tlYears button[data-year="2024"]'); await sleep(2000);
+    const y = await st(), k24 = await p.evaluate(() => window.__route.years.indexOf('2024'));
+    // 2024 has two milestones (k24, k24 + 1); the 2025 one is not reached yet
+    ok('year button jumps to its milestone', k24 > 0 && y.lit[k24] && !y.lit[k24 + 2], JSON.stringify([k24, y.lit]));
+    ok('no page errors (route)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
   },
   // the awards and jobs chapters (site7 writes them into public/lab.html): no line said twice, one action per award, short job notes
   async copy(b) {

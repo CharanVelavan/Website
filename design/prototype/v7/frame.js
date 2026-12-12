@@ -230,6 +230,8 @@ function homeFrame(dt, t, sp) {
     if (lift < 0.01 || sp > 1.2 || !base) { c.style.transform = ''; c.style.opacity = ''; return; }
     if (!o) { c.style.opacity = String(1 - e); c.style.transform = `scale(${1 - 0.2 * e})`; return; }
     const target = project(wpos(o[0], o[1])), cy = base.y - scrollY;
+    // an object off the screen (the camera low in the lab, or past it) gets a fade, not a flight thousands of px away
+    if (!target.vis) { c.style.opacity = String(1 - e); c.style.transform = `scale(${1 - 0.2 * e})`; return; }
     c.style.transform = `translate(${(target.x - base.x) * e}px, ${(target.y - cy) * e}px) scale(${1 - 0.86 * e})`; c.style.opacity = String(1 - e * e);
   });
   // the drone rests on the bench
@@ -243,7 +245,8 @@ function homeFrame(dt, t, sp) {
   const labCard = phone && innerWidth <= 400 && labCardEl.classList.contains('in') ? labCardEl.offsetHeight : 0, rest = labCard ? Math.min(0.44, 0.6 * (labCard / innerHeight + 0.06)) : 0.44;
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
   setView({ x: 0, y: 0, w: innerWidth, h: innerHeight }, 0, phone ? 60 : 38, phone ? innerHeight * phRise * clamp01((sp - 0.3) / 0.5) : 0);
-  const cam = LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp);
+  // in the timeline the camera chases the big DeskBot along its route (route.js)
+  const cam = routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp));
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);
@@ -260,10 +263,12 @@ function homeFrame(dt, t, sp) {
   });
   spinProps(dt, front >= 0 && plinths[front].id === 'ba' && !reduced ? 0.06 : 0);
   // the track draws itself as the camera rises, then the pins come up in year order, 40ms apart
-  const tlOn = sp > RN + 0.5 && sp < RN + 1.6, draw = reduced ? 1 : clamp01((sp - RN - 0.3) / 0.5);
+  // in the lab, route.js draws the timeline (the neon trace, pads and one caption); the old dashed track and pins stay off
+  const routeOwns = layId === 'lab' && document.body.classList.contains('route-on');
+  const tlOn = !routeOwns && sp > RN + 0.5 && sp < RN + 1.6, draw = reduced ? 1 : clamp01((sp - RN - 0.3) / 0.5);
   if (tlOn && tlT0 < 0) tlT0 = t; if (!tlOn) tlT0 = -1;
   tlLine.material.opacity = tlOn ? 1 : 0; tlLine.geometry.setDrawRange(0, Math.ceil(tlLine.geometry.attributes.position.count * draw));
-  pins.forEach((p, k) => { const age = tlOn && draw > 0.98 ? t - tlT0 - k * 0.04 : -1, lit = reduced ? tlOn : age > 0; p.visible = lit; p.scale.setScalar(reduced ? 1 : 0.6 + 0.4 * (1 - Math.pow(1 - clamp01(age / 0.18), 3))); place(pinTags[k], wpos(p, V3(0, p.userData.top, 0)), lit && age > 0.1); pinTags[k].style.pointerEvents = lit ? 'auto' : 'none'; });
+  if (routeOwns) pins.forEach((p) => { p.visible = false; }); else pins.forEach((p, k) => { const age = tlOn && draw > 0.98 ? t - tlT0 - k * 0.04 : -1, lit = reduced ? tlOn : age > 0; p.visible = lit; p.scale.setScalar(reduced ? 1 : 0.6 + 0.4 * (1 - Math.pow(1 - clamp01(age / 0.18), 3))); place(pinTags[k], wpos(p, V3(0, p.userData.top, 0)), lit && age > 0.1); pinTags[k].style.pointerEvents = lit ? 'auto' : 'none'; });
   sun.position.set(4, 8, 5); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   setLook(!darkTheme); scene.fog.near = 9; scene.fog.far = 70;
   Sound.update({ hum: 0, ticks: 0, water: 0 }, t);
