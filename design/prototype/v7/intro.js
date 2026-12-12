@@ -50,7 +50,7 @@ const origin = document.createElement('div');
 origin.className = 'intro-origin';
 const opening = { start: performance.now(), glide: 0, y: 0 };
 if (!reduced) {
-  document.body.classList.add('flow');
+  document.body.classList.add('lab-flow');
   introPhoto.replaceWith(origin);
   profile.querySelector('img').replaceWith(introPhoto);
   new ResizeObserver(() => {
@@ -105,6 +105,9 @@ function introFrame(rawDt) {
   if (!reduced && (INTRO.q !== q || introLayoutDirty && q < 1)) portraitFrame(top, q);
   INTRO.q = q;
   if (reduced || q > 0.72) startCounts();
+  const t = clock.elapsedTime, k = reduced ? 0 : damp(5, Math.min(rawDt, 0.05));
+  introPtr.x += (introPtr.tx - introPtr.x) * k;
+  introPtr.y += (introPtr.ty - introPtr.y) * k;
   if (q === 1) { INTRO.on = false; return; }
   const pin = introPin.getBoundingClientRect();
   INTRO.on = q < 0.55 && pin.bottom > 0 && pin.top < H;
@@ -114,9 +117,6 @@ function introFrame(rawDt) {
   if (pin.top !== 0) introCam.setViewOffset(innerWidth, H, 0, -pin.top, innerWidth, H);
   else introCam.clearViewOffset();
   introCam.updateMatrixWorld();
-  const t = clock.elapsedTime, k = reduced ? 0 : damp(5, Math.min(rawDt, 0.05));
-  introPtr.x += (introPtr.tx - introPtr.x) * k;
-  introPtr.y += (introPtr.ty - introPtr.y) * k;
   const drift = smoothstep(q, 0.06, 0.55);
   for (const model of INTRO.objects) {
     const enter = document.body.classList.contains('playing') ?

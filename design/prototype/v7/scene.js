@@ -33,11 +33,12 @@ function stripTo(el, last = el) {
   if (bot <= top) return false;
   renderer.setScissor(0, H - bot, innerWidth, bot - top); renderer.setScissorTest(true); return true;
 }
-// a page's own camera draws into its stage element's box (the scissor keeps it inside the page's strip)
+// Use the slot's own scissor even when the lab occupies another strip of the screen.
 function stageView(el, cam) {
   const r = el.getBoundingClientRect(), H = innerHeight;
   if (r.bottom <= 0 || r.top >= H || r.width < 1 || r.height < 1) return false;
   renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
+  renderer.setScissor(r.left, H - r.bottom, r.width, r.height); renderer.setScissorTest(true);
   if (Math.abs(cam.aspect - r.width / r.height) > 1e-4) { cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); }
   return true;
 }

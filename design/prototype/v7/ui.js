@@ -176,7 +176,7 @@ document.getElementById('termForm').addEventListener('submit', (e) => {
     const c = CASES[route || 'ba'], sec = c.secs.find((s) => s.id === a && s.id !== 'cs');
     if (sec) { term.hidden = true; if (!route) openProject('ba', null, sec.id); else gotoSec(sec.id); termPrint(`→ ${c.name} · ${sec.id}`); return; }
     if (homeIds.includes(a)) { term.hidden = true; if (route) leaveProject(a); else go(a); termPrint('→ ' + a); return; }
-    termPrint('not found: ' + a + "   (try: ls, open nephele, goto lab | experience | contact, goto build | arch | results)"); return;
+    termPrint('not found: ' + a + "   (try: ls, open nephele, goto intro | lab | contact, goto build | arch | results)"); return;
   }
   const f = CMDS[cmd]; const out = f ? f() : `command not found: ${cmd}`; if (out) termPrint(out);
 });

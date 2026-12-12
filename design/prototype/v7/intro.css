@@ -129,30 +129,31 @@ body.playing .intro-foot { animation-delay: 620ms; }
   .intro-pin { position: relative; }
   body.playing :is(.iname, .isub, .icreds, .intro-foot) { animation: none; }
 }
-body.flow .intro { height: 200svh; margin-bottom: -100svh; }
-body.flow .hero-pin { position: sticky; top: var(--pin-top, 0px); }
-body.flow .intro-origin { visibility: hidden; transform: none; }
-body.flow .profile .intro-photo {
+body.lab-flow .intro { height: 200svh; margin-bottom: -100svh; }
+body.lab-flow .hero-pin { position: sticky; top: var(--pin-top, 0px); }
+body.lab-flow .intro-origin { visibility: hidden; transform: none; }
+body.lab-flow .profile .intro-photo {
   position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto;
   transform-origin: top left; border-radius: inherit; box-shadow: none; transform: none;
 }
-body.flow .profile .intro-photo img { object-position: 50% 22%; }
-body.flow .profile .intro-photo figcaption, body.flow .profile .intro-photo::after { opacity: var(--caption, 0); }
-body.flow .profile::after, body.flow .profile .id { opacity: var(--reveal, 1); }
-body.flow .hero.arriving .profile {
+body.lab-flow .profile .intro-photo img { object-position: 50% 22%; }
+body.lab-flow .profile .intro-photo figcaption, body.lab-flow .profile .intro-photo::after { opacity: var(--caption, 0); }
+body.lab-flow .profile::after, body.lab-flow .profile .id { opacity: var(--reveal, 1); }
+body.lab-flow .hero.arriving .profile {
   background: transparent; box-shadow: none; overflow: visible; transform: none; transition: none; z-index: 1;
 }
-body.flow .arriving .profile .intro-photo { box-shadow: 0 24px 64px -18px rgba(17,17,17,.35); }
-body.flow .arriving :is(.aside > :not(.profile), .work, .cue) { opacity: var(--reveal); }
-body.flow .intro-copy, body.flow .intro-foot { opacity: var(--copy, 1); }
-body.flow .hero[inert], body.flow .intro[inert] * { pointer-events: none; }
-body.flow .hero.flying { overflow: clip; }
-body.flow .flying :is(.aside, .work-top, .work-head, .cue, .cap, .bot-tile > :not(.ph), .nowc, .live) { opacity: var(--labels); }
-body.flow .flying .cell { transition: none; rotate: none !important; }
-body.flow .flying .ph img { transform: none; }
+body.lab-flow .arriving .profile .intro-photo { box-shadow: 0 24px 64px -18px rgba(17,17,17,.35); }
+body.lab-flow .arriving :is(.aside > :not(.profile), .work, .cue) { opacity: var(--reveal); }
+body.lab-flow .intro-copy, body.lab-flow .intro-foot { opacity: var(--copy, 1); }
+body.lab-flow .hero[inert], body.lab-flow .intro[inert] * { pointer-events: none; }
+body.lab-flow .hero.flying { overflow: clip; }
+body.lab-flow .flying :is(.aside, .work-top, .work-head, .cue, .cap, .bot-tile > :not(.ph), .nowc, .live) { opacity: var(--labels); }
+body.lab-flow .flying .cell { transition: none; rotate: none !important; }
+body.lab-flow .flying .ph { transition: none; }
+body.lab-flow .flying .ph img { transform: none; }
 @media (min-width: 861px) and (min-height: 501px) {
-  body.flow .hero { margin-bottom: -100svh; }
-  body.flow .hero::after { content: ""; display: block; height: 100svh; }
+  body.lab-flow .hero { margin-bottom: -100svh; }
+  body.lab-flow .hero::after { content: ""; display: block; height: 100svh; }
 }
 
 .endterm .know-more {
@@ -165,7 +166,7 @@ body.flow .flying .ph img { transform: none; }
   .endterm .know-more span { transition: transform var(--dur-2) var(--ease-out); }
   .endterm .know-more:is(:hover, :focus-visible) span { transform: translateX(4px); }
 }
-body.flow .hero.landed { visibility: hidden; }
-body.flow .intro[inert] .intro-models { visibility: hidden; }
-body.flow .intro[inert] .intro-foot { animation: none; }
-body.flow .hero-pin { overflow-anchor: none; }
+body.lab-flow .hero.landed { visibility: hidden; }
+body.lab-flow .intro[inert] .intro-models { visibility: hidden; }
+body.lab-flow .intro[inert] .intro-foot { animation: none; }
+body.lab-flow .hero-pin { overflow-anchor: none; }
