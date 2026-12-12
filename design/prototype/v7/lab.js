@@ -56,40 +56,48 @@ function stopKey(name) {
 }
 
 // ---------- the room: the baked model, plus invisible stand-ins to pick, walk on and bump into ----------
-const labRoom = { walls: [], walkables: [], picks: [], nodes: {}, mats: [], ready: false, mixer: null, clipDur: 5, baT: 0, base: {} };
+const labRoom = { walls: [], walkables: [], picks: [], nodes: {}, mats: [], baked: [], ready: false, mixer: null, clipDur: 5, baT: 0, base: {} };
+// the room decodes with its own Draco and KTX2 workers, shut (loader.shut) once it's on the GPU
+async function roomLoader() {
+  const draco = new DRACOLoader().setDecoderPath(dracoLoader.decoderPath);
+  const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+  if (LAB_GLB.includes('-phone')) {
+    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
+    // the formats come from the context's extension list, read in the page. detectSupport would ask for six extensions,
+    // and a first getExtension is a blocking round trip to the GPU process: 18-30 ms on a phone while the bays load. Only
+    // the format used gets enabled, when the first atlas uploads. three 0.160's own pick is off too: it sorts its format
+    // list in place for UASTC, so ETC1S took BC7 (16 bytes a block) on phones with it. The atlases are RGB, and ETC2
+    // holds ETC1S exactly at half the bytes to upload and half the GPU memory, so the desktop formats count only without it
+    const exts = renderer.getContext().getSupportedExtensions() || [], has = (e) => exts.includes(e), etc2 = has('WEBGL_compressed_texture_etc');
+    const ktx2 = new KTX2Loader().setWorkerLimit(2).setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
+    ktx2.workerConfig = { astcSupported: has('WEBGL_compressed_texture_astc'), etc1Supported: false, etc2Supported: etc2, dxtSupported: !etc2 && has('WEBGL_compressed_texture_s3tc'), bptcSupported: !etc2 && has('EXT_texture_compression_bptc'), pvrtcSupported: false };
+    loader.setKTX2Loader(ktx2);
+  }
+  loader.shut = () => { draco.dispose(); if (loader.ktx2Loader) loader.ktx2Loader.dispose(); };
+  return loader;
+}
+// fetched whole rather than through loader.load, whose progress stream copies the 10 MB file chunk by chunk on the main thread
+function fetchRoom(loader, url, done) {
+  return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then((buf) => loader.parse(buf, THREE.LoaderUtils.extractUrlBase(url), (gltf) => done(gltf, loader), (err) => console.warn('lab model', err))).catch((err) => console.warn('lab model', err));
+}
 function buildRoom(g) {
   const inv = new THREE.MeshBasicMaterial({ visible: false });
   const proxy = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), inv); m.position.set(x, y, z); g.add(m); return m; };
   labRoom.walkables = [proxy(7.0, 0.02, 5.2, 0, -0.01, 0), proxy(7.0, 0.02, 0.8, 0, 0.89, -2.2), proxy(0.8, 0.02, 3.6, -3.1, 0.89, -0.4), proxy(0.8, 0.02, 3.6, 3.1, 0.89, -0.4)];
   labRoom.walls = [proxy(7.3, 2.8, 0.15, 0, 1.4, -2.675), proxy(0.15, 2.8, 5.35, -3.575, 1.4, 0), proxy(0.15, 2.8, 5.35, 3.575, 1.4, 0)];
   Object.entries(EXHIBITS).forEach(([id, e]) => { const [a, b] = e.box; const m = proxy(b[0] - a[0] + 0.06, b[1] - a[1] + 0.04, b[2] - a[2] + 0.06, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.userData.id = id; labRoom.picks.push(m); });
-  // the room decodes with its own Draco and KTX2 workers, shut once it's on the GPU: their WebAssembly heaps grow to fit
-  // the 8K atlases and never shrink (about 400 MB on a phone). The bays keep the shared Draco decoder
-  const roomDraco = new DRACOLoader().setDecoderPath(dracoLoader.decoderPath);
-  const loader = new GLTFLoader(); loader.setDRACOLoader(roomDraco);
+  // the room's own decoders: their WebAssembly heaps grow to fit the 8K atlases and never shrink (about 400 MB on a phone)
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   // the hero paints first: the room is fetched once the page is idle. Phones get the KTX2 set (half size, GPU-compressed)
   const start = async () => {
-    if (LAB_GLB.includes('-phone')) {
-      const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
-      // the formats come from the context's extension list, read in the page. detectSupport would ask for six extensions,
-      // and a first getExtension is a blocking round trip to the GPU process: 18-30 ms on a phone while the bays load. Only
-      // the format used gets enabled, when the first atlas uploads. three 0.160's own pick is off too: it sorts its format
-      // list in place for UASTC, so ETC1S took BC7 (16 bytes a block) on phones with it. The atlases are RGB, and ETC2
-      // holds ETC1S exactly at half the bytes to upload and half the GPU memory, so the desktop formats count only without it
-      const exts = renderer.getContext().getSupportedExtensions() || [], has = (e) => exts.includes(e), etc2 = has('WEBGL_compressed_texture_etc');
-      const ktx2 = new KTX2Loader().setWorkerLimit(2).setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
-      ktx2.workerConfig = { astcSupported: has('WEBGL_compressed_texture_astc'), etc1Supported: false, etc2Supported: etc2, dxtSupported: !etc2 && has('WEBGL_compressed_texture_s3tc'), bptcSupported: !etc2 && has('EXT_texture_compression_bptc'), pvrtcSupported: false };
-      loader.setKTX2Loader(ktx2);
-    }
-    // fetched whole rather than through loader.load, whose progress stream copies the 10 MB file chunk by chunk on the main thread
-    fetch(LAB_GLB).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then((buf) => loader.parse(buf, THREE.LoaderUtils.extractUrlBase(LAB_GLB), onRoom, (err) => console.warn('lab model', err))).catch((err) => console.warn('lab model', err));
+    const loader = await roomLoader();
+    fetchRoom(loader, LAB_GLB, onRoom);
   };
   // the room's reflection map, baked offline (tools/envbake.js) and decoded off the main thread; null falls back to capturing it here
   let envP = Promise.resolve(null);
   (window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 200))(() => { if (!ENV_BAKE) envP = loadEnv(); start(); });
-  const onRoom = async (gltf) => {
+  const onRoom = async (gltf, loader) => {
 
     const glossy = [], glass = [];
     gltf.scene.traverse((o) => {
@@ -100,7 +108,7 @@ function buildRoom(g) {
         if (!ga.normal) o.geometry.computeVertexNormals(); o.renderOrder = 2;
         o.material = new THREE.MeshPhysicalMaterial({ color: m.color, transparent: true, opacity: m.opacity, roughness: 0.04, metalness: 0, depthWrite: false, fog: false, envMapIntensity: 0.6 }); glass.push(o);
       } else {
-        if (m.map) m.map.anisotropy = aniso; o.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false, fog: false }); labRoom.mats.push(o.material);
+        if (m.map) m.map.anisotropy = aniso; o.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false, fog: false }); labRoom.mats.push(o.material); labRoom.baked.push(o);
         if (ga.color && ga.normal) { o.geometry.setAttribute('gloss', ga.color); o.geometry.deleteAttribute('color'); glossy.push(o); }
       }
     });
@@ -108,11 +116,12 @@ function buildRoom(g) {
     // in one piece), then the reflection map, then the shaders and vertex buffers, so the first lab frame doesn't stall
     const maps = new Set(); gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) maps.add(o.material.map); });
     for (const t of maps) { if (t.isCompressedTexture) await uploadInBands(t); else renderer.initTexture(t); }
-    roomDraco.dispose(); if (loader.ktx2Loader) loader.ktx2Loader.dispose();
+    loader.shut();
     let env = await envP;
     if (env) { await nextFrame(); renderer.initTexture(env); } else env = captureEnv(gltf.scene);
     addGloss(env, glossy, glass);
     g.add(gltf.scene);
+    splitNepheleBodies();
     await warmRoom(gltf.scene);
     // the moving parts remember where they rest
     ['ne2_head', 'ne3_head', 'wb_boat', 'ss_boat', 'sw_fleet', 'sa_halo', 'tz_holder'].forEach((n) => { const o = labRoom.nodes[n]; if (o) labRoom.base[n] = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }; });
@@ -123,11 +132,42 @@ function buildRoom(g) {
     }
     { const lk = looked; looked = false; tintRoom(); looked = lk; } // the first tint is instant
     labRoom.ready = true; document.body.classList.add('lab-ready'); startDeskBots(g);
+    if (isDark()) loadNight();
   };
 }
 // dark mode: the day bake dimmed to a cool night until the night bake exists (design/plan/v9-lab-plan.md 4.2)
 const ROOM_NIGHT = '#7A8296';
-function tintRoom() { const hex = isDark() ? ROOM_NIGHT : '#FFFFFF'; labRoom.mats.forEach((m) => toColor(m.color, hex)); }
+// dark mode draws the night bake (design/blender/night.py): its atlases and UVs go onto the same meshes, matched by
+// name. It is fetched the first time the theme turns dark; until then, and for any mesh it lacks, the day bake is tinted
+const NIGHT_GLB = LAB_GLB.replace(/\.glb$/, '-night.glb');
+let night = null;
+function loadNight() {
+  if (night || !labRoom.ready) return;
+  night = 'loading';
+  roomLoader().then((loader) => fetchRoom(loader, NIGHT_GLB, (gltf) => {
+    loader.shut();
+    const by = new Map(); gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) by.set(o.name, o); });
+    night = new Map();
+    for (const o of labRoom.baked) {
+      const n = by.get(o.name), uv = n?.geometry.attributes.uv;
+      if (!uv || uv.count !== o.geometry.attributes.uv.count) continue;
+      night.set(o, { map: n.material.map, uv, dayMap: o.material.map, dayUv: o.geometry.attributes.uv });
+    }
+    for (const { map } of night.values()) renderer.initTexture(map);
+    tintRoom();
+  }));
+}
+function tintRoom() {
+  const dark = isDark();
+  if (dark) loadNight();
+  const swap = night instanceof Map ? night : null;
+  labRoom.baked.forEach((o) => {
+    const n = swap?.get(o), lit = dark && n;
+    if (n) { o.material.map = lit ? n.map : n.dayMap; o.geometry.setAttribute('uv', lit ? n.uv : n.dayUv); }
+    toColor(o.material.color, !dark || lit ? '#FFFFFF' : ROOM_NIGHT);
+  });
+  window.__night = swap ? [...swap].filter(([o, n]) => o.material.map === n.map).length : 0;
+}
 themeHooks.push(tintRoom); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tintRoom);
 // A compressed atlas goes to the GPU a band of rows at a time, about 1 MB a frame: in one piece a 4096 atlas held a
 // phone's main thread for a quarter second while the hero played. The finished texture is handed to three as uploaded.
@@ -316,7 +356,7 @@ const EX = { on: false, w: 0, anchor: 0, focus: null };
 const ENTER = { on: false, y: 0 };
 // the page position explore started from: a real scroll moves it, a stale scroll reading (phones, right after a jump) does not
 let hoverId = null, lastCam = { pos: V3(0, 5, 8), look: V3() };
-const labRange = (sp) => !route && layId === 'lab' && sp > 0.75 && sp < TOUR.length + 0.35;
+const labRange = (sp) => !route && layId === 'lab' && !beforeLab && sp < TOUR.length + 0.35;
 function enterExplore() {
   if (EX.on) return;
   lookFrom(lastCam.pos, lastCam.look, false); cc.update(0);
@@ -327,6 +367,11 @@ const tmpP = V3(), tmpT = V3();
 function labCamera(cam, dt, sp) {
   // any scroll hands the camera back to the tour, from wherever the visitor walked (not inside: the page is held still there)
   if (!ENTER.on && EX.on && (!labRange(sp) || Math.abs(scrollY - EX.anchor) > 24)) leaveExplore();
+  if (beforeLab && (EX.w || camera.zoom !== 1)) {
+    EX.w = 0;
+    cc.zoomTo(1, false);
+    camera.zoom = 1;
+  }
   let out = cam;
   if (EX.on || EX.w > 0.001) {
     cc.update(dt); cc.getPosition(tmpP, false); cc.getTarget(tmpT, false);
@@ -358,12 +403,19 @@ function selectProject(id) {
 const walkRay = new THREE.Raycaster(), walkNdc = new THREE.Vector2();
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 40), new THREE.MeshBasicMaterial({ color: SLOT.link, transparent: true, opacity: 0, depthWrite: false })); marker.rotation.x = -Math.PI / 2; scene.add(marker);
 // what the pointer is over: any exhibit, the coming-soon crates included
-function pickLab(e) {
+function hitLab(e) {
   walkNdc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); walkRay.setFromCamera(walkNdc, camera);
-  const hit = walkRay.intersectObjects(labRoom.picks, false)[0]; return hit ? hit.object.userData.id : null;
+  return walkRay.intersectObjects(labRoom.picks, false)[0];
 }
-// inside the lab, the drone itself flies (its label still opens the overview)
-function labTap(e) { if (piloting()) return; const id = pickLab(e); if (id === 'ba' && ENTER.on && labRoom.nodes.ba_drone) takeControl('drone'); else if (id) selectProject(id); else navTap(e); }
+function labTap(e) {
+  if (controllingCraft()) return;
+  const hit = hitLab(e), id = hit?.object.userData.id, target = pickDrive(hit);
+  if (target) takeDrive(target);
+  else if (hubTap(e)) return;
+  else if (id === 'ba' && ENTER.on && labRoom.nodes.ba_drone) takeControl('drone');
+  else if (id) selectProject(id);
+  else navTap(e);
+}
 // drag to look round, pinch or ctrl + scroll to zoom; a plain scroll still moves the page (the tour)
 const lptr = new Map(); let ldrag = null, lpinch = 0;
 canvas.addEventListener('pointerdown', (e) => {
@@ -376,19 +428,25 @@ addEventListener('pointermove', (e) => {
   if (lptr.size === 2 && lpinch) { const [a, b] = [...lptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); enterExplore(); cc.zoom((d - lpinch) * 0.004, false); lpinch = d; return; }
   if (ldrag && e.pointerId === ldrag.id) {
     const dx = e.clientX - ldrag.x, dy = e.clientY - ldrag.y; ldrag.x = e.clientX; ldrag.y = e.clientY; ldrag.moved += Math.abs(dx) + Math.abs(dy);
-    if (ldrag.moved > 4 && piloting()) { PILOT.yaw -= dx * 0.006; return; }
+    if (ldrag.moved > 4 && controllingCraft()) { if (piloting()) PILOT.yaw -= dx * 0.006; return; }
     if (ldrag.moved > 4) { enterExplore(); cc.rotate(-dx * 0.0038, -dy * 0.003, true); canvas.classList.add('grabbing'); }
     return;
   }
   if (!labRange(window.__p || 0)) return;
-  if (e.target === canvas) { hoverId = pickLab(e); canvas.style.cursor = hoverId ? 'pointer' : 'grab'; navHover(hoverId ? null : e); } else { hoverId = null; navHover(null); }
+  if (e.target === canvas && !driving()) {
+    const hit = hitLab(e), target = pickDrive(hit);
+    hoverId = hit?.object.userData.id || null;
+    const bot = hubHover(e);
+    canvas.style.cursor = hoverId || target || bot ? 'pointer' : 'grab';
+    navHover(hoverId || target ? null : e);
+  } else { hoverId = null; navHover(null); hubShow(null); }
 });
 const lend = (e) => { lptr.delete(e.pointerId); if (lptr.size < 2) lpinch = 0; if (ldrag && e.pointerId === ldrag.id) { ldrag = null; canvas.classList.remove('grabbing'); } };
 addEventListener('pointerup', lend); addEventListener('pointercancel', lend);
 canvas.addEventListener('wheel', (e) => { if (!labRange(window.__p || 0) || !e.ctrlKey) return; e.preventDefault(); enterExplore(); cc.zoom(-e.deltaY * 0.002, true); }, { passive: false });
 // keys: ← → turn, and ↑ ↓ walk once you are exploring (before that they scroll the tour); + − zoom
 addEventListener('keydown', (e) => {
-  if (!labRange(window.__p || 0) || piloting() || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
+  if (!labRange(window.__p || 0) || controllingCraft() || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
   if (e.key === 'Escape' && panelEl.classList.contains('on') && lightbox.hidden) { closePanel(true); return; }
   if (!EX.on && panelEl.dataset.tour && panelEl.classList.contains('on') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const s = TOUR.indexOf(panelEl.dataset.id) + (e.key === 'ArrowLeft' ? -1 : 1); if (s >= 0 && s < TOUR.length) { e.preventDefault(); scrollToStop(s); } return; }
   const turn = { ArrowLeft: 0.22, ArrowRight: -0.22 }[e.key], walk = { ArrowUp: 0.45, ArrowDown: -0.45 }[e.key], zoom = { '+': 0.6, '=': 0.6, '-': -0.6 }[e.key];
@@ -412,11 +470,12 @@ function labFrame(dt, t, sp, front) {
   const ctr = EX.on ? cc.getTarget(tmpT, false) : null, frontId = front >= 0 ? plinths[front].id : null;
   labLife(dt, t, inLab ? (EX.on ? hoverId || EX.focus : near ? frontId : null) : null);
   if (inLab) stepDeskBots(dt);
+  hubFrame(dt, t, inLab);
   tourPanel(inLab && !EX.on && near && CASES[stop] ? stop : null, k);
   if (!inLab && !gridEl.hidden) toggleGrid(false);
   Object.entries(labTags).forEach(([id, el]) => {
     let show = false, hot = false;
-    if (inLab) {
+    if (inLab && !driving()) {
       if (EX.on) { hot = id === hoverId || id === EX.focus; show = hot || (!EX.focus && anchorOf(id).distanceTo(ctr) < 3.4); }
       else if (wide || (shelf && SHELF_IDS.includes(id))) show = true;
       else if (near && id === frontId) { show = true; hot = true; }

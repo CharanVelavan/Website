@@ -35,3 +35,34 @@ if (!reduced) {
   // case studies write their tabs on demand
   new MutationObserver(() => watch(document.getElementById('proj'))).observe(document.getElementById('proj'), { childList: true, subtree: true });
 }
+
+// Delegation survives bento rebuilds and project controls created on demand.
+// Individual rotate/translate properties leave the lab's scroll transforms intact.
+{
+  const fine = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  let active;
+  function reset() {
+    if (!active) return;
+    active.style.removeProperty('rotate');
+    active.style.removeProperty('translate');
+    active = null;
+  }
+  function follow(e) {
+    if (!fine.matches || e.pointerType === 'touch') return;
+    const el = e.target.closest('.bento a.cell, .btn.primary');
+    if (el !== active) reset();
+    if (!el) return;
+    active = el;
+    const r = el.getBoundingClientRect();
+    const x = 2 * (e.clientX - r.left) / r.width - 1, y = 2 * (e.clientY - r.top) / r.height - 1;
+    const distance = Math.hypot(x, y), scale = 6 / Math.max(1, distance);
+    if (el.classList.contains('cell')) el.style.rotate = distance ? `${-y} ${x} 0 ${distance * scale}deg` : 'none';
+    else el.style.translate = `${x * scale}px ${y * scale}px`;
+  }
+  if (!reduced && !LITE) {
+    document.addEventListener('pointermove', follow);
+    document.addEventListener('pointerout', e => { if (active && !active.contains(e.relatedTarget)) reset(); });
+    fine.addEventListener('change', reset);
+    window.addEventListener('blur', reset);
+  }
+}

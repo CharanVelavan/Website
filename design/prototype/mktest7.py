@@ -1,6 +1,12 @@
 import os, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 s = open('living-lab-v7.html').read()
+# site7 supplies the chapters that the standalone prototype omits.
+if os.path.exists('../../public/lab.html'):
+    home = open('../../public/lab.html').read()
+    start = home.index('<section class="xch" id="achievements"')
+    end = home.index('</section>', home.index('id="experience"', start)) + len('</section>')
+    s = s.replace('<!--@chapters-->', home[start:end].replace('src="/img/', 'src="img/'))
 s = s.replace("drone.rotation.order = 'YXZ';", "drone.rotation.order = 'YXZ'; window.__drone = drone; window.__scene = scene;")
 s = s.replace("const car = { off: 0,", "const car = window.__car = { off: 0,")
 s = s.replace("const LAYS = {};", "const LAYS = window.__lays = {};")
@@ -8,6 +14,7 @@ s = s.replace("let scrollP = 0, smoothP = 0;", "let scrollP = 0, smoothP = 0; wi
 s = s.replace("const NAV = {", "window.__THREE_Raycaster = THREE.Raycaster; const NAV = window.__nav = {")
 s = s.replace("const Tour = {", "const Tour = window.__tour = {")
 s = s.replace("const PILOT_API = {", "window.__THREE_Box3 = THREE.Box3; const PILOT_API = window.__pilot = {")
+s = s.replace("const DRIVE_API = {", "const DRIVE_API = window.__drive = {")
 s = s.replace("const INTRO = {", "const INTRO = window.__intro = {")
 s = s.replace("const EX = { on: false,", "const EX = window.__ex = { on: false,")
 s = s.replace("const cc = new CameraControls(camera);", "const cc = window.__cc = new CameraControls(camera);")

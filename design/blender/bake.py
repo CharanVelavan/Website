@@ -67,6 +67,8 @@ def group_of(o):
         p = p.parent
     if p.name.startswith('proj_'):
         return p.name[5:]
+    if p.name == 'bots':  # the bots draw live; their props (a lead, a coil) bake with the furniture
+        return 'furniture' if o.name.endswith(('_lead', '_coil')) else None
     cols = {c.name for c in o.users_collection}
     if cols & {'room', 'outside'}:
         return 'room'
@@ -98,7 +100,8 @@ print('meshes', len(meshes))
 
 # lights and the outside backdrop are baked; glass is drawn live
 glass = [o for o in meshes if is_glass(o)]
-bakeable = [o for o in meshes if not is_glass(o)]
+# the DeskBots at work (bots.py) only cast light and shadow here: the page draws them live at the same spots
+bakeable = [o for o in meshes if not is_glass(o) and group_of(o)]
 groups = {}
 for o in bakeable:
     groups.setdefault(group_of(o), []).append(o)
@@ -345,7 +348,8 @@ for name, objs in groups.items():
         if sd > 0.04 and 0.02 < mean < 0.95:
             break
         print('FLAT %s on %s (mean %.3f, sd %.3f), baking again' % (name, dev, mean, sd), flush=True)
-        D.images.remove(im)
+        if dev == 'GPU':
+            D.images.remove(im)
     sc.cycles.device = 'GPU'
     # the big atlases show the bake's grain at this size: denoise them (denoise.py). The project atlases keep theirs,
     # since they carry screens and printed text a denoiser would soften
@@ -479,6 +483,12 @@ for o in D.objects:
         fwd = o.matrix_world.to_3x3() @ Vector((0, -1, 0))
         meta['projects'][pid] = {'pos': three(o.matrix_world.translation), 'center': three((lo + hi) / 2), 'min': three(lo), 'max': three(hi),
                                  'facing': three(fwd)}
+meta['bots'] = {}
+for o in D.objects:
+    if o.parent and o.parent.name == 'bots' and o.type == 'EMPTY':
+        meta['bots'][o.name] = {'pos': three(o.matrix_world.translation), 'scale': round(o['scale'], 3),
+                                'facing': three(o.matrix_world.to_3x3().normalized() @ Vector((1, 0, 0))),
+                                'head': o['head'], 'arms': [o['lift_l'], o['lift_r']]}
 for o in D.objects:
     if o.type == 'CAMERA':
         look = o.matrix_world @ Vector((0, 0, -1))

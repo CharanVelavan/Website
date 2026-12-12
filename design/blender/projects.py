@@ -182,7 +182,9 @@ def nephele(root):
     box('ne3_screen', (0.25, 0.01, 0.155), (0, -0.028, 0), M.screen_off, bev=0.01, parent=head)
     for s in (-1, 1):
         box('ne3_eye', (0.042, 0.006, 0.062), (s * 0.05, -0.034, 0.005), mat('ne3_eye', (0.2, 1.0, 0.4), emis=(0.25, 1.0, 0.45), es=3.0), bev=0.012, seg=4, parent=head)
-    light('ne3_glow', 'POINT', (0, -0.15, 1.43), 2.5, (0.3, 1.0, 0.45), size=0.05, parent=n3)
+    # the glow sits low in front of the body: 0.15 m in front of the screen it showed as a white disc between the eyes
+    glow = light('ne3_glow', 'POINT', (0, -0.45, 1.05), 1.2, (0.3, 1.0, 0.45), size=0.05, parent=n3)
+    glow.visible_glossy = False
 
 
 # ---------------------------------------------------------------- 03 300-UAV swarm

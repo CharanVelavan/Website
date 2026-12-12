@@ -243,8 +243,7 @@ body.grid-open .ringch .card { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #lpanel, #labbar { transition: none; } }
 
 /* ===================== v8: logo strip, achievements and experience (content from src/content/profile.json) =====================
-   Both chapters cover the lab completely: the room is out of view and the 3D stops drawing (frame.js `covered`). They keep
-   the forest palette in either theme, the one deliberate theme switch on the page. Motion arrives in M3 and M4. */
+   Both chapters cover the lab completely: the room is out of view and the 3D stops drawing (frame.js `covered`). */
 .logos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .lgroup { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
 .lgroup small { min-width: 96px; font-size: var(--t1); color: var(--mute); white-space: nowrap; } /* same width, so two stacked rows line up */
@@ -282,8 +281,8 @@ body.grid-open .ringch .card { visibility: hidden; }
 body.proj .tnav { display: none; }
 .wm { font: 600 var(--t2) var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: currentColor; }
 
-.xch { --bg: #111111; --tile: #1C1C1C; --solid: #171717; --line: rgba(255,255,255,.1); --ink: #F2F2F2; --sub: #C4C4C4; --mute: #8F8F8F; --ac: #6F95FF; --ai: #111111;
-  position: relative; z-index: 3; pointer-events: auto; background: var(--bg); color: var(--ink); min-height: 100svh; box-sizing: border-box;
+#experience { --bg: #111111; --tile: #1C1C1C; --solid: #171717; --line: rgba(255,255,255,.1); --ink: #F2F2F2; --sub: #C4C4C4; --mute: #8F8F8F; --ac: #6F95FF; --ai: #111111; }
+.xch { position: relative; z-index: 3; pointer-events: auto; background: var(--bg); color: var(--ink); min-height: 100svh; box-sizing: border-box;
   padding: 96px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
 .xin { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; align-items: flex-start; }
 .xch h2 { margin: 0; font-size: var(--t5); line-height: 1.04; font-weight: 600; max-width: 14ch; }
@@ -293,14 +292,30 @@ body.proj .tnav { display: none; }
 .xch .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .xch img.lg { filter: brightness(0) invert(1); }
 
-/* achievements: the first win leads, the other three sit beside it */
-.wins { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: repeat(3, auto); gap: 16px; }
-.win { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center; background: var(--solid); border-radius: 22px; padding: 12px; }
-.win img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--tile); }
-.win .wt { display: flex; flex-direction: column; gap: 8px; padding-right: 8px; }
-.win.lead { grid-row: 1 / span 3; grid-template-columns: 1fr; align-content: start; padding: 16px; }
-.win.lead img { aspect-ratio: 4 / 3; border-radius: 14px; }
-.win.lead h3 { font-size: var(--t4); }
+/* Centre the end cards with real scrollable space, including without JS. */
+.wins { --width: min(360px, 78vw); width: 100%; box-sizing: border-box; display: flex; gap: 32px;
+  padding-inline: calc((100% - var(--width)) / 2); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.wins.aw-motion { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
+.wins.aw-motion:active { cursor: grabbing; }
+.win { position: relative; isolation: isolate; flex: 0 0 var(--width); min-width: 0; aspect-ratio: 3 / 4; border-radius: 16px;
+  display: flex; align-items: flex-end; overflow: hidden; scroll-snap-align: center; background: #111; color: #fff; }
+.win img, .win::before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.aw-motion img { width: calc(100% / .85); height: calc(100% / .85); inset: calc((100% - 100% / .85) / 2); }
+.win::before { content: ''; z-index: -1; background: linear-gradient(transparent 12%, #08090bd9 54%, #08090bfa); }
+.win .wt { padding: clamp(14px, 5vw, 24px); display: grid; gap: 8px; line-height: 1.3; }
+.win small, .win p { color: #eee; font-size: clamp(13px, 3.6vw, 15px); }
+.win .res { font-size: clamp(34px, 11vw, 52px); line-height: 1; letter-spacing: -.035em; }
+.win h3 { font-size: clamp(17px, 5vw, 21px); }
+.win h3 a { color: inherit; text-decoration: none; }
+.win h3 a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.win .btn, .aw-controls button { display: inline-grid; place-items: center; min-height: 44px; box-sizing: border-box; }
+.win .actions { margin-top: 6px; }
+.aw-controls:not([hidden]) { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: -12px; }
+.aw-controls span { flex: 1; height: 2px; margin-right: 12px; background: var(--line); }
+.aw-controls i { display: block; height: 100%; background: var(--ac); }
+.aw-controls button { width: 44px; border: 0; border-radius: 50%; background: var(--tile); color: var(--ink); font-size: 21px; cursor: pointer; }
+.aw-controls button:disabled { color: var(--mute); cursor: default; }
+.aw-controls button:enabled:hover { background: var(--ac); color: var(--ai); }
 .rail { list-style: none; margin: 0; padding: 0 0 8px; width: 100%; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 .rail li { flex: 0 0 auto; scroll-snap-align: start; }
 .rail a, .rail span { display: flex; flex-direction: column; gap: 4px; width: 240px; min-height: 96px; box-sizing: border-box; padding: 16px; border-radius: 18px; background: var(--tile); color: var(--ink); text-decoration: none; }
@@ -326,8 +341,6 @@ body.proj .tnav { display: none; }
   .logos ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; }
   .logos img.lg { height: calc(20px * var(--s, 1)); max-width: 100%; } .logos .wm { font-size: var(--t1); }
   .xch { padding-block: 72px; } .xin { gap: 24px; }
-  .wins { grid-template-columns: 1fr; grid-template-rows: none; } .win.lead { grid-row: auto; }
-  .win { grid-template-columns: 96px 1fr; }
   .job { grid-template-columns: 1fr; gap: 16px; padding: 16px; } .jp { aspect-ratio: 16 / 10; }
 }
 /* iPad portrait: logo and photo on the left, what I delivered on the right */
@@ -374,6 +387,7 @@ body.piloting.touchy #pad { position: fixed; z-index: 6; left: 0; right: 0; bott
 #pad .thumb { position: relative; width: 50%; height: 100%; display: grid; place-items: center; touch-action: none; pointer-events: auto; }
 #pad .thumb::before { content: ''; position: absolute; width: 132px; height: 132px; border-radius: 50%; background: color-mix(in srgb, var(--solid) 55%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 14%, transparent); backdrop-filter: blur(6px); }
 #pad .thumb i { position: relative; width: 54px; height: 54px; border-radius: 50%; background: var(--ac); box-shadow: 0 6px 18px color-mix(in srgb, var(--ac) 40%, transparent); transition: transform 90ms linear; }
+body.driving #pad .thumb.r { display: none; }
 body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) { body.piloting #exitLab { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; } #pilotHint { top: auto; bottom: calc(204px + env(safe-area-inset-bottom, 0px)); white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; } }
 @media (prefers-reduced-motion: reduce) { #pilotHint, #pad .thumb i { transition: none; } }
@@ -383,3 +397,87 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 .split .w { display: inline-block; opacity: 0; transform: translateY(.35em); transition: opacity 420ms cubic-bezier(.165,.84,.44,1), transform 420ms cubic-bezier(.165,.84,.44,1); transition-delay: calc(var(--i) * 45ms); }
 .split.in .w, section.ch .card.in .split .w { opacity: 1; transform: none; }
 @media print { .split .w { opacity: 1; transform: none; } }
+
+/* the timeline route (route.js): the section is tall so the scroll drives DeskBot; the card stays; the full list stays in the
+   HTML for readers and search, and a year bar replaces it on screen */
+.tly { display: none; }
+body.route-on:not(.lite) #timeline { min-height: 420vh; align-items: flex-start; }
+body.route-on:not(.lite) #timeline .card { position: sticky; top: 14vh; }
+body.route-on:not(.lite) #tlList { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+body.route-on:not(.lite) .tly { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tly button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--tile); color: var(--ink); font: 600 var(--t1) var(--font-body); cursor: pointer; }
+.tly button:hover, .tly button:focus-visible { background: var(--ac); color: var(--ai); }
+@media (max-width: 860px) {
+  body.route-on:not(.lite) #timeline .card { top: calc(64px + env(safe-area-inset-top, 0px)); }
+  body.route-on:not(.lite) #timeline .card p { display: none; }
+  body.route-on:not(.lite) .tly { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bento .row { perspective: 900px; }
+  .bento a.cell { transition: rotate var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
+  :is(#main, body) .btn.primary { transition: translate var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out), background-color var(--dur-2) ease; }
+}
+/* Keep the visible stem and grip, and leave the sheet's close button clear. */
+.tag.link::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: max(100%, 44px); height: 44px; }
+.lp-grab::after { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 112px; height: 44px; }
+
+/* the trophy shelf (trophies.js): the chapter's top is see-through, so the shelf shows above the cards */
+body.trophy-on #achievements { padding-top: 40vh; background: linear-gradient(to bottom, transparent 0, transparent 34vh, var(--bg) 46vh); }
+body.trophy-on #achievements h2 { padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 85%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+body.work-on.lay-lab #experience { padding: 0; background: transparent; }
+body.work-on.lay-lab #experience .xin { max-width: none; }
+body.work-on.lay-lab #experience h2 { position: absolute; z-index: 1; top: calc(72px + env(safe-area-inset-top, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px), calc((100% - 1200px) / 2)); padding: 8px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); font-size: clamp(23px, 3.1vw, 38px); }
+body.work-on.lay-lab .jobs { gap: 0; }
+body.work-on.lay-lab [data-work-stop] { box-sizing: border-box; min-height: 100svh; padding: 59svh 16px 20px;
+  background: linear-gradient(transparent 57svh, var(--bg) 64svh); }
+body.work-on.lay-lab .job { width: min(100%, 520px); box-sizing: border-box; margin-inline: auto; grid-template: none / 1fr;
+  gap: 10px; padding: 16px; line-height: 1.32; }
+body.work-on.lay-lab .job :is(.jh, .jp, .jd) { grid-area: auto; }
+body.work-on.lay-lab .jp:has(.ghost) { display: none; }
+body.work-on.lay-lab .job :is(.jh, .jd, ul) { gap: 5px; }
+body.work-on.lay-lab .job :is(.jh p, li) { font-size: 15px; }
+body.work-on.lay-lab .job .fig { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+body.work-on.lay-lab .job .fig strong { font-size: var(--t3); }
+#experience .actions .btn { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+@media (min-width: 1000px), (min-width: 700px) and (max-height: 500px) {
+  body.work-on.lay-lab [data-work-stop] { padding: 44svh max(24px, env(safe-area-inset-right, 0px), calc((100% - 1320px) / 2)) 20px;
+    background: linear-gradient(transparent 70svh, var(--bg) 86svh); }
+  body.work-on.lay-lab .job { width: min(34vw, 390px); margin-inline: auto 0; }
+}
+
+/* a DeskBot's card (hub.js): what it is doing now, and a bar that fills over each step */
+.tag.botcard { display: grid; gap: 2px; padding: 8px 10px 10px; white-space: normal; width: max-content; max-width: 220px; }
+.tag.botcard b { margin: 0; } .tag.botcard i { color: var(--sub, var(--ink)); } .tag.botcard small { color: var(--acc); font-size: var(--t1); }
+.tag.botcard .bar { display: block; height: 2px; margin-top: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
+.tag.botcard .bar span { display: block; height: 100%; background: var(--acc); transform-origin: left; animation: botstep linear forwards; }
+@keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }
+
+#evidence { padding: 0; min-height: 0; background: transparent; }
+body:not(.evidence-on) .evidence-view, body.lite .evidence-view { display: none; }
+body.evidence-on:not(.lite) #papers { display: block; height: 100vh; }
+.evidence-view { position: sticky; top: 0; height: 100vh; }
+.evidence-view > a { position: absolute; top: 76px; right: 5%; display: grid; place-items: center; min-height: 44px; padding: 0 16px;
+  background: var(--solid); color: var(--ink); border-radius: 24px; font-size: var(--t1); }
+.tag.evidence-tag { inset: auto auto max(24px, env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); padding: 0; width: min(420px, 92vw);
+  white-space: normal; box-shadow: 0 6px 28px #0003; border-radius: 16px; overflow: hidden; }
+.evidence-tag::after { display: none; }
+.evidence-tag > *, #evidence-list li > * { display: flex; flex-direction: column; gap: 6px; padding: 16px; color: inherit; text-decoration: none; }
+.evidence-tag b { margin: 0; }
+.evidence-tag small { color: var(--sub); }
+#evidence-list { background: var(--bg); padding: 80px max(16px, 4vw); }
+#evidence-list ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; width: 100%; padding: 0; margin: 0; list-style: none; }
+#evidence-list li { display: grid; background: var(--tile); border-radius: 16px; line-height: 1.35; }
+#evidence-list a b, .evidence-tag a b { text-decoration: underline; text-underline-offset: .18em; }
+#evidence-list a:hover, .evidence-tag a:hover { color: var(--ac); }
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  body.evidence-on:not(.lite) #papers { height: 500vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag.evidence-tag { transition: none; }
+}
