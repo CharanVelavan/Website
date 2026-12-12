@@ -26,7 +26,7 @@ const toStop = (p, k) => p.evaluate((k) => { const el = document.getElementById(
 const stopNow = (p) => p.evaluate(() => Math.round((window.__p || 0) - 1));
 // wait until frames run and the camera (and a phone's view offset) stops moving; at SwiftShader's few fps a camera ease
 // takes seconds, so a fixed sleep reads a camera still on its way
-const still = (p) => p.evaluate(() => { window.__still = null; }).then(() => p.waitForFunction(() => { const c = __cc.camera.position, y = __cc.camera.projectionMatrix.elements[9],
+const camStill = (p) => p.evaluate(() => { window.__still = null; }).then(() => p.waitForFunction(() => { const c = __cc.camera.position, y = __cc.camera.projectionMatrix.elements[9],
   f = __renderer.info.render.frame, l = window.__still, d = l && f > l.f ? c.distanceTo(l.c) + Math.abs(y - l.y) : 1; window.__still = { c: c.clone(), y, f }; return d < 1e-4; }, null, { polling: 250, timeout: 20000 }).catch(() => {}));
 const stopCount = (p) => p.evaluate(() => document.getElementById('stops').children.length);
 const tourBtn = '[data-bar="tour"]';
@@ -387,13 +387,14 @@ const SUITES = {
     const clear = await p.evaluate(() => { const N = window.__nav, T = N.views[0].pos.constructor, rc = new (window.__THREE_Raycaster)(); let bad = []; N.links.forEach((l, i) => l.forEach((j) => { const a = N.views[i].pos, c = N.views[j].pos, d = c.clone().sub(a), len = d.length(); rc.set(a, d.normalize()); rc.far = len; if (rc.intersectObjects(window.__room.walls, false).length) bad.push(i + '-' + j); })); return { bad, isolated: N.links.filter((l) => !l.length).length }; });
     ok('links clear', !clear.bad.length && !clear.isolated, JSON.stringify(clear));
     // a click on the floor below the centre glides to the nearest viewpoint
-    await toStop(p, 0); await sleep(2000);
-    const c0 = await cam(p), v = p.viewportSize();
-    // on a phone the lab card covers the lower half: click the floor just above it
-    const fy = await p.evaluate(() => { const t = document.querySelector('#lab .card').getBoundingClientRect().top; return t < innerHeight * 0.72 + 20 ? t - 80 : innerHeight * 0.72; });
-    await p.mouse.click(v.width / 2, fy); await sleep(1800);
+    await toStop(p, 0); await sleep(600); await camStill(p);
+    const c0 = await cam(p);
+    // click the floor under a viewpoint the canvas shows (not under the lab card or a label)
+    const fp = await p.evaluate(() => { const cam = window.__cc.camera; for (const v of window.__nav.views) { const g = v.pos.clone(); g.y = 0; const s = g.project(cam);
+      const x = (s.x + 1) / 2 * innerWidth, y = (1 - s.y) / 2 * innerHeight; if (s.z < 1 && x > 40 && x < innerWidth - 40 && y > 100 && y < innerHeight - 100 && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { x, y }; } return null; });
+    if (fp) await p.mouse.click(fp.x, fp.y); await sleep(600); await camStill(p);
     const c1 = await cam(p), at1 = await p.evaluate(() => window.__nav.at);
-    ok('click floor glides', at1 >= 0 && dist(c0.p, c1.p) > 0.5, `at ${at1}, moved ${dist(c0.p, c1.p).toFixed(2)} m`);
+    ok('click floor glides', at1 >= 0 && dist(c0.p, c1.p) > 0.5, `at ${at1}, moved ${dist(c0.p, c1.p).toFixed(2)} m, clicked ${JSON.stringify(fp)}`);
     // a drag turns the view in place; dragging right turns to look left, as in Street View
     // 700 ms between samples: under SwiftShader a frame can take over 300 ms, and two reads of one frame look still
     const still = async () => { let a = await cam(p); for (let k = 0; k < 24; k++) { await sleep(700); const c = await cam(p); if (dist(a.p, c.p) < 0.003 && angle(a.d, c.d) < 0.3) return c; a = c; } return a; };
@@ -574,8 +575,8 @@ const SUITES = {
     await p.evaluate(() => { const s = document.getElementById('achievements'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); }); await sleep(2000);
     const live = await p.evaluate(() => ({ on: window.__trophies.w > 0.9, drawn: !document.getElementById('stage').hidden }));
     ok('the shelf shows above the carousel', live.on, JSON.stringify(live));
-    await p.evaluate(() => window.__awards.go(0)); await sleep(600); await still(p); const a0 = await scr(0);
-    await p.evaluate(() => window.__awards.go(3)); await sleep(600); await still(p); const a3 = await scr(3), a0b = await scr(0);
+    await p.evaluate(() => window.__awards.go(0)); await sleep(600); await camStill(p); const a0 = await scr(0);
+    await p.evaluate(() => window.__awards.go(3)); await sleep(600); await camStill(p); const a3 = await scr(3), a0b = await scr(0);
     const W = await p.evaluate(() => innerWidth), H = await p.evaluate(() => innerHeight);
     ok('the centre card turns the camera to its trophy', Math.abs(a0.x - W / 2) < W * 0.12 && Math.abs(a3.x - W / 2) < W * 0.12 && Math.abs(a0b.x - W / 2) > W * 0.15, JSON.stringify([a0, a3, a0b]));
     ok('the trophy sits above the cards', a3.y > 0 && a3.y < H * (phone ? 0.42 : 0.4), JSON.stringify(a3));
@@ -701,7 +702,7 @@ const SUITES = {
     for (let k = 0; k < await stopCount(p) && !spot; k++) {
       await toStop(p, k); await sleep(600);
       // the tour flies the camera to the stop: take the bot's place on screen once it is still
-      await still(p);
+      await camStill(p);
       spot = await p.evaluate(() => { for (const b of __hub.bots) { const v = b.root.getWorldPosition(b.root.position.clone()); v.y += 0.08; v.project(__cc.camera);
         const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; if (v.z < 1 && x > 40 && x < innerWidth - 40 && y > 120 && y < innerHeight - 120 && document.elementFromPoint(x, y)?.tagName === 'CANVAS') return { id: b.id, x, y }; } return null; });
     }
@@ -1014,8 +1015,11 @@ const SUITES = {
         scrollTo({ top: s.offsetTop + f * (s.offsetHeight - height), behavior: 'instant' });
       }, f);
       await sleep(ms);
-      return p.evaluate(() => [...document.querySelectorAll('.islide')]
+      // the fade runs on drawn frames: wait (up to 5 s) until the slide the page chose is the one fully shown
+      const shown = () => p.evaluate(() => [...document.querySelectorAll('.islide')]
         .find((slide) => Number(getComputedStyle(slide).opacity) > 0.95)?.dataset.s);
+      for (let i = 0; i < 25 && await shown() !== await p.evaluate(() => document.getElementById('intro').dataset.slide); i++) await sleep(200);
+      return shown();
     };
     const slides = [await at(0.05), await at(0.37), await at(0.69), await at(0.88)];
     ok('slides follow scroll', slides.join() === '0,1,2,3', slides.join());
@@ -1035,8 +1039,10 @@ const SUITES = {
       ok('reduced motion holds objects still', JSON.stringify(still) === JSON.stringify(await objects()), 'an object moved while scrolling the work slide');
     }
 
-    const bot = work.find((m) => m.id === 'p10');
-    const x = (bot.x + 1) * vp.width / 2, y = (1 - bot.y) * vp.height / 2;
+    // the DeskBot's button sits on the model (introConnect places it each frame): aim at the button itself
+    await p.waitForFunction(() => { const b = document.querySelector('[data-intro-model="p10"]'); return b && !b.hidden && b.getBoundingClientRect().width > 0; }, null, { timeout: 10000 }).catch(() => {});
+    const box = await p.locator('[data-intro-model="p10"]').boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
     if (TOUCH) {
       await p.touchscreen.tap(x, y);
       ok('tap reveals DeskBot', await p.locator('[data-intro-model="p10"]').getAttribute('data-tip') === 'true', 'project name did not appear');

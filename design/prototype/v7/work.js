@@ -2,6 +2,9 @@ const { mergeGeometries: mergeWorkGeometries } = await import('three/addons/util
 const workSec = document.getElementById('experience');
 const workStops = [...(workSec?.querySelectorAll('[data-work-stop]') ?? [])];
 const WORK = window.__work = { group: null, items: [], w: 0, x: null, active: -1 };
+// the stops take their full height from the first paint (extra.css, body.work-on.lay-lab): set later, when the bench
+// is built, they would grow above a visitor who is already further down and push the page away
+if (workSec) document.body.classList.add('work-on');
 // The open front of the room gives the drawers clearance from both side benches and Nephele.
 const WORK_X = -0.25, WORK_Z = 1.48, WORK_STEP = 0.81, WORK_TOP = 0.84, WORK_TRAVEL = 0.34;
 
@@ -174,7 +177,6 @@ function buildWork() {
   scene.add(group);
   resetWork();
   warmRoom(group);
-  document.body.classList.add('work-on');
   if (anchor) anchor.scrollIntoView({ behavior: 'instant' });
   readScroll();
 }

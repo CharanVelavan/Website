@@ -219,7 +219,8 @@ function applyLayout(id) {
   pins.forEach((p, i) => p.position.copy(pts[i]));
   const track = LAY.pinsRing ? ringTrack : tlFrom(pts);
   tlLine.geometry.dispose(); tlLine.geometry = new THREE.BufferGeometry().setFromPoints(track); tlLine.computeLineDistances();
-  LAYOUT_IDS.forEach((x) => document.body.classList.toggle('lay-' + x, x === id));
+  // the lab is a layout too (extra.css styles its chapters with body.lay-lab), though the switch does not list it
+  [...LAYOUT_IDS, 'lab'].forEach((x) => document.body.classList.toggle('lay-' + x, x === id));
   hideTags();
 }
 onLabLayout = (id) => applyLayout(id);
