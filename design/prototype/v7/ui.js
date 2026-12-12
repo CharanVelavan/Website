@@ -61,7 +61,7 @@ function renderBento() {
     if (p) return `<a class="cell ${id === 'ba' ? 'big' : ''} ${id === 'wb' ? 'wb' : ''}" data-id="${id}" href="${CASES[id].route}" aria-label="${p.name}: ${p.story}">${tileHTML(p)}</a>`;
     if (id === 'bot') return `<div class="cell bot-tile" data-id="p10">
       <a class="bot-view ph" href="${CASES.p10.route}" data-open="p10" aria-label="DeskBot case study"><img src="img/deskbot.webp" alt=""></a>
-      <a class="learn" href="#intro">Learn more about me</a>
+      <a class="learn" href="/about">Learn more about me</a>
       <a class="btn primary drive" href="/drive" target="_blank" rel="noopener">Drive me</a>
     </div>`;
     if (id === 'now') return `<a class="cell nowc now" data-id="now" href="/about#internships"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;

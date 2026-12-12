@@ -128,3 +128,14 @@ body.lite .intro-models, body.lite .iscroll { display: none; }
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   body.lite .intro-pin { grid-template-rows: auto auto auto; }
 }
+
+.endterm .know-more {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px;
+  font-size: var(--t3); padding: 0 20px; margin: 6px 0 12px; border-radius: 16px;
+  box-shadow: 0 6px 28px -8px color-mix(in srgb, var(--ac) 80%, transparent);
+}
+.endterm .know-more span { font-size: 1.35em; }
+@media (prefers-reduced-motion: no-preference) {
+  .endterm .know-more span { transition: transform var(--dur-2) var(--ease-out); }
+  .endterm .know-more:is(:hover, :focus-visible) span { transform: translateX(4px); }
+}
