@@ -1,6 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowUp, ArrowUpRight, Copy, Check, Download } from "lucide-react";
+import BlurText from "@/components/reactbits/BlurText";
+import AsciiChip from "./AsciiChip";
+import "./contact.css";
+
+// Move the visual inside a stationary hit target.
+function attract(event) {
+  if (event.pointerType !== "mouse" || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  const target = event.currentTarget;
+  const rect = target.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width - 0.5;
+  const y = (event.clientY - rect.top) / rect.height - 0.5;
+  target.style.setProperty("--pull", `${18 * x}px ${12 * y}px`);
+}
+
+function release(event) {
+  event.currentTarget.style.removeProperty("--pull");
+}
+
+const magnet = { onPointerMove: attract, onPointerLeave: release, onPointerCancel: release };
 
 export default function Contact({ person }) {
   const [status, setStatus] = useState("");
@@ -15,18 +35,29 @@ export default function Contact({ person }) {
   }
 
   return (
-    <section id="contact" className="border-t border-(--line) py-20 md:py-32" data-reveal>
-      <h2 className="text-[clamp(40px,5vw,72px)]!">Let’s build <span className="text-(--acc)">together.</span></h2>
-      <p className="mt-5 text-(--sub)">Open to embedded, firmware and wireless engineering roles.</p>
-      <a href={`mailto:${person.email}`} className="mt-6 inline-block text-xl font-semibold">{person.email}</a>
-      <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-semibold">
-        <button type="button" onClick={copyEmail} className="rounded-full bg-(--acc) px-5 py-3 text-(--ai) hover:underline">Copy email</button>
-        <a href="/resume.pdf" target="_blank" rel="noopener" className="rounded-full bg-(--tile) px-5 py-3">Download CV ↗</a>
-        <a href={person.linkedin} className="p-3">LinkedIn ↗</a>
-        <a href={person.github} className="p-3">GitHub ↗</a>
-        <a href="#projects" className="p-3 md:ml-auto">Back to the grid ↑</a>
+    <section id="contact" className="bio-chapter" tabIndex={-1}>
+      <div className="bio-invite">
+        <AsciiChip />
+        <h2><BlurText text="Let’s build together." /></h2>
+        <p>Open to embedded, firmware and wireless engineering roles.</p>
+        <a href={`mailto:${person.email}`}>{person.email} <ArrowUpRight aria-hidden /></a>
+        <div className="bio-actions">
+          <button type="button" onClick={copyEmail} {...magnet}>
+            <span className="bio-primary">
+              {status === "Email copied" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />} Copy email
+            </span>
+          </button>
+          <a href="/resume.pdf" target="_blank" rel="noopener" {...magnet}>
+            <span>Download CV <Download size={18} aria-hidden /></span>
+          </a>
+        </div>
+        <small role="status">{status}</small>
       </div>
-      <p className="mt-2 min-h-5 text-sm text-(--sub)" role="status">{status}</p>
+      <footer>
+        <a href={person.linkedin}>LinkedIn <ArrowUpRight size={18} aria-hidden /></a>
+        <a href={person.github}>GitHub <ArrowUpRight size={18} aria-hidden /></a>
+        <a href="#projects">Back to projects <ArrowUp size={18} aria-hidden /></a>
+      </footer>
     </section>
   );
 }

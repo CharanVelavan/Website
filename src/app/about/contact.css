@@ -1,0 +1,116 @@
+.bio-invite {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  border-block: 1px solid var(--line);
+  min-height: calc(100svh - var(--bar) - 126px);
+  padding-block: clamp(54px, 7svh, 126px);
+}
+.bio-signal {
+  position: absolute;
+  right: 0;
+  width: min(51%, 80svh);
+  aspect-ratio: 1.16;
+  container-type: inline-size;
+  color: var(--acc);
+}
+.bio-signal pre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  white-space: pre;
+  letter-spacing: 0;
+  font: 600 calc(158cqw / var(--columns, 99))/1.15 Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+  user-select: none;
+}
+.bio-signal button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--acc);
+}
+.bio-signal button:hover { background: var(--blue-wash); }
+@media (prefers-reduced-motion: reduce) {
+  .bio-signal button { display: none; }
+}
+.bio .bio-invite h2 {
+  font-size: min(9.6vw, 15.4svh, 160px);
+  letter-spacing: -.065em;
+  line-height: .94;
+  text-wrap: nowrap;
+  margin-left: -.046em;
+}
+.bio-invite .blur-text > :last-child { display: block; color: var(--acc); }
+.bio-invite p {
+  margin-block: clamp(24px, 4svh, 52px) 14px;
+  max-width: min(47%, 38ch);
+  text-wrap: balance;
+  color: var(--sub);
+  font-size: clamp(18px, 1.55vw, 26px);
+  line-height: 1.32;
+}
+.bio-invite > a, .bio-invite .bio-actions a span, .bio #contact footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-weight: 600;
+}
+.bio-invite > a { font-size: clamp(20px, 2vw, 36px); letter-spacing: -.035em; }
+.bio-invite > a svg, .bio #contact footer svg { color: var(--acc); }
+.bio-invite .bio-actions { margin-top: 22px; }
+.bio-invite .bio-actions span { pointer-events: none; }
+.bio-invite button:hover .bio-primary { color: var(--solid); background: var(--ink); }
+.bio-invite small { margin-top: 12px; min-height: 1.5em; font-size: 15px; color: var(--sub); }
+.bio #contact footer {
+  display: flex;
+  align-items: center;
+  gap: 0 clamp(16px, 3vw, 44px);
+  flex-wrap: wrap;
+  padding-block: 28px;
+}
+.bio #contact footer a:last-child { margin-left: auto; }
+
+@media (max-width: 739px) {
+  .bio-invite { padding-block: 26px; }
+  .bio-signal { position: relative; align-self: center; width: min(100%, 39svh); margin-bottom: 18px; }
+  .bio .bio-invite h2 { font-size: min(19vw, 104px); }
+  .bio-invite p { max-width: 36ch; margin-block: 26px 10px; }
+  .bio-invite > a { font-size: clamp(17px, 5.3vw, 26px); }
+  .bio-invite .bio-actions { margin-top: 16px; }
+  .bio #contact footer { font-size: 14px; padding-block: 16px; }
+  .bio #contact footer a { gap: 4px; }
+}
+
+/* The heading comes into focus as the last paper scrolls away. */
+@keyframes bio-focus {
+  from { filter: blur(var(--blur)); opacity: .25; transform: translateY(var(--distance)); }
+  50% { filter: blur(calc(var(--blur) / 2)); opacity: .65; transform: translateY(calc(var(--distance) / -10)); }
+  to { filter: blur(0); opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bio-invite h2 { view-timeline: --invitation; }
+    .bio-invite .blur-text > [aria-hidden] {
+      animation: bio-focus linear both;
+      animation-timeline: --invitation;
+      animation-range: entry var(--delay) entry-crossing calc(140px + var(--delay));
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bio-invite .bio-actions span {
+      translate: var(--pull, 0 0);
+      transition: translate .28s var(--ease), color .18s, background .18s;
+    }
+  }
+}

@@ -1,0 +1,252 @@
+/* Only the primary set of seven logos participates in keyboard navigation. */
+.record-loop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-block: 1px solid var(--line);
+  gap: 16px;
+  padding-block: 26px;
+}
+.record-window { overflow: hidden; }
+.record-track { width: 100%; }
+.record-track ul {
+  min-width: 100%;
+  flex: none;
+  justify-content: space-around;
+  padding-block: 8px;
+}
+.record-track li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(26px, 3vw, 56px);
+  padding-inline: clamp(26px, 3vw, 56px);
+}
+.record-track li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.record-track span { color: var(--mute); font-size: 16px; white-space: nowrap; }
+.record-track a { position: relative; display: block; width: clamp(82px, 8vw, 128px); height: 54px; }
+.record-track img, .record-employer img { filter: grayscale(1) contrast(1.35) invert(var(--record-inverse, 0)); }
+.record-track img { padding: 6px 0; }
+.record-track img[src$="lg-zoho.svg"], .record-employer img[src$="lg-zoho.svg"] {
+  filter: grayscale(1) brightness(.52) invert(var(--record-inverse, 0));
+}
+.record-loop button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--acc);
+}
+.record-loop button:hover { background: var(--blue-wash); }
+[data-lab-theme="dark"] .bio { --record-inverse: 1; }
+@media (prefers-color-scheme: dark) {
+  [data-lab-theme="auto"] .bio { --record-inverse: 1; }
+}
+@keyframes record-loop { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .record-track ul { animation: record-loop 44s linear infinite; }
+  .record-track:has(:focus-visible) ul { animation: none; }
+  .record-loop[data-paused="true"] ul, .record-track:hover ul { animation-play-state: paused; }
+  .record-track a:hover { opacity: .72; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-loop { display: block; }
+  .record-loop button, .record-track ul[aria-hidden="true"] { display: none; }
+  .record-track ul { width: 100%; flex-wrap: wrap; gap: 28px; }
+  .record-track li { flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0; }
+  .record-track span { width: 100%; text-align: center; }
+  .record-track li::before { content: none; }
+  .record-track a { width: clamp(54px, 17vw, 108px); height: 46px; }
+}
+
+/* The dates, job descriptions and project figures share one vertical axis. */
+.bio-timeline { --rail: 23%; position: relative; }
+.bio-timeline::before, .bio-timeline::after {
+  content: "";
+  width: 1px;
+  position: absolute;
+  inset: 0 auto 0 var(--rail);
+  background: var(--line);
+}
+.bio-timeline::after { background: var(--acc); transform-origin: top; }
+.bio-timeline article {
+  display: grid;
+  grid-template-columns: var(--rail) 1fr 21%;
+  position: relative;
+  border-top: 1px solid var(--line);
+  padding-block: clamp(36px, 3.5vw, 64px);
+}
+.bio-timeline article::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: var(--rail);
+  transform: translate(-50%, -50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 6px var(--bg);
+}
+.record-employer { position: relative; width: min(80%, 140px); height: 50px; }
+.record-period p { font-size: 16px; color: var(--sub); margin-top: 14px; font-variant-numeric: tabular-nums; }
+.record-job { padding-inline: clamp(28px, 3.7vw, 70px); }
+.bio .record-job h3 { font-size: clamp(31px, 3.1vw, 54px); letter-spacing: -.045em; }
+.record-job p { margin-block: 12px 20px; font-size: clamp(18px, 1.42vw, 24px); font-weight: 600; }
+.record-job ul { display: grid; gap: 10px; color: var(--sub); font-size: clamp(17px, 1.25vw, 22px); }
+.record-job li { display: flex; gap: 12px; text-wrap: pretty; }
+.record-job li::before { content: ""; flex: none; width: 12px; height: 1px; background: var(--acc); margin-top: .75em; }
+.record-job small { display: block; margin-top: 12px; color: var(--mute); }
+.record-job .bio-link { margin-top: 12px; }
+.record-figure { font-size: 16px; color: var(--sub); text-wrap: pretty; }
+.record-figure strong {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--acc);
+  font-size: clamp(38px, 4.2vw, 76px);
+  letter-spacing: -.065em;
+  line-height: 1.04;
+}
+
+/* A photo wall with staggered seams. The whole image remains a single link. */
+.bio-awards {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 24px);
+}
+.bio-awards li { grid-column: span 4; }
+.bio-awards li:nth-child(1), .bio-awards li:nth-child(5) { grid-column: span 3; }
+.bio-awards li:nth-child(2), .bio-awards li:nth-child(4) { grid-column: span 5; }
+.bio .bio-awards a {
+  position: relative;
+  display: flex;
+  align-items: end;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100%;
+  min-height: clamp(310px, 25vw, 430px);
+  padding: clamp(20px, 2vw, 36px);
+  border-radius: 18px;
+  background: #0b1c3b;
+  color: #fff;
+}
+.bio-awards img { z-index: -2; filter: grayscale(1); }
+.bio-awards a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #1245a420, #08153130 32%, #060d1fe8 94%);
+}
+.bio-awards a > svg {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+}
+.bio-awards .record-caption h3 {
+  font-size: clamp(21px, 1.86vw, 32px);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  text-wrap: pretty;
+}
+.record-caption p { font-size: 15px; margin-bottom: 10px; }
+.record-caption span { margin-inline: 3px; }
+.record-speech {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: repeating-radial-gradient(circle at 33% 32%, #ffffff35 0 1px, transparent 1px 15px), #1a4be0;
+}
+.record-speech svg { position: absolute; left: 33%; top: 32%; transform: translate(-50%, -50%); }
+@media (hover: hover) {
+  .bio-awards a:hover > svg { background: #1a4be0; color: #fff; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bio-awards img { transition: transform .7s var(--ease); }
+  .bio-awards a:hover img { transform: scale(1.055); }
+}
+
+/* Journal, paper and DOI remain grouped in each link. */
+.bio-papers a, .bio-contribution {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 23% minmax(0, 1fr) auto;
+  gap: 20px;
+  padding-block: clamp(26px, 3vw, 48px);
+  border-top: 1px solid var(--line);
+}
+.record-journal { font-weight: 600; color: var(--acc); }
+.bio .bio-papers h3 { max-width: 40ch; font-size: clamp(26px, 2.45vw, 42px); letter-spacing: -.035em; text-wrap: pretty; }
+.record-doi { display: block; margin-top: 18px; font-size: 15px; color: var(--sub); overflow-wrap: anywhere; }
+.bio-papers svg { color: var(--acc); }
+.bio-contribution { align-items: center; font-size: clamp(18px, 1.48vw, 24px); }
+.bio-contribution .record-journal { font-size: 17px; }
+.record-pdf { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--acc); }
+
+@keyframes record-trace { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes record-enter { from { transform: translateY(30px); opacity: .55; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bio-timeline::after {
+      animation: record-trace linear both;
+      animation-timeline: view();
+      animation-range: cover 18% cover 85%;
+    }
+    .record-job, .record-figure, .record-caption, .bio-papers h3 {
+      animation: record-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry-crossing 120px;
+    }
+    .bio li:focus-within :is(.record-caption, h3), .record-job:focus-within { animation: none; }
+  }
+}
+
+@media (max-width: 960px) {
+  .bio-timeline article { grid-template-columns: var(--rail) 1fr; }
+  .record-figure { grid-column: 2; margin: 18px 0 0 28px; }
+  .record-figure strong { display: inline; margin-right: 10px; font-size: 24px; }
+  .record-period p { max-width: 14ch; }
+  .bio-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bio-awards li:nth-child(n) { grid-column: auto; }
+}
+@media (max-width: 739px) {
+  .bio #achievements h2 { font-size: min(10vw, 62px); }
+  .bio #papers h2 { font-size: min(10vw, 60px); }
+  .record-loop { padding-block: 16px; gap: 12px; }
+  .record-track span { font-size: 14px; }
+  .bio-timeline { --rail: 0%; margin-left: 6px; }
+  .bio-timeline article { display: block; padding: 0 0 38px 24px; border: none; }
+  .bio-timeline article::before { top: 20px; }
+  .record-period { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .record-period p { font-size: 14px; max-width: none; margin: 0; }
+  .record-employer { width: 86px; height: 42px; }
+  .record-job { padding: 0; }
+  .bio .record-job h3 { font-size: 29px; }
+  .record-job p { margin-block: 10px 14px; }
+  .record-figure { margin: 14px 0 0; font-size: 15px; }
+  .bio-papers a, .bio-contribution { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
+  .bio-papers a > div, .bio-contribution > span:nth-child(2) { grid-column: 1 / -1; }
+  .bio-papers svg, .record-pdf { grid-area: 1 / 2; }
+  .bio-papers svg { width: 23px; height: 23px; }
+  .record-doi { font-size: 14px; }
+}
+@media (max-width: 639px) {
+  .bio-awards { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .bio .bio-awards a { min-height: clamp(250px, 68vw, 330px); }
+  .bio-awards .record-caption h3 { font-size: 24px; }
+  .record-speech svg { width: 72px; }
+}
