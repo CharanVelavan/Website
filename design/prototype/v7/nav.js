@@ -44,7 +44,7 @@ function buildViews() {
 // glide to viewpoint i, facing what it looks at
 function goView(i, instant) {
   if (!NAV.built) buildViews(); const v = NAV.views[i]; if (!v) return;
-  enterExplore(); NAV.at = i; lookFrom(v.pos, v.look, !instant && !reduced); placeRings(); track('lab_view', { id: v.id });
+  ENTER_FLY.on = false; enterExplore(); NAV.at = i; lookFrom(v.pos, v.look, !instant && !reduced); placeRings(); track('lab_view', { id: v.id });
 }
 const viewIndex = (id) => { if (!NAV.built) buildViews(); return NAV.views.findIndex((v) => v.id === id); };
 // standing: only the open-floor spots, not the project close-ups (Enter starts there)
@@ -95,14 +95,57 @@ function enterLab(e) {
   if (!labRange(window.__p || 0)) syncScrollTo(0);
   Tour.stopNow(); closePanel(); if (!gridEl.hidden) toggleGrid(false);
   ENTER.on = true; document.body.classList.add('entered');
-  // you come in at the door, facing the room
-  if (!NAV.built) buildViews(); enterExplore(); goView(viewNear(V3(0, 0, 2.6), true));
+  // you come in through the open front of the room and stop at the door viewpoint, facing the room
+  if (!NAV.built) buildViews(); enterExplore();
+  const i = viewNear(V3(0, 0, 2.6), true), v = NAV.views[i];
+  if (reduced || !v) goView(i, true);
+  else { goView(i, true); flyThroughDoor(i, v.pos.clone().add(V3(0, 0.45, 2.6)), v.look.clone().add(V3(0, 0.3, 0))); }
+  deskBots.greet = 2.6; showGuide();
   exitEl.hidden = false; exitEl.focus({ preventScroll: true }); track('lab_enter', {});
+}
+// the fly-in: 1.2 s, eased in and out; a drag, a ring or a project stops it where it is
+const ENTER_FLY = { on: false };
+function flyThroughDoor(i, from, fromLook) {
+  const v = NAV.views[i], t0 = performance.now(), P = V3(), L = V3();
+  ENTER_FLY.on = true; NAV.rings.visible = false; lookFrom(from, fromLook, false);
+  const step = (now) => {
+    if (!ENTER_FLY.on || !ENTER.on) { NAV.rings.visible = true; return; }
+    const k = ease3(Math.min(1, (now - t0) / 1200));
+    lookFrom(P.lerpVectors(from, v.pos, k), L.lerpVectors(fromLook, v.look, k), false);
+    if (k < 1) { requestAnimationFrame(step); return; }
+    ENTER_FLY.on = false; NAV.rings.visible = true; pulseHotspots();
+  };
+  requestAnimationFrame(step);
+}
+// the hotspots (the rings and the project labels) pulse once, so you see where to go
+function pulseHotspots() {
+  tagsEl.classList.remove('pulse'); void tagsEl.offsetWidth; tagsEl.classList.add('pulse');
+  if (reduced) return;
+  const t0 = performance.now();
+  const step = (now) => { const k = (now - t0) / 900; NAV.rings.children.forEach((r) => r.scale.setScalar(1 + 0.6 * Math.sin(Math.PI * Math.min(1, k)))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+// a short guide, once per visit: it closes on Got it or on the first drag, tap, key or wheel
+const guideEl = document.createElement('div'); guideEl.id = 'labGuide'; guideEl.hidden = true; guideEl.setAttribute('role', 'note');
+guideEl.innerHTML = '<ul><li><b>Drag</b> to look around</li><li><b>Tap a ring</b> to move</li><li><b>Tap a project</b> to open it</li></ul><button type="button">Got it</button>';
+document.body.appendChild(guideEl);
+let guideSeen = false;
+function showGuide() {
+  try { guideSeen = guideSeen || sessionStorage.getItem('labGuide') === '1'; } catch (e) { /* storage off: once per page load */ }
+  if (guideSeen) return;
+  guideSeen = true; try { sessionStorage.setItem('labGuide', '1'); } catch (e) { /* as above */ }
+  guideEl.hidden = false;
+  const close = () => {
+    guideEl.hidden = true; ['pointerdown', 'keydown', 'wheel'].forEach((t) => removeEventListener(t, close, true));
+  };
+  guideEl.querySelector('button').onclick = close;
+  // the click that let you in is already done; start listening on the next frame
+  requestAnimationFrame(() => ['pointerdown', 'keydown', 'wheel'].forEach((t) => addEventListener(t, close, true)));
 }
 // toCase: a case study is opening; it keeps the page where it is and owns the focus
 function exitLab(toCase) {
-  if (!ENTER.on) return; if (controllingCraft()) releaseCraft(); ENTER.on = false;
-  document.body.classList.remove('entered'); exitEl.hidden = true;
+  if (!ENTER.on) return; if (controllingCraft()) releaseCraft(); ENTER.on = false; ENTER_FLY.on = false;
+  document.body.classList.remove('entered'); exitEl.hidden = true; guideEl.hidden = true;
   if (toCase === true) return;
   scrollTo({ top: ENTER.y, behavior: 'instant' }); EX.anchor = scrollY;
   leaveExplore(); (ENTER.from && ENTER.from.isConnected ? ENTER.from : document.getElementById('enterBtn')).focus({ preventScroll: true });

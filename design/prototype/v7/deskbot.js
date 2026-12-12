@@ -182,7 +182,8 @@ function stepDeskBots(dt) {
     desk.clock += dt;
     desk.pan.getWorldPosition(deskBotLook);
     deskBotLook.subVectors(camera.position, deskBotLook);
-    const close = deskBotLook.lengthSq() < 2.5 ** 2;
+    // greet: for a moment after Enter the lab, every bot looks at you
+    const close = deskBots.greet > 0 || deskBotLook.lengthSq() < 2.5 ** 2;
     const yaw = close ? Math.atan2(deskBotLook.x, deskBotLook.z) : Math.sin(desk.clock * 0.52) * 0.35;
     const pitch = close ? Math.atan2(deskBotLook.y, Math.hypot(deskBotLook.x, deskBotLook.z)) : Math.sin(desk.clock * 0.81) * 0.12;
     desk.pan.rotation.y += (THREE.MathUtils.clamp(yaw, -1.65, 1.65) - desk.pan.rotation.y) * damp(3, dt);
@@ -192,8 +193,15 @@ function stepDeskBots(dt) {
     for (const eye of desk.eyes) eye.scale.y = blink;
     if (age >= 0.12) desk.blinkAt = desk.clock + THREE.MathUtils.randFloat(3, 6);
   }
+  const greet = deskBots.greet > 0;
+  if (greet) deskBots.greet -= dt;
   for (const bot of deskBots.roamers) {
     if (groundDrive?.bot === bot) continue;
+    bot.pan ||= bot.mount.getObjectByName('db_neck_pan');
+    bot.mount.getWorldPosition(deskBotLook);
+    const face = greet ? THREE.MathUtils.clamp(wrapA(Math.atan2(camera.position.x - deskBotLook.x, camera.position.z - deskBotLook.z) - bot.mount.rotation.y), -1.65, 1.65) : 0;
+    if (bot.pan) bot.pan.rotation.y += (face - bot.pan.rotation.y) * damp(4, dt);
+    if (greet) continue;
     const p = bot.mount.position, yaw = bot.mount.rotation.y;
     const dx = bot.target.x - p.x, dz = bot.target.y - p.z;
     const distance = Math.hypot(dx, dz);
