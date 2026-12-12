@@ -317,7 +317,7 @@ const EX = { on: false, w: 0, anchor: 0, focus: null };
 const ENTER = { on: false, y: 0 };
 // the page position explore started from: a real scroll moves it, a stale scroll reading (phones, right after a jump) does not
 let hoverId = null, lastCam = { pos: V3(0, 5, 8), look: V3() };
-const labRange = (sp) => !route && layId === 'lab' && sp > 0.75 && sp < TOUR.length + 0.35;
+const labRange = (sp) => !route && layId === 'lab' && !beforeLab && sp < TOUR.length + 0.35;
 function enterExplore() {
   if (EX.on) return;
   lookFrom(lastCam.pos, lastCam.look, false); cc.update(0);
@@ -328,6 +328,11 @@ const tmpP = V3(), tmpT = V3();
 function labCamera(cam, dt, sp) {
   // any scroll hands the camera back to the tour, from wherever the visitor walked (not inside: the page is held still there)
   if (!ENTER.on && EX.on && (!labRange(sp) || Math.abs(scrollY - EX.anchor) > 24)) leaveExplore();
+  if (beforeLab && (EX.w || camera.zoom !== 1)) {
+    EX.w = 0;
+    cc.zoomTo(1, false);
+    camera.zoom = 1;
+  }
   let out = cam;
   if (EX.on || EX.w > 0.001) {
     cc.update(dt); cc.getPosition(tmpP, false); cc.getTarget(tmpT, false);

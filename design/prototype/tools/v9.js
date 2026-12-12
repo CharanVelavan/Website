@@ -1,10 +1,11 @@
-// node v9.js <page.html> <suite> [--viewport WxH] [--touch]: the v9 step 1 checks (design/plan/v9-step1-plan.md).
+// node v9.js <page.html> <suite> [--viewport WxH] [--touch] [--reduced]: the v9 step 1 checks (design/plan/v9-step1-plan.md).
 // Prints PASS name / FAIL name: why, and exits 1 on any FAIL.
 const { chromium } = require('playwright'); const path = require('path');
 const args = process.argv.slice(2), file = args[0], suite = args[1];
 // a built page on disk, or an http address (the dev server serves the home page with its chapters)
 const PAGE = /^https?:/.test(file) ? file : 'file://' + path.resolve(file);
 const vpArg = (args[args.indexOf('--viewport') + 1] || '').match(/^(\d+)x(\d+)$/);
+const REDUCED = args.includes('--reduced');
 const TOUCH = args.includes('--touch'), VP = vpArg && args.includes('--viewport') ? { width: +vpArg[1], height: +vpArg[2] } : null;
 const results = [];
 const ok = (name, cond, why) => { results.push(!!cond); console.log(cond ? `PASS ${name}` : `FAIL ${name}: ${why}`); };
@@ -742,7 +743,11 @@ const SUITES = {
   // step 3: the terminal boot, the 3D intro and its logo burst, the About panel
   async intro(b) {
     const vp = VP || { width: 1440, height: 900 };
-    const fresh = async () => { const c = await b.newContext({ viewport: vp, isMobile: TOUCH, hasTouch: TOUCH }); const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.goto(PAGE, { waitUntil: 'domcontentloaded' }); return p; };
+    const fresh = async () => {
+      const c = await b.newContext({ viewport: vp, isMobile: TOUCH, hasTouch: TOUCH, reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
+      const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
+      await p.goto(PAGE, { waitUntil: 'domcontentloaded' }); return p;
+    };
     const bootOn = (p) => p.evaluate(() => { const e = document.getElementById('boot'); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; });
     let p = await fresh();
     const shown = await bootOn(p);
@@ -754,18 +759,75 @@ const SUITES = {
     ok('return visit skips boot', !await bootOn(p), 'boot showed again');
     const q = await fresh(); await sleep(300); await q.keyboard.press('Enter'); await sleep(600);
     ok('key skips boot', !await bootOn(q), 'boot still on 600 ms after a key'); await q.close();
+    ok('hero is first, followed by Meet Charan', await p.evaluate(() => {
+      const hero = document.querySelector('section');
+      return hero.matches('.hero#top') && hero.nextElementSibling.id === 'intro' &&
+        document.querySelector('#intro + #about + main > section').id === 'lab';
+    }), 'expected hero, intro, About dialog and lab in that order');
+    ok('veil covers the hero', await p.evaluate(() => {
+      const veil = getComputedStyle(document.getElementById('veil'));
+      return veil.opacity === '1' && veil.clipPath === 'none';
+    }), 'canvas exposed at the top of the hero');
     // the slides follow the scroll
-    await p.waitForFunction(() => window.__intro && window.__intro.badges.length, null, { timeout: 60000 });
-    const at = async (f, ms = 900) => { await p.evaluate((f) => { const s = document.getElementById('intro'); scrollTo({ top: s.offsetTop + f * (s.offsetHeight - innerHeight), behavior: 'instant' }); }, f); await sleep(ms); return p.evaluate(() => document.getElementById('intro').dataset.slide); };
-    const slides = [await at(0.05), await at(0.45), await at(0.9)];
-    ok('slides follow scroll', slides.join() === '0,1,2', slides.join());
-    // the logos fly at the viewer on the way in, then land in a grid on screen
-    let near = 9;
-    for (let f = 0.55; f <= 0.9; f += 0.05) { await at(f, 350); near = Math.min(near, await p.evaluate(() => Math.min(...window.__intro.badges.filter((m) => m.visible).map((m) => m.position.distanceTo(window.__intro.cam.position))))); }
-    ok('badges pop out', near < 5, `closest ${near.toFixed(2)} m`);
-    await at(1, 2500);
-    const bd = await p.evaluate(() => window.__intro.badges.map((m) => { const v = m.position.clone().project(window.__intro.cam); return [m.visible, +v.x.toFixed(2), +v.y.toFixed(2), v.z < 1]; }));
-    ok('badges land on screen', bd.length === 7 && bd.every(([vis, x, y, z]) => vis && Math.abs(x) < 0.97 && Math.abs(y) < 0.97 && z), JSON.stringify(bd));
+    await p.waitForFunction(() => window.__intro, null, { timeout: 60000 });
+    const at = async (f, ms = 500) => {
+      await p.evaluate((f) => {
+        const s = document.getElementById('intro');
+        const height = s.querySelector('.intro-pin').offsetHeight;
+        scrollTo({ top: s.offsetTop + f * (s.offsetHeight - height), behavior: 'instant' });
+      }, f);
+      await sleep(ms);
+      return p.evaluate(() => [...document.querySelectorAll('.islide')]
+        .find((slide) => Number(getComputedStyle(slide).opacity) > 0.95)?.dataset.s);
+    };
+    const slides = [await at(0.05), await at(0.37), await at(0.69), await at(0.88)];
+    ok('slides follow scroll', slides.join() === '0,1,2,3', slides.join());
+    await at(0.37);
+    await p.waitForFunction(() => window.__intro?.objects.length === 5, null, { timeout: 60000 });
+    const objects = () => p.evaluate(() => window.__intro.objects.map((m) => {
+      const v = m.position.clone().project(window.__intro.cam);
+      return { id: m.name, visible: m.visible, x: v.x, y: v.y, z: v.z };
+    }));
+    const work = await objects();
+    ok('five work objects on screen', work.map((m) => m.id).sort().join() === 'ba,de,or,p10,thz' &&
+      work.every((m) => m.visible && Math.abs(m.x) < 1 && Math.abs(m.y) < 1 && Math.abs(m.z) < 1), JSON.stringify(work));
+    ok('intro draw budget', await p.evaluate(() => window.__intro.calls <= 60), 'more than 60 intro draw calls in the work slide');
+    if (REDUCED) {
+      const still = await objects();
+      await at(0.44);
+      ok('reduced motion holds objects still', JSON.stringify(still) === JSON.stringify(await objects()), 'an object moved while scrolling the work slide');
+    }
+
+    const bot = work.find((m) => m.id === 'p10');
+    const x = (bot.x + 1) * vp.width / 2, y = (1 - bot.y) * vp.height / 2;
+    if (TOUCH) {
+      await p.touchscreen.tap(x, y);
+      ok('tap reveals DeskBot', await p.locator('[data-intro-model="p10"]').getAttribute('data-tip') === 'true', 'project name did not appear');
+      await p.touchscreen.tap(x, y);
+    } else {
+      await p.mouse.move(x, y);
+      await p.mouse.click(x, y);
+    }
+    ok('DeskBot opens its case study', await p.evaluate(() => location.hash.includes('/projects/deskbot') && document.body.classList.contains('proj')), 'DeskBot case study did not open');
+    const caseIntro = await p.evaluate(() => getComputedStyle(document.getElementById('intro')).display);
+    ok('case page hides intro', caseIntro === 'none', 'intro display ' + caseIntro);
+    await p.goBack({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => !document.body.classList.contains('proj'));
+
+    await p.waitForFunction(() => window.__intro?.badges.length === 7, null, { timeout: 60000 });
+    let near = Infinity;
+    for (const f of [0.53, 0.55, 0.57, 0.59, 0.61, 0.63, 0.65]) {
+      await at(f, 250);
+      near = Math.min(near, await p.evaluate(() => Math.min(...window.__intro.badges
+        .filter((m) => m.visible).map((m) => m.position.distanceTo(window.__intro.cam.position)))));
+    }
+    ok(REDUCED ? 'badges stay back' : 'badges pop out', REDUCED ? near >= 9 : near < 5, `closest ${near.toFixed(2)} m`);
+    await at(0.73);
+    const bd = await p.evaluate(() => window.__intro.badges.map((m) => {
+      const v = m.position.clone().project(window.__intro.cam);
+      return [m.visible, v.x, v.y, v.z];
+    }));
+    ok('badges land on screen', bd.length === 7 && bd.every(([vis, x, y, z]) => vis && Math.abs(x) < 0.97 && Math.abs(y) < 0.97 && Math.abs(z) < 1), JSON.stringify(bd));
     ok('intro draws', await p.evaluate(() => window.__intro.drawn > 0), 'no intro frames drawn');
     // the About panel opens, Escape closes it, focus comes back
     await p.click('#aboutBtn'); await sleep(500);
@@ -773,19 +835,36 @@ const SUITES = {
     await p.keyboard.press('Escape'); await sleep(400);
     const shut = await p.evaluate(() => !document.getElementById('about').open && document.activeElement.id === 'aboutBtn');
     ok('about panel', open1 && shut, JSON.stringify({ open1, shut }));
-    // past the intro the hero and the lab behave as before
-    await p.evaluate(() => { const h = document.getElementById('top'); scrollTo({ top: h.offsetTop, behavior: 'instant' }); }); await sleep(800);
-    ok('hero after intro', await p.evaluate(() => (window.__p || 0) < 0.05 && getComputedStyle(document.getElementById('veil')).clipPath === 'none'), 'lab moved or veil still clipped at the hero');
+
+    const seam = async (offset) => {
+      await p.evaluate((offset) => {
+        const lab = document.getElementById('lab');
+        scrollTo({ top: lab.getBoundingClientRect().top + scrollY + offset, behavior: 'instant' });
+      }, offset);
+      await sleep(500);
+      return p.evaluate(() => {
+        const { labCam, labStart } = window.__intro;
+        return { error: labCam.position.distanceTo(labStart().pos), pos: labCam.position.toArray(),
+          veil: Number(getComputedStyle(document.getElementById('veil')).opacity) };
+      });
+    };
+    const before = await seam(-8), after = await seam(8);
+    const jump = Math.hypot(...after.pos.map((x, i) => x - before.pos[i]));
+    ok('intro reaches lab overview and lifts veil', before.error < 0.3 && before.veil < 0.01, JSON.stringify(before));
+    ok('camera crosses into the lab without a jump', jump < 0.5, `camera moved ${jump.toFixed(3)} m`);
     // the ending: the contact card is the same terminal, and types the ASCII sign-off when it comes into view
     await p.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' }));
     await p.waitForFunction(() => document.getElementById('contact').classList.contains('typed'), null, { timeout: 12000 }).catch(() => {});
     const end = await p.evaluate(() => { const pre = document.querySelector('#contact .ascii'); return pre ? { text: pre.textContent, done: document.getElementById('contact').classList.contains('typed') } : null; });
     ok('ending types ascii', end && end.done && /\|____/.test(end.text) && /build --together/.test(end.text), JSON.stringify(end));
-    // a case study page hides the intro, like it hides the hero
-    await p.evaluate(() => { location.hash = '#/projects/deskbot'; }); await sleep(1500);
-    const caseIntro = await p.evaluate(() => getComputedStyle(document.getElementById('intro')).display);
-    ok('case page hides intro', caseIntro === 'none', 'intro display ' + caseIntro);
-    await p.evaluate(() => { location.hash = ''; }); await sleep(800);
+    if (TOUCH) {
+      await at(0.37);
+      ok('phone puts the photo above the work text', await p.evaluate(() => {
+        const photo = document.getElementById('introPhoto').getBoundingClientRect();
+        const copy = document.querySelector('#intro [data-s="1"]').getBoundingClientRect();
+        return photo.bottom < copy.top && copy.bottom < innerHeight;
+      }), 'photo and work text overlap or the text runs off screen');
+    }
     ok('no page errors (intro)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   }

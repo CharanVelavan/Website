@@ -1,16 +1,22 @@
-
-// The intro: who I am in three scroll steps; the logos are 3D badges that fly at you and land in a grid.
-// It draws its own small scene on the lab's canvas while it is on screen (frame.js asks introFrame first). The veil, which
-// hides the canvas at the hero, is clipped to below the intro, so the badges scroll away with the page.
+// Meet Charan draws into the lab's canvas before the tour takes over.
 const introEl = document.getElementById('intro'), introPhoto = document.getElementById('introPhoto');
-const introScene = new THREE.Scene(), introCam = new THREE.PerspectiveCamera(35, 1, 0.1, 80);
+const introPin = introEl.querySelector('.intro-pin'), introStage = introEl.querySelector('.intro-stage');
+const veil = document.getElementById('veil');
+const introScene = new THREE.Scene(), introCam = new THREE.PerspectiveCamera(38, 1, camera.near, camera.far);
+introScene.environment = scene.environment;
+const introCurtain = new THREE.Scene(), introCurtainCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+introCurtainCam.position.z = 1;
+const introBg = new THREE.Color(css('--bg'));
+const introCurtainMat = new THREE.MeshBasicMaterial({ color: introBg, transparent: true, depthWrite: false, toneMapped: false });
+introCurtain.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), introCurtainMat));
 introCam.position.set(0, 0, 10);
 introScene.add(new THREE.HemisphereLight(0xffffff, 0x3a4560, 1.5));
 const introKey = new THREE.DirectionalLight(0xffffff, 2.4); introKey.position.set(3, 4, 7); introScene.add(introKey);
 const introRim = new THREE.DirectionalLight(0x9fb8ff, 1.2); introRim.position.set(-5, -2, 3); introScene.add(introRim);
-const INTRO = { q: 0, slide: 0, badges: [], cam: introCam, drawn: 0, on: false };
-// the steps: who (to 0.3), what (to 0.58), where (the badges fly in from 0.58 and have all landed by 0.96)
-const SLIDE_AT = [0.3, 0.58], FLY0 = 0.58, FLY_STEP = 0.03, FLY_DUR = 0.2;
+const INTRO = { q: 0, slide: 0, badges: [], objects: [], cam: introCam, labCam: camera, labStart: () => homeCam(0), drawn: 0, calls: 0, on: false };
+const SLIDE_AT = [0.24, 0.51, 0.75], INTRO_MOVE = 0.82, BADGES_OUT = 0.81;
+const FLY0 = SLIDE_AT[1], FLY_STEP = 0.013, FLY_DUR = 0.12;
+let introLayoutDirty = true, introBadgesStarted = false;
 const introPtr = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', (e) => { if (!INTRO.on) return; introPtr.tx = e.clientX / innerWidth * 2 - 1; introPtr.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
@@ -67,34 +73,43 @@ async function buildBadges() {
     b.userData = { i, mats: [slab, face], from: V3(Math.cos(a) * 3.2, Math.sin(a) * 2.2, -34), grid: V3(), peak: V3(), spin: i % 2 ? 1 : -1, s: 1 };
     b.visible = false; introScene.add(b); INTRO.badges.push(b);
   }
-  introLayout();
+  introLayoutDirty = true;
 }
-// the badges land in the part of the screen the words leave free
-function introLayout() {
-  const W = innerWidth, H = innerHeight, k = 2 * introCam.position.z * Math.tan(THREE.MathUtils.degToRad(introCam.fov / 2)) / H; // metres per pixel at z = 0
-  introCam.aspect = W / H; introCam.updateProjectionMatrix();
-  const foot = introEl.querySelector('.intro-foot').getBoundingClientRect(), head = introEl.querySelector('.islide[data-s="2"] .ihead').getBoundingClientRect();
-  const copy = introEl.querySelector('.intro-copy').getBoundingClientRect(), pin = introEl.querySelector('.intro-pin').getBoundingClientRect();
-  let R;
-  if (!narrow()) R = { l: copy.right + 32, r: W - 24, t: pin.top + 100, b: pin.top + (foot.top - pin.top) - 16 };
-  else if (W > H) R = { l: W * 0.5, r: W - 16, t: pin.top + 70, b: pin.top + (foot.top - pin.top) - 10 };
-  else R = { l: 22, r: W - 22, t: pin.top + (head.bottom - pin.top) - 18 + 16, b: pin.top + (foot.top - pin.top) - 14 };
-  R.t -= pin.top; R.b -= pin.top;
-  const n = INTRO.badges.length, gap = 0.26, rw = R.r - R.l, rh = R.b - R.t;
-  // the column count that gives the biggest badges
-  let best = { s: 0, c: 1 };
-  for (let c = 1; c <= 4; c++) { const rows = Math.ceil(n / c), s = Math.min(rw / (c * BADGE.w + (c - 1) * gap), rh / (rows * BADGE.h + (rows - 1) * gap)); if (s > best.s) best = { s, c }; }
-  const sc = Math.min(1.25, best.s * k), cols = best.c, rows = Math.ceil(n / cols);
-  const cx = ((R.l + R.r) / 2 - W / 2) * k, cy = -((R.t + R.b) / 2 - H / 2) * k;
-  INTRO.badges.forEach((b, i) => {
-    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), col = i - row * cols;
-    const x = cx + (col - (inRow - 1) / 2) * (BADGE.w + gap) * sc, y = cy - (row - (rows - 1) / 2) * (BADGE.h + gap) * sc;
-    const a = i * 2.4, u = b.userData; u.s = sc; u.grid.set(x, y, 0);
-    // on the way in each one passes close in front of you, a little off centre
-    u.peak.set(x * 0.3 + Math.cos(a) * 0.5, y * 0.3 + Math.sin(a) * 0.35, 6.3);
-  });
+
+function introLayout(pin) {
+  const W = innerWidth, H = innerHeight, stage = introStage.getBoundingClientRect();
+  introCam.fov = narrow() ? 60 : 38;
+  introCam.aspect = W / H;
+  const metres = 2 * Math.tan(THREE.MathUtils.degToRad(introCam.fov / 2)) / H;
+  const l = stage.left, top = stage.top - pin.top, w = stage.width, h = stage.height;
+  for (const model of INTRO.objects) {
+    const d = model.userData, { x, y, z, size } = d.spec;
+    const perPixel = (introCam.position.z - z) * metres;
+    const maxSize = narrow() ? Math.min(w * 0.19, h * 0.29) : Math.min(w * 0.23, h * 0.28);
+    d.rest.set((l + w * x - W / 2) * perPixel, (H / 2 - top - h * y) * perPixel, z);
+    d.pixels = maxSize * perPixel * size / d.size;
+  }
+  const n = INTRO.badges.length, gap = 0.26;
+  if (n) {
+    let best = { size: 0, columns: 1 };
+    for (let columns = 1; columns <= 4; columns++) {
+      const rows = Math.ceil(n / columns);
+      const size = Math.min((w - 20) / (columns * BADGE.w + (columns - 1) * gap), (h - 24) / (rows * BADGE.h + (rows - 1) * gap));
+      if (size > best.size) best = { size, columns };
+    }
+    const scale = Math.min(1.25, best.size * metres * introCam.position.z), cols = best.columns, rows = Math.ceil(n / cols);
+    const cx = (l + w / 2 - W / 2) * metres * introCam.position.z, cy = (H / 2 - top - h / 2) * metres * introCam.position.z;
+    INTRO.badges.forEach((b, i) => {
+      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), col = i % cols;
+      const x = cx + (col - (inRow - 1) / 2) * (BADGE.w + gap) * scale, y = cy - (row - (rows - 1) / 2) * (BADGE.h + gap) * scale;
+      const a = i * 2.4, u = b.userData; u.s = scale; u.grid.set(x, y, 0);
+      u.peak.set(x * 0.3 + Math.cos(a) * 0.5, y * 0.3 + Math.sin(a) * 0.35, 6.3);
+    });
+  }
+  introLayoutDirty = false;
 }
-addEventListener('resize', () => { if (INTRO.badges.length) introLayout(); });
+new ResizeObserver(() => { introLayoutDirty = true; }).observe(introStage);
+addEventListener('resize', () => { introLayoutDirty = true; });
 const eo2 = (x) => 1 - (1 - x) * (1 - x);
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), introTarget = V3();
 function badgePose(b, q, t) {
@@ -106,47 +121,110 @@ function badgePose(b, q, t) {
   tmpE.set((1 - u) * 0.7 + rest * introPtr.y * 0.22, (1 - u) * Math.PI * 1.6 * d.spin + rest * introPtr.x * 0.3, (1 - u) * 0.3 * d.spin);
   tmpQ.setFromEuler(tmpE); return u;
 }
-// the About panel
-const aboutEl = document.getElementById('about'), aboutBtn = document.getElementById('aboutBtn');
-aboutBtn.addEventListener('click', () => { aboutEl.showModal(); track('about_open', {}); });
-aboutEl.addEventListener('click', (e) => { if (e.target === aboutEl || e.target.closest('[data-close-about]')) aboutEl.close(); });
-aboutEl.addEventListener('close', () => aboutBtn.focus({ preventScroll: true }));
-themeHooks.push(() => { introScene.background = new THREE.Color(css('--bg')); });
-introScene.background = new THREE.Color(css('--bg'));
-buildBadges();
-
-// one frame of the intro; true when it drew (the lab then has nothing to draw: the intro fills the screen above the hero)
-let introSlideSet = -1, introLast = '';
-function introFrame(rawDt) {
-  const r = introEl.getBoundingClientRect(), H = innerHeight, on = r.bottom > 0 && !route;
-  if (!on) { if (INTRO.on) { INTRO.on = false; veil.style.clipPath = ''; } return false; }
-  INTRO.on = true;
-  const q = THREE.MathUtils.clamp(-r.top / Math.max(1, r.height - H), 0, 1); INTRO.q = q;
-  const slide = q < SLIDE_AT[0] ? 0 : q < SLIDE_AT[1] ? 1 : 2;
-  if (slide !== introSlideSet) { introSlideSet = slide; introEl.dataset.slide = String(slide); clearTimeout(INTRO.lay); INTRO.lay = setTimeout(introLayout, 700); }
-  const dt = Math.min(rawDt, 0.05), t = clock.elapsedTime, k = reduced ? 1 : damp(10, dt);
-  introPtr.x += (introPtr.tx - introPtr.x) * damp(5, dt); introPtr.y += (introPtr.ty - introPtr.y) * damp(5, dt);
-  // the photo turns with the pointer and the scroll, and steps back as the badges come
-  const out = THREE.MathUtils.clamp((q - 0.5) / 0.1, 0, 1);
-  const v = reduced ? `0|0|0|1|${1 - out}` : `${(-8 + introPtr.x * 9 - (q - 0.25) * 16).toFixed(2)}|${(4 - introPtr.y * 7).toFixed(2)}|${(-out * 40).toFixed(1)}|${(1 - out * 0.12).toFixed(3)}|${(1 - out).toFixed(3)}`;
-  if (v !== introLast) {
-    introLast = v; const [ry, rx, py, ps, po] = v.split('|'), st = introPhoto.style;
-    st.setProperty('--ry', ry + 'deg'); st.setProperty('--rx', rx + 'deg'); st.setProperty('--py', py + 'px'); st.setProperty('--ps', ps); st.setProperty('--po', po);
-    st.setProperty('--gx', (50 + introPtr.x * 40).toFixed(1) + '%'); st.setProperty('--gy', (40 + introPtr.y * 40).toFixed(1) + '%');
-  }
-  // the canvas shows above the intro's end; past it the veil covers the hero as before
-  const clip = `inset(${Math.max(0, Math.round(r.bottom))}px 0 0 0)`; if (veil.style.clipPath !== clip) veil.style.clipPath = clip;
-  // the badges scroll away with the page once the intro has passed
-  const kpx = 2 * introCam.position.z * Math.tan(THREE.MathUtils.degToRad(introCam.fov / 2)) / H;
-  introCam.position.y = -Math.max(0, H - r.bottom) * kpx;
+function poseIntroBadges(q, t) {
+  const exit = ease(clamp01((q - SLIDE_AT[2]) / (BADGES_OUT - SLIDE_AT[2])));
   for (const b of INTRO.badges) {
     const u = badgePose(b, q, t), d = b.userData;
-    b.visible = u > 0; if (!b.visible) { b.position.copy(d.from); continue; }
-    b.position.lerp(introTarget, k); b.quaternion.slerp(tmpQ, k); b.scale.setScalar(d.s);
-    const o = Math.min(1, u / 0.12); d.mats[0].opacity = d.mats[1].opacity = o;
+    b.visible = u > 0 && exit < 1;
+    if (!b.visible) continue;
+    if (!reduced) {
+      introTarget.x += Math.cos(d.i * 2.4) * exit * 5;
+      introTarget.y += Math.sin(d.i * 2.4) * exit * 3;
+      introTarget.z -= exit * 9;
+    }
+    b.position.copy(introTarget);
+    b.quaternion.copy(tmpQ);
+    b.scale.setScalar(d.s);
+    d.mats[0].opacity = d.mats[1].opacity = Math.min(1, u / 0.12) * (1 - exit);
   }
+}
+
+function renderIntro(room, rawDt) {
   adaptRes(rawDt);
-  renderer.render(introScene, introCam); INTRO.drawn++;
+  if (room > 0) {
+    renderer.render(scene, camera);
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    introCurtainMat.opacity = 1 - room;
+    if (room < 1) renderer.render(introCurtain, introCurtainCam);
+  }
+  introScene.background = room > 0 ? null : introBg;
+  renderer.render(introScene, introCam);
+  renderer.autoClear = true;
+  INTRO.calls = renderer.info.render.calls + Number(room > 0 && room < 1);
+  INTRO.drawn++;
+}
+function tintIntro() {
+  introBg.set(css('--bg'));
+  introCurtainMat.color.copy(introBg);
+}
+themeHooks.push(tintIntro);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tintIntro);
+
+let introSlideSet = -1;
+function introFrame(rawDt) {
+  if (route) {
+    INTRO.on = false;
+    veil.style.clipPath = '';
+    return false;
+  }
+  const r = introEl.getBoundingClientRect(), H = innerHeight;
+  if (r.top >= H) {
+    INTRO.on = false;
+    veil.style.opacity = '1';
+    veil.style.clipPath = '';
+    return true;
+  }
+  // Only the strip above the arriving intro still belongs to the hero.
+  veil.style.opacity = r.top > 0 ? '1' : '0';
+  veil.style.clipPath = r.top > 0 ? `inset(0 0 ${H - r.top}px 0)` : '';
+  if (r.bottom <= 0) { INTRO.on = false; return false; }
+  const pin = introPin.getBoundingClientRect();
+  const q = clamp01(-r.top / Math.max(1, r.height - pin.height));
+  INTRO.q = q;
+  INTRO.on = q < 1;
+
+  const slide = SLIDE_AT.filter((at) => q >= at).length;
+  INTRO.slide = slide;
+  if (slide !== introSlideSet) {
+    introSlideSet = slide;
+    introEl.dataset.slide = String(slide);
+  }
+  const end = ease(clamp01((q - 0.92) / 0.065));
+  introEl.style.setProperty('--intro-finish-copy', 1 - end);
+  introEl.toggleAttribute('data-finished', end >= 1);
+  if (q >= 1) return false;
+
+  if (!introBadgesStarted) {
+    introBadgesStarted = true;
+    buildBadges().catch((error) => console.warn('Intro badges', error));
+  }
+  loadIntroModels();
+  if (introLayoutDirty) introLayout(pin);
+  // The viewport offset moves the whole composition with the pin as it enters.
+  if (pin.top !== 0) introCam.setViewOffset(innerWidth, H, 0, -pin.top, innerWidth, H);
+  else introCam.clearViewOffset();
+  introCam.updateMatrixWorld();
+
+  const t = clock.elapsedTime, k = reduced ? 0 : damp(5, Math.min(rawDt, 0.05));
+  introPtr.x += (introPtr.tx - introPtr.x) * k;
+  introPtr.y += (introPtr.ty - introPtr.y) * k;
+  const photoOut = ease(clamp01((q - 0.47) / 0.065)), st = introPhoto.style;
+  st.setProperty('--po', 1 - photoOut);
+  if (!reduced) {
+    st.setProperty('--ry', `${-8 + introPtr.x * 9}deg`);
+    st.setProperty('--rx', `${4 - introPtr.y * 7}deg`);
+    st.setProperty('--ps', 1 - photoOut * 0.12);
+    st.setProperty('--gx', `${50 + introPtr.x * 40}%`);
+    st.setProperty('--gy', `${40 + introPtr.y * 40}%`);
+  }
+  poseIntroBadges(q, t);
+  const work = 1 - ease(clamp01((q - 0.47) / (SLIDE_AT[1] - 0.47)));
+  const flight = ease(clamp01((q - BADGES_OUT) / 0.035)) * (1 - ease(clamp01((q - (reduced ? 0.86 : 0.971)) / (reduced ? 0.12 : 0.019))));
+  for (const model of INTRO.objects) poseIntroModel(model, q, Math.max(work, flight));
+  introConnect(slide, q, pin);
+  const room = labRoom.ready ? ease(clamp01((q - 0.82) / 0.17)) : 0;
+  renderIntro(room, rawDt);
   return true;
 }
 

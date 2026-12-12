@@ -5,9 +5,9 @@ const narrow = () => matchMedia('(max-width: 860px), (max-height: 500px) and (or
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
-// Lite is the plain case-study site: picked by hand, or automatically for no WebGL, reduced motion, data saver or a low-memory phone
+// Lite is the plain case-study site: picked by hand, or automatically for no WebGL, data saver or a low-memory phone
 const liteWhy = !hasWebGL() ? 'no WebGL' : store.get('lab-mode') === 'lite' ? 'chosen' : store.get('lab-mode') === '3d' ? null
-  : reduced ? 'reduced motion' : navigator.connection && navigator.connection.saveData ? 'data saver' : navigator.deviceMemory && navigator.deviceMemory <= 2 ? 'low memory' : null;
+  : navigator.connection && navigator.connection.saveData ? 'data saver' : navigator.deviceMemory && navigator.deviceMemory <= 2 ? 'low memory' : null;
 const LITE = !!liteWhy;
 document.body.classList.toggle('lite', LITE);
 // the 3D/Lite choice lives in Settings (settings.js); switching reloads the page
@@ -71,7 +71,7 @@ function renderBento() {
       e.preventDefault(); openProject(id, c);
     });
   });
-  applyFilter(); cacheRects(); countUp();
+  applyFilter(); countUp();
 }
 // the four numbers count up once, the first time they are on screen
 let counted = false;
@@ -106,13 +106,14 @@ stackEl.addEventListener('click', (e) => { const b = e.target.closest('.layer');
 if ('IntersectionObserver' in window) { const mio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting))); document.querySelectorAll('.marquee, #pticker').forEach((m) => mio.observe(m)); }
 document.getElementById('labChips').innerHTML = PROJECTS.map((p) => `<button type="button" data-open="${p.id}">${CASES[p.id].short || p.name}</button>`).join('');
 document.getElementById('tlList').innerHTML = TIMELINE.map(([y, a, b, id]) => `<li>${id ? `<button type="button" data-open="${id}">` : '<span>'}<small>${y}</small><b>${a}</b><i>${b}</i>${id ? '</button>' : '</span>'}</li>`).join('');
-// tile centres in page coordinates, measured untransformed (used for the fly-to-object transition)
-const heroRects = {};
-function cacheRects() { bento.querySelectorAll('.cell').forEach((c) => { const prev = c.style.transform; c.style.transform = ''; const r = c.getBoundingClientRect(); heroRects[c.dataset.id] = { x: r.left + r.width / 2, y: r.top + r.height / 2 + scrollY }; c.style.transform = prev; }); }
 let route = null;
 renderBento(); renderSkills();
-let wasNarrow = narrow(); addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); renderBento(); } else if (!route) cacheRects(); });
-bento.addEventListener('transitionend', (e) => { if (!route && (e.propertyName === 'flex-grow' || e.propertyName === 'height')) cacheRects(); });
+let wasNarrow = narrow();
+addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); renderBento(); } });
+const aboutEl = document.getElementById('about'), aboutBtn = document.getElementById('aboutBtn');
+aboutBtn.addEventListener('click', () => { aboutEl.showModal(); track('about_open', {}); });
+aboutEl.addEventListener('click', (e) => { if (e.target === aboutEl || e.target.closest('[data-close-about]')) aboutEl.close(); });
+aboutEl.addEventListener('close', () => aboutBtn.focus({ preventScroll: true }));
 // the portrait card tilts toward the pointer
 const profile = document.getElementById('profile');
 if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {
@@ -128,7 +129,7 @@ tickClock(); setInterval(tickClock, 30000);
 if (!LITE && navigator.getBattery) navigator.getBattery().then((b) => { if (!b.charging && b.level < 0.2) toast('Battery low. Choose Lite in Settings for the lighter version.'); }).catch(() => {});
 
 // ===================== keyboard, help, terminal =====================
-const homeIds = ['top', ...[...document.querySelectorAll('section.ch')].map((s) => s.id)];
+const homeIds = ['top', 'intro', ...[...document.querySelectorAll('section.ch')].map((s) => s.id)];
 const help = document.getElementById('help'), term = document.getElementById('term'), termOut = document.getElementById('termOut'), termIn = document.getElementById('termIn');
 const smooth = () => (reduced ? 'auto' : 'smooth');
 const go = (id) => document.getElementById(id).scrollIntoView({ behavior: smooth() });

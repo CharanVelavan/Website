@@ -101,7 +101,7 @@ function startDeskBots(room) {
     mount.position.set(...deskBotSpot);
     const pan = mount.getObjectByName('db_neck_pan'), tilt = mount.getObjectByName('db_neck_tilt');
     deskBots.desk = {
-      pan, tilt, eyes: [mount.getObjectByName('db_eye_l'), mount.getObjectByName('db_eye_r')],
+      mount, pan, tilt, eyes: [mount.getObjectByName('db_eye_l'), mount.getObjectByName('db_eye_r')],
       clock: 0, blinkAt: THREE.MathUtils.randFloat(3, 6)
     };
     room.add(mount);

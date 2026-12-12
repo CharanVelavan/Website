@@ -1,8 +1,6 @@
 
 // ===================== the engine: home chapters, and any project bay =====================
 const homeOnly = [ring];
-// where each grid tile flies to as the hero dissolves: its object on the ring (Bird's AI: the drone on the bench)
-const OBJ = Object.fromEntries(plinths.filter((p) => CASES[p.id]).map((p) => [p.id, [p.holder, V3(0, p.top - p.h, 0)]])); OBJ.ba = [drone, V3(0, 0.2, 0)];
 // one label, on the front plinth only: its name and the way in
 const ringTags = plinths.map((p) => {
   const open = !!CASES[p.id], el = mkTag(`<b>${p.name}</b> <i>${open ? 'Open →' : p.soon ? 'Case study soon' : ''}</i>`, open ? 'tag link front' : 'tag front');
@@ -29,14 +27,15 @@ function setScope() {
 }
 
 // ===================== layout of the project view =====================
-const homeSecs = [document.getElementById('top'), ...document.querySelectorAll('section.ch')];
-// the camera's stops on the home page: the hero, one per plinth (in the lab chapter), the flight path and contact
+const homeSecs = homeIds.map((id) => document.getElementById(id));
+const labSection = document.getElementById('lab');
+// the camera holds the lab overview through the intro, then follows the plinths, flight path and contact
 const stopsEl = document.getElementById('stops');
 let homeStops, RN;
 function updateHomeStops() {
   RN = layId === 'lab' ? TOUR.length : plinths.length;
   stopsEl.innerHTML = '<i></i>'.repeat(RN);
-  homeStops = [homeSecs[0], ...stopsEl.children, document.getElementById('timeline'), document.getElementById('contact')];
+  homeStops = [labSection, ...stopsEl.children, document.getElementById('timeline'), document.getElementById('contact')];
 }
 updateHomeStops();
 onLabLayout = (id) => { applyLayout(id); updateHomeStops(); readScroll(); };
@@ -133,12 +132,23 @@ function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Mat
 // ===================== scroll → progress =====================
 let scrollP = 0, smoothP = 0;
 // while an achievements or experience chapter fills the screen the room is hidden, so nothing is drawn
-const chaps = [...document.querySelectorAll('.xch')]; let covered = false;
+const chaps = [...document.querySelectorAll('.xch')]; let covered = false, beforeLab = true;
 function readScroll() {
   const H = innerHeight, phone = route && narrow();
   const secs = route ? psecs : homeStops, line = phone ? T0 : H * 0.5; let p = 0;
   secs.forEach((s, i) => { const r = s.getBoundingClientRect(); if (r.top <= line + 0.5) p = i + Math.min(1, (line - r.top) / r.height); });
   scrollP = THREE.MathUtils.clamp(phone ? p : p - 0.5, 0, Math.max(0, secs.length - 1));
+  if (!route) {
+    const labTop = labSection.getBoundingClientRect().top;
+    beforeLab = labTop > 0;
+    if (beforeLab) scrollP = 0;
+    else {
+      // By the first stop's centre both mappings reach 1. The approach starts at 0 at the intro boundary.
+      const first = stopsEl.firstElementChild.getBoundingClientRect();
+      const approach = first.top + first.height / 2 - line - labTop;
+      if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
+    }
+  }
   covered = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
   // the lab's own controls step aside once a chapter fills most of the screen
   const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
@@ -208,9 +218,6 @@ function setView(r, shift, fov, shiftY = 0) {
   if (shift > 0.5 || shiftY > 0.5) camera.setViewOffset(r.w + shift, r.h + shiftY, shift, shiftY, r.w, r.h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
-const veil = document.getElementById('veil'), aside = document.querySelector('.aside');
-// the hero's own text fades with the veil, so nothing of it floats over the lab
-const heroFade = [aside, document.querySelector('.hero .logos'), document.querySelector('.hero .cue')].filter(Boolean);
 const chCards = [...document.querySelectorAll('section.ch .card')];
 const labCardEl = document.querySelector('#lab .card');
 let visible = true, tlT0 = -1;  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
@@ -218,22 +225,9 @@ if (!reduced) document.body.classList.add('motion');
 
 function homeFrame(dt, t, sp) {
   const phone = narrow(), line = innerHeight * 0.5;
-  // chapter dots follow the four sections; the camera follows the finer stops
+  // Chapter dots follow the sections. The camera follows the finer stops.
   let ch = 0; homeSecs.forEach((s, k) => { if (s.getBoundingClientRect().top <= line) ch = k; });
   dots.forEach((d, k) => d.setAttribute('aria-current', String(k === ch)));
-  // hero → lab: the veil lifts and each tile flies to its object
-  const lift = THREE.MathUtils.clamp(sp / 0.9, 0, 1), e = ease(lift);
-  veil.style.opacity = String(1 - e); heroFade.forEach((el) => { el.style.opacity = String(1 - e); el.style.visibility = e > 0.99 ? 'hidden' : ''; });
-  bento.querySelectorAll('.cell').forEach((c) => {
-    // in the baked lab, Bird's AI lands on the Blender drone on its pad (the old drone is hidden there)
-    const id = c.dataset.id, o = id === 'ba' && layId === 'lab' && labRoom.nodes.ba_drone ? [labRoom.nodes.ba_drone, V3(0, 0.06, 0)] : OBJ[id], base = heroRects[id];
-    if (lift < 0.01 || sp > 1.2 || !base) { c.style.transform = ''; c.style.opacity = ''; return; }
-    if (!o) { c.style.opacity = String(1 - e); c.style.transform = `scale(${1 - 0.2 * e})`; return; }
-    const target = project(wpos(o[0], o[1])), cy = base.y - scrollY;
-    // an object off the screen (the camera low in the lab, or past it) gets a fade, not a flight thousands of px away
-    if (!target.vis) { c.style.opacity = String(1 - e); c.style.transform = `scale(${1 - 0.2 * e})`; return; }
-    c.style.transform = `translate(${(target.x - base.x) * e}px, ${(target.y - cy) * e}px) scale(${1 - 0.86 * e})`; c.style.opacity = String(1 - e * e);
-  });
   // the drone rests on the bench
   drone.position.copy(DRONE_HOME); drone.rotation.set(0, -0.5, 0); setExplode(0);
   // chapter cards fade and rise as their chapter arrives and leave faster (on phone, before they run under the 3D frame above)
@@ -350,17 +344,14 @@ function frame() {
   if (!visible) return;
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), t = clock.elapsedTime;
   // the camera eases toward the scroll position from wherever it is (cuts with reduced motion)
-  smoothP += (scrollP - smoothP) * (reduced ? 1 : damp(4, rawDt)); window.__p = smoothP;
+  smoothP += (scrollP - smoothP) * (reduced || (!route && beforeLab) ? 1 : damp(4, rawDt)); window.__p = smoothP;
   // past the first stop of the tour the lab card shrinks to its title, so the exhibit is not hidden on a phone
   const touring = smoothP > 1.45 && smoothP < RN + 0.5; if (touring !== document.body.classList.contains('touring')) document.body.classList.toggle('touring', touring);
   stepTweens(rawDt);
   driveFrame();
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
   cullTags();
-  // the intro, above the hero, draws its own scene
-  if (!route && introFrame(rawDt)) return;
-  // while the hero covers the whole screen there is nothing to draw
-  if (!route && ((smoothP < 0.004 && scrollP < 0.004) || covered)) return;
+  if (introFrame(rawDt) || (!route && covered)) return;
   // a new pixel ratio resizes (and so clears) the canvas: change it before drawing, never after
   adaptRes(rawDt);
   renderer.render(scene, camera); window.__calls = renderer.info.render.calls;

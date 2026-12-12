@@ -1,4 +1,4 @@
-/* Layout: the one-screen bento hero sits on top; scrolling dissolves its tiles into a fixed WebGL world told in chapters. */
+/* Layout: the one-screen bento hero sits on top; the fixed WebGL world starts in the intro and continues through the chapters. */
 :root {
   /* Sheet and biro, light: white and blue. settings.js rewrites these for the chosen theme; these are the no-JS defaults. */
   --bg: #FFFFFF; --tile: #F4F4F4; --solid: #FFFFFF; --card: rgba(255,255,255,.84); --line: rgba(17,17,17,.12);
@@ -116,7 +116,9 @@ section.ch.right { justify-content: flex-end; }
 /* the lab: one scroll stop per plinth while the card stays put (top left on desktop, along the bottom on phone) */
 section.ch.ringch { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; padding-block: 0; }
 .ringch .card { position: sticky; top: calc(50vh - 150px); }
-.stops { width: 100%; pointer-events: none; } .stops i { display: block; height: 34vh; }
+.stops { width: 100%; pointer-events: none; }
+body:not(.lite) .stops { padding-top: 64vh; }
+.stops i { display: block; height: 34vh; }
 .stops i:first-child { margin-top: -30vh; } .stops i:last-child { height: 60vh; }
 .card { pointer-events: auto; width: min(430px, 100%); background: var(--solid); border: 0; border-radius: 22px; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
 .card.wide { width: min(560px, 100%); }
