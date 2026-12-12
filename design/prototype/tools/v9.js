@@ -488,6 +488,74 @@ const SUITES = {
     ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
   },
+  async evidence(b) {
+    const p = await open(b, { reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
+    const profile = require('../../../src/content/profile.json').more, projects = require('../models/lab.json').projects;
+    const stop = (k) => p.evaluate((k) => {
+      const r = document.querySelector('#evidence #papers').getBoundingClientRect();
+      scrollTo({ top: scrollY + r.top + k / 8 * (r.height - innerHeight), behavior: 'instant' });
+    }, k);
+    await stop(0);
+    await p.waitForFunction(() => window.__evidence?.w > 0.99, null, { timeout: 10000 }).catch(() => {});
+    const state = await p.evaluate(({ profile, projects }) => {
+      const wall = window.__evidence, rows = [...document.querySelectorAll('#evidence-list li')];
+      if (!wall?.group?.visible) return {};
+      const pos = wall.trace.geometry.attributes.position, camera = __cc.camera;
+      const v = camera.position.clone().set(-0.125, 1.775, -2.45).project(camera);
+      const match = profile.every(({ title, kind, meta, url }, i) => {
+        const item = wall.items[i], li = rows[i];
+        return item?.title === title && item.kind === kind && item.meta === meta && li?.querySelector('b').textContent === title &&
+          li.querySelector('small').textContent === kind + ' · ' + meta && (li.querySelector('a')?.getAttribute('href') ?? null) === url;
+      });
+      const wires = ['ba', 'tz', 'sw'].map((id, i) => {
+        const wire = wall.wires.find(w => w.project === id);
+        if (!wire || wall.items[i]?.project !== id) return false;
+        const start = camera.position.clone().fromBufferAttribute(pos, wire.first);
+        const end = camera.position.clone().fromBufferAttribute(pos, wire.last);
+        return start.distanceTo(wall.items[i].position) < 0.18 && end.distanceTo(camera.position.clone().fromArray(projects[id].center)) < 0.3;
+      });
+      return { match: match && rows.length === 8 && wall.items.length === 8 && wall.cards.count === 8 && wall.pins.count === 8 &&
+        wall.cards.material.map.isCanvasTexture, wires: wall.wires.length === 3 && wires.every(Boolean),
+        facing: v.z > -1 && v.z < 1 && Math.hypot(v.x, v.y) < 0.3 && camera.position.z > -2.45,
+        phone: innerWidth <= 860 || innerHeight <= 500 };
+    }, { profile, projects });
+    ok('eight pinned cards match the profile and HTML links', state.match, JSON.stringify(state));
+    ok('three wires connect their cards to the project centres', state.wires, JSON.stringify(state));
+    ok('pegboard faces the camera within 15% of centre', state.facing, JSON.stringify(state));
+    if (state.match && state.facing) {
+      const spot = await p.evaluate(() => {
+        const m = __evidence.cards.matrix.clone();
+        __evidence.cards.getMatrixAt(0, m);
+        const v = __cc.camera.position.clone().setFromMatrixPosition(m), z = v.z;
+        v.project(__cc.camera);
+        return { x: (1 + v.x) * innerWidth / 2, y: (1 - v.y) * innerHeight / 2, z };
+      });
+      if (TOUCH) await p.touchscreen.tap(spot.x, spot.y); else await p.mouse.move(spot.x, spot.y);
+      const raised = await p.waitForFunction(({ z, item }) => {
+        const { cards, tag } = __evidence, m = cards.matrix.clone();
+        cards.getMatrixAt(0, m);
+        return Math.abs(m.elements[14] - z - 0.06) < 0.001 && m.getMaxScaleOnAxis() > 1.05 &&
+          tag.getBoundingClientRect().height >= 44 && +getComputedStyle(tag).opacity > 0.9 &&
+          tag.textContent.includes(item.title) && tag.textContent.includes(item.meta) && tag.querySelector('a')?.getAttribute('href') === item.url;
+      }, { z: spot.z, item: profile[0] }, { timeout: 6000 }).then(() => true, () => false);
+      ok('hover or tap lifts the paper 6 cm and shows its linked caption', raised, JSON.stringify(spot));
+      if (state.phone) {
+        for (let k = 0; k < 8; k++) {
+          await stop(k + 1);
+          const focused = await p.waitForFunction(k => {
+            const wall = __evidence, v = wall.items[k].position.clone().project(__cc.camera);
+            const tags = document.querySelectorAll('#evidence .evidence-tag:not([hidden])');
+            return Math.hypot(v.x, v.y) < 0.1 && tags.length === 1 && tags[0].textContent.includes(wall.items[k].title) &&
+              tags[0].getBoundingClientRect().bottom > innerHeight * 0.85;
+          }, k, { timeout: 5000 }).then(() => true, () => false);
+          ok('phone frames card ' + (k + 1) + ' with one bottom caption', focused, profile[k].title);
+        }
+      }
+      if (REDUCED) ok('wire pulse stays still', await p.evaluate(() => __evidence.trace.material.uniforms.uT.value === 0), 'time advanced');
+    }
+    ok('no page errors (evidence)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+  },
   // the trophy shelf: four metal trophies on the right wall; the carousel's centre card turns the camera to its trophy
   async trophies(b) {
     const p = await open(b), phone = (VP || { width: 1440 }).width < 600;

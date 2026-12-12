@@ -457,3 +457,27 @@ body.work-on.lay-lab .job .fig strong { font-size: var(--t3); }
 .tag.botcard .bar span { display: block; height: 100%; background: var(--acc); transform-origin: left; animation: botstep linear forwards; }
 @keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }
+
+#evidence { padding: 0; min-height: 0; background: transparent; }
+body:not(.evidence-on) .evidence-view, body.lite .evidence-view { display: none; }
+body.evidence-on:not(.lite) #papers { display: block; height: 100vh; }
+.evidence-view { position: sticky; top: 0; height: 100vh; }
+.evidence-view > a { position: absolute; top: 76px; right: 5%; display: grid; place-items: center; min-height: 44px; padding: 0 16px;
+  background: var(--solid); color: var(--ink); border-radius: 24px; font-size: var(--t1); }
+.tag.evidence-tag { inset: auto auto max(24px, env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); padding: 0; width: min(420px, 92vw);
+  white-space: normal; box-shadow: 0 6px 28px #0003; border-radius: 16px; overflow: hidden; }
+.evidence-tag::after { display: none; }
+.evidence-tag > *, #evidence-list li > * { display: flex; flex-direction: column; gap: 6px; padding: 16px; color: inherit; text-decoration: none; }
+.evidence-tag b { margin: 0; }
+.evidence-tag small { color: var(--sub); }
+#evidence-list { background: var(--bg); padding: 80px max(16px, 4vw); }
+#evidence-list ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; width: 100%; padding: 0; margin: 0; list-style: none; }
+#evidence-list li { display: grid; background: var(--tile); border-radius: 16px; line-height: 1.35; }
+#evidence-list a b, .evidence-tag a b { text-decoration: underline; text-underline-offset: .18em; }
+#evidence-list a:hover, .evidence-tag a:hover { color: var(--ac); }
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  body.evidence-on:not(.lite) #papers { height: 500vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag.evidence-tag { transition: none; }
+}

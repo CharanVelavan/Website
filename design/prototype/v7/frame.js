@@ -24,6 +24,7 @@ function setScope() {
   terrainMat.uniforms.uField.value = route === 'ba' ? 1 : 0;
   people.forEach((p) => { p.visible = false; }); linkMat.opacity = 0; pktMat.opacity = 0; packets.forEach((s) => { s.visible = false; });
   if (LAY.grp) LAY.grp.visible = !route; if (LAY.scope) LAY.scope(route);
+  if (route) hideEvidence();
   hideTags(); setExplode(0);
 }
 
@@ -153,7 +154,7 @@ function readScroll() {
   const classes = document.body.classList;
   covered = !route && chaps.some((c) => {
     if ((c.id === 'achievements' && classes.contains('trophy-on')) || (c.id === 'experience' && layId === 'lab' && classes.contains('work-on'))) return false;
-    const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H;
+    const r = (c.id === 'evidence' ? evidenceList : c).getBoundingClientRect(); return r.top <= 0 && r.bottom >= H;
   });
   // the lab's own controls step aside once a chapter fills most of the screen
   const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
@@ -244,9 +245,9 @@ function homeFrame(dt, t, sp) {
   const labCard = phone && innerWidth <= 400 && labCardEl.classList.contains('in') ? labCardEl.offsetHeight : 0, rest = labCard ? Math.min(0.44, 0.6 * (labCard / innerHeight + 0.06)) : 0.44;
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
   const screen = { x: 0, y: 0, w: innerWidth, h: innerHeight }, fov = phone ? 60 : 38;
-  const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) : 0;
+  const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) * (1 - EVIDENCE.w) : 0;
   setView(screen, 0, fov, rise);
-  const cam = workFrame(dt, trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp))));
+  const cam = workFrame(dt, evidenceFrame(dt, t, trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp)))));
   if (WORK.w) setView(screen, 0, phone ? THREE.MathUtils.lerp(fov, 44, WORK.w) : fov, THREE.MathUtils.lerp(rise, screen.h * 0.26, WORK.w));
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
