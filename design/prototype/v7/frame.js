@@ -349,6 +349,7 @@ function frame() {
   // past the first stop of the tour the lab card shrinks to its title, so the exhibit is not hidden on a phone
   const touring = smoothP > 1.45 && smoothP < RN + 0.5; if (touring !== document.body.classList.contains('touring')) document.body.classList.toggle('touring', touring);
   stepTweens(rawDt);
+  driveFrame();
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
   cullTags();
   // the intro, above the hero, draws its own scene

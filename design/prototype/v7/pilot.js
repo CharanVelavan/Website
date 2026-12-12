@@ -8,9 +8,25 @@ let flyHome = null, flyHomeQ = null, flyYaw0 = 0, flyBoxes = [], hop = null, fly
 const piloting = () => PILOT.craft !== null;
 const flyQ = new THREE.Quaternion(), flyQ2 = new THREE.Quaternion(), flyE = new THREE.Euler();
 const fwdOf = (yaw) => V3(Math.sin(yaw), 0, Math.cos(yaw));
+const craftBoxes = (wall, bench) => [
+  ...labRoom.walls.map((m) => new THREE.Box3().setFromObject(m).expandByScalar(wall)),
+  ...labRoom.walkables.slice(1).map((m) => new THREE.Box3().setFromObject(m).expandByScalar(bench))
+];
+function craftButton(label, description) {
+  document.body.classList.toggle('piloting', label !== 'Exit lab');
+  exitEl.lastChild.textContent = ' ' + label;
+  exitEl.setAttribute('aria-label', description + ' (Escape)');
+}
+function chaseCraft(current, pos, f, back, rise, aim, dt) {
+  const goal = pos.clone().addScaledVector(f, -back).add(V3(0, rise, 0));
+  goal.x = THREE.MathUtils.clamp(goal.x, -3.25, 3.25); goal.z = THREE.MathUtils.clamp(goal.z, -2.45, 2.6); goal.y = THREE.MathUtils.clamp(goal.y, 0.35, 2.6);
+  const next = current ? current.lerp(goal, reduced ? 1 : damp(5, dt)) : goal;
+  lookFrom(next, aim, false);
+  return next;
+}
 // the drone's pose in world space, whatever its parents do
 function flyPose(o, pos, q) {
-  o.parent.updateMatrixWorld(true); o.position.copy(o.parent.worldToLocal(pos.clone()));
+  o.position.copy(o.parent.worldToLocal(pos.clone()));
   o.quaternion.copy(o.parent.getWorldQuaternion(flyQ2).invert().multiply(q));
 }
 function flyQuat(yaw, pitch, roll) {
@@ -34,7 +50,7 @@ function hopAt(h, e) {
   for (let i = 1; i < h.pts.length; i++) { const a = h.pts[i - 1], b = h.pts[i], d = a.distanceTo(b); if (L <= d || i === h.pts.length - 1) return PILOT.pos.lerpVectors(a, b, d ? Math.min(1, L / d) : 1); L -= d; }
 }
 function takeControl(id) {
-  const d = labRoom.nodes.ba_drone; if (id !== 'drone' || !d || piloting() || !ENTER.on) return;
+  const d = labRoom.nodes.ba_drone; if (id !== 'drone' || !d || piloting() || groundDrive || !ENTER.on) return;
   // the rest pose is the clip's first frame
   labRoom.baT = 0; if (labRoom.mixer) labRoom.mixer.setTime(0); d.updateMatrixWorld(true);
   if (!hop || hop.kind !== 'land') { flyHome = d.getWorldPosition(V3()); flyHomeQ = d.getWorldQuaternion(new THREE.Quaternion()); }
@@ -43,11 +59,9 @@ function takeControl(id) {
   const to = flyHome.clone().add(V3(0, 0.45, 0)).add(fwdOf(yaw).multiplyScalar(0.4)); clampFly(to, null);
   PILOT.craft = 'drone'; PILOT.pos.copy(from); PILOT.vel.set(0, 0, 0); PILOT.yaw = hop && hop.kind === 'land' ? PILOT.yaw : 0;
   hop = { kind: 'up', t: 0, dur: 0.9, ...hopPath(from, to), yaw0: PILOT.yaw, yaw1: yaw };
-  const walls = labRoom.walls.map((m) => new THREE.Box3().setFromObject(m).expandByScalar(FLY.wall));
-  const benches = labRoom.walkables.slice(1).map((m) => new THREE.Box3().setFromObject(m).expandByScalar(FLY.bench));
-  flyBoxes = [...walls, ...benches];
+  flyBoxes = craftBoxes(FLY.wall, FLY.bench);
   chase = null; flyKeys.clear(); Object.assign(padIn, { mx: 0, mz: 0, yaw: 0, up: 0 }); flyLast = performance.now();
-  document.body.classList.add('piloting'); exitEl.lastChild.textContent = ' Land'; exitEl.setAttribute('aria-label', 'Land the drone (Escape)');
+  craftButton('Land', 'Land the drone');
   NAV.at = -1; pilotHint(); track('lab_fly', { craft: id });
 }
 // hands the drone back: it glides home to its pad, the camera steps back to the nearest standing view
@@ -55,7 +69,7 @@ function releaseControl() {
   if (!piloting()) return;
   PILOT.craft = null; flyKeys.clear();
   hop = { kind: 'land', t: 0, dur: 1.3, ...hopPath(PILOT.pos, flyHome), yaw0: PILOT.yaw, yaw1: flyYaw0 };
-  document.body.classList.remove('piloting'); exitEl.lastChild.textContent = ' Exit lab'; exitEl.setAttribute('aria-label', 'Exit the lab (Escape)');
+  craftButton('Exit lab', 'Exit the lab');
   if (ENTER.on) goView(viewNear(camera.position, true));
 }
 // inside the box, and pushed out of the walls and the benches
@@ -102,20 +116,20 @@ function pilotFrame() {
   blob.visible = !!h; if (h) { const y = PILOT.pos.y - h.point.y; blob.position.set(PILOT.pos.x, h.point.y + 0.01, PILOT.pos.z); blob.scale.setScalar(1 + y * 0.5); blob.material.opacity = 0.7 * Math.max(0, 1 - y / 2.6); }
   if (!piloting()) return;
   // the camera rides behind and a little above, kept inside the room
-  const f = fwdOf(PILOT.yaw), goal = PILOT.pos.clone().addScaledVector(f, -1.3).add(V3(0, 0.42, 0));
-  goal.x = THREE.MathUtils.clamp(goal.x, -3.25, 3.25); goal.z = THREE.MathUtils.clamp(goal.z, -2.45, 2.6); goal.y = THREE.MathUtils.clamp(goal.y, 0.35, 2.6);
-  chase = chase ? chase.lerp(goal, reduced ? 1 : damp(5, dt)) : goal;
-  lookFrom(chase, PILOT.pos.clone().addScaledVector(f, 0.6), false);
+  const f = fwdOf(PILOT.yaw);
+  chase = chaseCraft(chase, PILOT.pos, f, 1.3, 0.42, PILOT.pos.clone().addScaledVector(f, 0.6), dt);
 }
 // first use: one line on the keys (or the thumbs)
 const hintEl = document.createElement('div'); hintEl.id = 'pilotHint'; hintEl.setAttribute('role', 'status'); document.body.appendChild(hintEl);
 let hintT = 0;
-function pilotHint() {
+function pilotHint(ground) {
   const touch = document.body.classList.contains('touchy');
-  hintEl.innerHTML = touch ? 'Left thumb: fly · Right thumb: turn, climb' : '<kbd>W</kbd><kbd>S</kbd> fly · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>E</kbd><kbd>Q</kbd> up and down · <kbd>Esc</kbd> land';
+  hintEl.innerHTML = ground
+    ? touch ? 'Left thumb to drive and turn' : '<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>Esc</kbd> park'
+    : touch ? 'Left thumb: fly · Right thumb: turn, climb' : '<kbd>W</kbd><kbd>S</kbd> fly · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>E</kbd><kbd>Q</kbd> up and down · <kbd>Esc</kbd> land';
   hintEl.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove('on'), 5000);
 }
-addEventListener('keydown', (e) => { const c = KEYMAP[e.code]; if (!piloting() || !c || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); flyKeys.add(c); });
+addEventListener('keydown', (e) => { const c = KEYMAP[e.code]; if (!controllingCraft() || !c || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); flyKeys.add(c); });
 addEventListener('keyup', (e) => { const c = KEYMAP[e.code]; if (c) flyKeys.delete(c); });
 addEventListener('blur', () => flyKeys.clear());
 // the last pointer decides whether the thumb pad shows

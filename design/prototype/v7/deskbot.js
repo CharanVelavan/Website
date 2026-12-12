@@ -29,6 +29,7 @@ function deskBotRig(model, scale = 1) {
 function deskBotFree(x, z, self) {
   const { left, right, back, front } = deskBotBounds;
   if (x < left || x > right || z < back || z > front) return false;
+  if (!driveRoamerClear(x, z, self)) return false;
   for (const box of deskBotBlocks) {
     if (x >= box.min.x && x <= box.max.x && z >= box.min.z && z <= box.max.z) return false;
   }
@@ -72,15 +73,16 @@ function deskBotTrack(mesh) {
   links.sort((a, b) => Math.atan2(a.position.y - center.y, a.position.x - center.x)
     - Math.atan2(b.position.y - center.y, b.position.x - center.x));
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  return { mesh, links };
+  return { mesh, links, phase: 0 };
 }
 
 const deskBotLinkPosition = V3(), deskBotLinkRotation = new THREE.Quaternion();
 const deskBotLinkScale = V3(1, 1, 1), deskBotLinkMatrix = new THREE.Matrix4();
-function stepDeskBotTracks(bot, distance) {
-  bot.trackPhase = (bot.trackPhase + distance / (0.009 * bot.mount.scale.x)) % 1;
-  const phase = bot.trackPhase;
-  for (const { mesh, links } of bot.tracks) {
+function stepDeskBotTracks(bot, left, right = left) {
+  const distances = [left, right];
+  bot.tracks.forEach((track, side) => {
+    const { mesh, links } = track;
+    const phase = track.phase = THREE.MathUtils.euclideanModulo(track.phase + distances[side] / (0.009 * bot.mount.scale.x), 1);
     for (let i = 0; i < links.length; i++) {
       const a = links[i], b = links[(i + 1) % links.length];
       deskBotLinkPosition.lerpVectors(a.position, b.position, phase);
@@ -88,7 +90,7 @@ function stepDeskBotTracks(bot, distance) {
       mesh.setMatrixAt(i, deskBotLinkMatrix.compose(deskBotLinkPosition, deskBotLinkRotation, deskBotLinkScale));
     }
     mesh.instanceMatrix.needsUpdate = true;
-  }
+  });
 }
 
 function startDeskBots(room) {
@@ -128,7 +130,7 @@ function startDeskBots(room) {
       shadow.scale.setScalar(0.62);
       mount.add(shadow);
       const tracks = ['db_track_l_links', 'db_track_r_links'].map((name) => deskBotTrack(mount.getObjectByName(name)));
-      deskBots.roamers.push({ mount, tracks, trackPhase: 0, target: new THREE.Vector2(x, z) });
+      deskBots.roamers.push({ mount, tracks, target: new THREE.Vector2(x, z) });
       room.add(mount);
     }
   }).catch((error) => console.warn('DeskBot floor model', error));
@@ -153,6 +155,7 @@ function stepDeskBots(dt) {
     if (age >= 0.12) desk.blinkAt = desk.clock + THREE.MathUtils.randFloat(3, 6);
   }
   for (const bot of deskBots.roamers) {
+    if (groundDrive?.bot === bot) continue;
     const p = bot.mount.position, yaw = bot.mount.rotation.y;
     const dx = bot.target.x - p.x, dz = bot.target.y - p.z;
     const distance = Math.hypot(dx, dz);
