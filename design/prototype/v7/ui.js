@@ -83,6 +83,7 @@ if (!reduced) {
   new IntersectionObserver(([entry], observer) => {
     if (entry.intersectionRatio < 0.65) return;
     observer.disconnect();
+    hero.classList.add('counting');
     const t0 = performance.now();
     stats.querySelectorAll('strong').forEach((el, i) => {
       const tick = (t) => {

@@ -247,7 +247,29 @@ body.grid-open .ringch .card { visibility: hidden; }
 .lgroup { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
 .lgroup small { min-width: 96px; font-size: var(--t1); color: var(--mute); white-space: nowrap; } /* same width, so two stacked rows line up */
 .logos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
-.logos li { animation: lgIn var(--dur-5) var(--ease-out) both; animation-delay: calc(240ms + var(--i) * 60ms); }
+/* One blue highlight runs along each rail as the hero arrives. */
+.logos ul {
+  position: relative; isolation: isolate; padding: 3px 10px; border-radius: 16px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 23%, var(--line));
+}
+.logos ul::before, .logos ul::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--ac), transparent) 50% 0 / 28% 100% no-repeat;
+}
+.logos ul::before { top: 0; }
+.logos ul::after { bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .counting .logos ul::before, .counting .logos ul::after {
+    animation: rail-light 1400ms var(--ease-in-out) both;
+  }
+  .counting .lgroup + .lgroup ul::before, .counting .lgroup + .lgroup ul::after { animation-delay: 160ms; }
+  @keyframes rail-light {
+    from { background-position: -40% 0; }
+    70% { background-position: 140% 0; }
+    71% { opacity: 0; }
+    to { background-position: 50% 0; opacity: 1; }
+  }
+}
 /* in colour, a little quiet at rest; a logo lifts to full strength and says what I did there */
 .logos a { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; opacity: .86; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
 .logos a:hover, .logos a:focus-visible { opacity: 1; transform: translateY(-2px); }
@@ -256,18 +278,10 @@ body.grid-open .ringch .card { visibility: hidden; }
 .logos .tip { position: absolute; left: 50%; top: calc(100% + 2px); z-index: 4; transform: translate(-50%, -4px); padding: 6px 10px; border-radius: 999px; background: var(--inv); color: var(--invfg); font-size: var(--t1); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
 .logos a:hover .tip, .logos a:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); }
 .logos li:first-child .tip { left: 0; transform: translate(0, -4px); } .logos li:first-child a:hover .tip, .logos li:first-child a:focus-visible .tip { transform: none; }
-/* one light sweep across the row once it has arrived, then it is still */
-.logos .sheen { position: absolute; inset: 0 0 1px; overflow: hidden; pointer-events: none; }
-.logos .sheen::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.7) 50%, transparent); transform: translateX(-120%); animation: lgSheen 1100ms var(--ease-in-out) 900ms both; }
-/* never starts hidden: the lab's loading can delay the animation, and the logos must show from the first paint */
-@keyframes lgIn { from { transform: translateY(6px); } }
-@keyframes lgSheen { to { transform: translateX(260%); } }
 /* dark theme: the logos keep their colour, lifted so the dark blues read on forest green; the white Techphosis mark stays white */
 :root[data-theme="dark"] .logos img.lg { filter: brightness(1.9) saturate(.85); } :root[data-theme="dark"] .logos .mono img.lg { filter: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logos img.lg { filter: brightness(1.9) saturate(.85); } :root:not([data-theme="light"]) .logos .mono img.lg { filter: none; } }
-:root[data-theme="dark"] .logos .sheen::after { opacity: .25; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logos .sheen::after { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .logos li, .logos .sheen::after { animation: none; } .logos .sheen { display: none; } .logos a, .logos .tip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .logos a, .logos .tip { transition: none; } }
 .cred { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 0; font-size: var(--t1); font-weight: 600; color: var(--ink); }
 /* each fact carries its own marker, so a wrapped line never starts with a stray separator */
 .cred span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }

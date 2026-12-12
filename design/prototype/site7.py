@@ -28,16 +28,15 @@ def logo(name, file, scale=None):
 
 def logos():
     # in colour, in the first screen: who I worked for, then who recognised the work. Each says what I did there on hover
-    # and focus, and jumps to it. The order of the list is the order they arrive in (--i, extra.css).
-    n = iter(range(len(P['logos'])))
+    # and focus, and jumps to it.
     def group(key, label):
         href = "/about#internships" if key == "worked" else "/about#achievements"
-        items = ''.join(f'<li style="--i:{next(n)}"><a href="{href}"{" class=mono" if l.get("mono") else ""}>{logo(l["name"], l["file"], scale=l.get("scale"))}'
+        items = ''.join(f'<li><a href="{href}"{" class=mono" if l.get("mono") else ""}>{logo(l["name"], l["file"], scale=l.get("scale"))}'
                         f'<span class="tip">{e(l["tip"])}</span></a></li>' for l in P['logos'] if l['group'] == key)
         return f'<div class="lgroup"><small>{label}</small><ul>{items}</ul></div>'
     assert {l['group'] for l in P['logos']} == {'worked', 'recognised'}
     return (f'<nav class="logos" aria-label="Where I have worked and been recognised">{group("worked", "Worked at")}'
-            f'{group("recognised", "Recognised by")}<span class="sheen" aria-hidden="true"></span></nav>\n')
+            f'{group("recognised", "Recognised by")}</nav>\n')
 
 def creds():
     return '<p class="cred">' + ''.join(f'<span>{e(c)}</span>' for c in P['person']['credentials']) + '</p>\n'
