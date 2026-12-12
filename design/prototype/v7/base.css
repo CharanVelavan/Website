@@ -142,7 +142,7 @@ h1 em, h2 em { font-style: normal; color: var(--acc); }
 /* ---------- 3D chapters ---------- */
 main { position: relative; z-index: 3; pointer-events: none; }
 main > section { min-height: 125vh; display: flex; align-items: center; padding-block: 12vh; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
-section.ch.right { justify-content: flex-end; }
+body:not(.lite) #lab .card.departed { visibility: hidden; }
 /* the lab: one scroll stop per plinth while the card stays put (top left on desktop, along the bottom on phone) */
 section.ch.ringch { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; padding-block: 0; }
 .ringch .card { position: sticky; top: calc(50vh - 150px); }

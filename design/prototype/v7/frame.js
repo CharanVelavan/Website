@@ -146,6 +146,13 @@ function readScroll() {
       const first = stopsEl.firstElementChild.getBoundingClientRect();
       const approach = first.top + first.height / 2 - line - labTop;
       if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
+      // Contact and the last tour stop have different heights. Interpolate between
+      // their centres so the door-to-desk move keeps one speed across the seam.
+      if (layId === 'lab' && scrollP >= RN) {
+        const last = stopsEl.lastElementChild.getBoundingClientRect(), end = contactEl.getBoundingClientRect();
+        const start = last.top + last.height / 2;
+        scrollP = RN + clamp01((line - start) / (end.top + end.height / 2 - start));
+      }
     }
   }
   document.getElementById('progress').style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
@@ -215,7 +222,7 @@ function setView(r, shift, fov, shiftY = 0) {
   if (shift > 0.5 || shiftY > 0.5) camera.setViewOffset(r.w + shift, r.h + shiftY, shift, shiftY, r.w, r.h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
-const chCards = [...document.querySelectorAll('main > section .card')];
+const contactCard = contactEl.querySelector('.card');
 const labCardEl = document.querySelector('#lab .card');
 let visible = true;  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
 if (!reduced) document.body.classList.add('motion');
@@ -227,8 +234,13 @@ function homeFrame(dt, t, sp) {
   dots.forEach((d, k) => d.setAttribute('aria-current', String(k === ch)));
   // the drone rests on the bench
   drone.position.copy(DRONE_HOME); drone.rotation.set(0, -0.5, 0); setExplode(0);
-  // chapter cards fade and rise as their chapter arrives and leave faster (on phone, before they run under the 3D frame above)
-  chCards.forEach((c) => { const r = c.getBoundingClientRect(), H = innerHeight; c.classList.toggle('in', phone ? r.bottom > H * 0.5 && r.top < H * 0.96 : r.top < H * 0.82 && r.bottom > H * 0.18); });
+  // Retire the sticky card before it hits the edge, even if a fast scroll
+  // outruns the camera. Keep the canvas continuous all the way to the footer.
+  const ending = layId === 'lab' && Math.max(scrollP, sp) > RN + 0.06;
+  labCardEl.classList.toggle('in', !beforeLab && !ending);
+  labCardEl.classList.toggle('departed', ending);
+  const contact = contactCard.getBoundingClientRect();
+  contactCard.classList.toggle('in', contact.top < innerHeight * 0.94 && (layId !== 'lab' || sp > RN + 0.32));
   // on a phone the picture rises above the chapter card; during the lab tour the card is just its title, so it rises less
   // with a project's overview open the picture centres in the space above its sheet (under the header)
   const sheet = phone && document.body.classList.contains('lp-open') ? document.getElementById('lpanel').offsetHeight : 0;
@@ -338,7 +350,7 @@ function frame() {
   // the camera eases toward the scroll position from wherever it is (cuts with reduced motion)
   smoothP += (scrollP - smoothP) * (reduced || (!route && beforeLab) ? 1 : damp(4, rawDt)); window.__p = smoothP;
   // past the first stop of the tour the lab card shrinks to its title, so the exhibit is not hidden on a phone
-  const touring = smoothP > 1.45 && smoothP < RN + 0.5; if (touring !== document.body.classList.contains('touring')) document.body.classList.toggle('touring', touring);
+  const touring = smoothP > 1.45 && !route; if (touring !== document.body.classList.contains('touring')) document.body.classList.toggle('touring', touring);
   stepTweens(rawDt);
   driveFrame();
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
