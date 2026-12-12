@@ -16,6 +16,7 @@ function freeBay(B) {
   B.objs.forEach((o) => o.traverse((c) => { free(c.geometry); [].concat(c.material || []).forEach((m) => ['map', 'emissiveMap', 'alphaMap'].forEach((k) => free(m[k]))); }));
 }
 function setScope() {
+  if (route) resetWork();
   Object.entries(BAYS).forEach(([id, B]) => { if (id === route) B.live = true; else if (B.live) { B.live = false; freeBay(B); } });
   homeOnly.forEach((o) => { o.visible = !route; }); arch.gateway.visible = route === 'ba';
   lab.visible = !route || route === 'ba'; drone.visible = !route || route === 'ba';
@@ -131,7 +132,7 @@ function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Mat
 
 // ===================== scroll → progress =====================
 let scrollP = 0, smoothP = 0;
-// while an achievements or experience chapter fills the screen the room is hidden, so nothing is drawn
+// A solid chapter can cover the canvas and skip the room draw.
 const chaps = [...document.querySelectorAll('.xch')]; let covered = false, beforeLab = true;
 function readScroll() {
   const H = innerHeight, phone = route && narrow();
@@ -149,9 +150,11 @@ function readScroll() {
       if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
     }
   }
-  // the trophy shelf shows through the top of the achievements chapter, so the room is still drawn there
-  const shelf = document.body.classList.contains('trophy-on');
-  covered = !route && chaps.some((c) => { if (shelf && c.id === 'achievements') return false; const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
+  const classes = document.body.classList;
+  covered = !route && chaps.some((c) => {
+    if ((c.id === 'achievements' && classes.contains('trophy-on')) || (c.id === 'experience' && layId === 'lab' && classes.contains('work-on'))) return false;
+    const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H;
+  });
   // the lab's own controls step aside once a chapter fills most of the screen
   const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
   if (inChap !== document.body.classList.contains('inchap')) document.body.classList.toggle('inchap', inChap);
@@ -240,9 +243,11 @@ function homeFrame(dt, t, sp) {
   // the lab card is short on a narrow phone (its chips are one row), so the picture rises only as far as it needs
   const labCard = phone && innerWidth <= 400 && labCardEl.classList.contains('in') ? labCardEl.offsetHeight : 0, rest = labCard ? Math.min(0.44, 0.6 * (labCard / innerHeight + 0.06)) : 0.44;
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
-  setView({ x: 0, y: 0, w: innerWidth, h: innerHeight }, 0, phone ? 60 : 38, phone ? innerHeight * phRise * clamp01((sp - 0.3) / 0.5) : 0);
-  // in the timeline the camera chases the big DeskBot along its route (route.js)
-  const cam = trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp)));
+  const screen = { x: 0, y: 0, w: innerWidth, h: innerHeight }, fov = phone ? 60 : 38;
+  const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) : 0;
+  setView(screen, 0, fov, rise);
+  const cam = workFrame(dt, trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp))));
+  if (WORK.w) setView(screen, 0, phone ? THREE.MathUtils.lerp(fov, 44, WORK.w) : fov, THREE.MathUtils.lerp(rise, screen.h * 0.26, WORK.w));
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);

@@ -52,6 +52,8 @@ def link(href, text):
 
 def chapters():
     h = P['highlights']
+    work_kit = {'grundfos': 'Pump, RX65N board and debug probe', 'zoho': 'Laptop with a software inventory dashboard',
+                'ssn': 'THz filter chip, test fixture and notebook', 'techphosis': 'USRP B210 with two antennas'}
     wins = ''.join(
         f'<article class="win" id="aw-{e(w["id"])}">'
         # the photo is decoration: the card's own words describe it, so it has no alt text to read twice
@@ -65,14 +67,15 @@ def chapters():
         f'<small>{e(m["kind"])} · {e(m["meta"])}</small><b>{e(m["title"])}</b>{"</a>" if m["url"] else "</span>"}</li>'
         for m in P['more'])
     xp = ''.join(
-        f'<article class="job" id="xp-{e(j["id"])}">'
-        f'<div class="jh"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small></div>'
+        f'<div id="xp-{e(j["id"])}" data-work-stop><article class="job" data-job="{e(j["id"])}">'
+        f'<div class="jh"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small>'
+        f'<small>{e(work_kit.get(j["id"], ""))}</small></div>'
         f'<figure class="jp">{"<img src=" + chr(34) + "img/" + e(j["photo"]) + ".webp" + chr(34) + " alt=" + chr(34) + "Charan at " + e(j["company"]) + chr(34) + " loading=lazy>" if j["photo"] else logo("", j["logo"], "lg ghost")}</figure>'
         f'<div class="jd"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
         f'<ul>{"".join(f"<li>{e(d)}</li>" for d in j["delivered"])}</ul>'
         + (f'<p class="note">{e(j["note"])}</p>' if j.get('note') else '')
         + (f'<div class="actions">{link(j["link"], "Case study")}</div>' if j.get('link') else '')
-        + '</div></article>'
+        + '</div></article></div>'
         for j in P['experience'])
     return (f'<section class="xch" id="achievements" aria-labelledby="awTitle"><div class="xin">'
             f'<h2 id="awTitle">Recognised <em>for the work.</em></h2><div class="wins" role="group" aria-labelledby="awTitle" tabindex="0">{wins}</div>'
