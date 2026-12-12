@@ -1,3 +1,4 @@
+import Internships from "./Internships";
 import Achievements from "./Achievements";
 import Projects from "./Projects";
 import Image from "next/image";
@@ -67,6 +68,7 @@ export default function AboutPage() {
         <About />
         <Projects />
         <Achievements />
+        <Internships />
       </main>
     </>
   );
