@@ -17,3 +17,20 @@ Claude owns browser review at 1440×900 and 1280×800, then phone and reduced mo
 | 10 | Lint, build and run production HTTP checks | Check all requested URLs, metadata, sitemap and git status |
 
 Commit each working step locally. Report sandbox limits and hand off visual checks to Claude.
+
+## Two-tab update
+
+The FLOW agent owns the home page and its navigation. Keep /achievements, all detail routes and /drive.
+Complete the project routes first so the new /about tiles have live destinations. Then commit each section in order.
+
+| Section | Files and work | Check |
+| --- | --- | --- |
+| #about | src/app/about, shared shell and lab bar, current work, portrait and linked logos | Compare profile.json and Meet Charan, test canonical and sitemap |
+| #projects | Ten linked tiles from the shared project records and lab covers | Check all ten destinations and images |
+| #achievements and #papers | Share the award list, add published papers and DOI links | Check six awards and verify links against profile.json |
+| #internships | Four roles, dates, logos and contributions from the profile | Check names, logo destinations and order |
+| #contact | Match lab contact links, add restrained reveals, hover and counters | Check anchors, keyboard focus and reduced-motion defaults |
+
+Repeat lint, production build, HTTP and SEO checks including /about. Use a temporary build copy with local dependencies
+because Turbopack rejects the worktree dependency symlink. The sandbox blocks normal index and HEAD locks, so preserve
+the local v11-pages commit chain with a temporary Git index and metadata and verify a bundle for handoff.
