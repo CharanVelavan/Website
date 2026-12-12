@@ -370,7 +370,7 @@ export const projects = [
       enabled: true,
       diagram: "/images/projects/5g-network-implementation/arch.png",
       caption:
-        "System architecture illustrating onboard perception, ML pipelines, and AWS cloud integration"
+        "5G RAN, central and distributed units, O-RAN control and the connection to the 5G core."
     },
 
     media: {
@@ -1179,6 +1179,7 @@ export const projects = [
       list: [
         {
           name: "NMCG — Ministry of Jal Shakti",
+          logo: "/images/logos/nmcg.png",
           url: "https://nmcg.nic.in/"
         }
       ]

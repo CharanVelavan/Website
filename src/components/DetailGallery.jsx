@@ -14,11 +14,14 @@ export default function DetailGallery({ images, label = "Gallery" }) {
   return (
     <section aria-label={label}>
       <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory">
-        {images.map(({ src, alt }, i) => (
+        {images.map(({ src, alt, caption }, i) => (
           <button key={src} type="button" onClick={() => { setIndex(i); dialog.current.showModal(); }}
-            className="relative aspect-[4/3] w-[78%] shrink-0 snap-start rounded-2xl bg-(--tile) only:aspect-video only:w-full focus-visible:-outline-offset-4! sm:w-[44%]">
+            className="w-[78%] shrink-0 snap-start self-start rounded-2xl text-left only:w-full focus-visible:-outline-offset-4! sm:w-[44%]">
+            <span className={`relative block rounded-2xl bg-(--tile) ${images.length > 1 ? "aspect-[4/3]" : "aspect-video"}`}>
             <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 48vw, 90vw"
               className="rounded-2xl object-contain" />
+            </span>
+            {caption && <span className="mt-2 block text-sm text-(--sub)">{caption}</span>}
           </button>
         ))}
       </div>

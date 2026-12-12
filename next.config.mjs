@@ -36,7 +36,7 @@ const nextConfig = {
       beforeFiles: [
         { source: "/", destination: "/lab.html" },
         { source: `/projects/:slug(${CASE_SLUGS})`, destination: "/projects/:slug.html" },
-        { source: `/projects/:slug(${CASE_SLUGS})/:sec`, destination: "/projects/:slug.html" },
+        { source: `/projects/:slug(${CASE_SLUGS})/:sec((?!details(?:/|$))[^/]+)`, destination: "/projects/:slug.html" },
       ],
     };
   },
