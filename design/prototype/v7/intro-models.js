@@ -58,6 +58,7 @@ function addIntroModel(spec, source) {
     rotation: new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.pitch, spec.yaw, 0))
   };
   introScene.add(pivot);
+  INTRO.loaded = pivot.userData.loaded = performance.now() + INTRO.objects.length * 75;
   INTRO.objects.push(pivot);
   introLayoutDirty = true;
 }
@@ -88,7 +89,8 @@ function introFadeMaterial(material, alpha) {
 }
 
 // drift: 0 at rest, 1 gone; each object floats a little and drifts up and outward as the page leaves
-function poseIntroModel(model, drift, alpha, t) {
+function poseIntroModel(model, drift, enter, t) {
+  const alpha = enter * (1 - smoothstep(drift, 0.3, 1));
   model.visible = alpha > 0.005;
   if (!model.visible) return;
   const d = model.userData, { spec } = d;
@@ -102,9 +104,9 @@ function poseIntroModel(model, drift, alpha, t) {
   model.scale.setScalar(d.pixels);
   if (reduced) return;
   const i = introModels.indexOf(spec);
-  model.position.y += Math.sin(t * 1.1 + i * 1.7) * 0.06 + drift * (1.6 + i * 0.25);
-  model.position.x += drift * Math.sign(d.rest.x || 1) * 0.8;
-  model.rotateY(drift * 0.9 * (i % 2 ? 1 : -1));
+  model.position.y += Math.sin(t * 1.1 + i * 1.7) * 0.06 + (0.5 - spec.y) * drift * 9 - (1 - enter) * 0.85;
+  model.position.x += (drift * 7 + 0.7 * (1 - enter)) * Math.sign(spec.x - 0.5);
+  model.rotateY((drift + enter - 1) * 0.9 * (i % 2 ? 1 : -1));
 }
 
 const introModelButtons = Object.fromEntries([...introEl.querySelectorAll('[data-intro-model]')]
@@ -117,7 +119,7 @@ for (const [id, button] of Object.entries(introModelButtons)) {
       if (introTouchModel) delete introTouchModel.dataset.tip;
       introTouchModel = button;
       button.dataset.tip = 'true';
-    } else if (id !== 'thz') openProject(id, button);
+    } else openProject(id === 'thz' ? 'tz' : id, button);
   });
 }
 addEventListener('pointerdown', (e) => {

@@ -89,14 +89,14 @@ function buildRoom(g) {
   Object.entries(EXHIBITS).forEach(([id, e]) => { const [a, b] = e.box; const m = proxy(b[0] - a[0] + 0.06, b[1] - a[1] + 0.04, b[2] - a[2] + 0.06, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.userData.id = id; labRoom.picks.push(m); });
   // the room's own decoders: their WebAssembly heaps grow to fit the 8K atlases and never shrink (about 400 MB on a phone)
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  // the hero paints first: the room is fetched once the page is idle. Phones get the KTX2 set (half size, GPU-compressed)
+  // Meet Charan shares the baked room nodes. Start fetching immediately.
   const start = async () => {
     const loader = await roomLoader();
     fetchRoom(loader, LAB_GLB, onRoom);
   };
   // the room's reflection map, baked offline (tools/envbake.js) and decoded off the main thread; null falls back to capturing it here
   let envP = Promise.resolve(null);
-  (window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 200))(() => { if (!ENV_BAKE) envP = loadEnv(); start(); });
+  if (!ENV_BAKE) envP = loadEnv();
   const onRoom = async (gltf, loader) => {
 
     const glossy = [], glass = [];
@@ -134,6 +134,7 @@ function buildRoom(g) {
     labRoom.ready = true; document.body.classList.add('lab-ready'); startDeskBots(g);
     if (isDark()) loadNight();
   };
+  start();
 }
 // dark mode: the day bake dimmed to a cool night until the night bake exists (design/plan/v9-lab-plan.md 4.2)
 const ROOM_NIGHT = '#7A8296';
@@ -570,11 +571,22 @@ barEl.addEventListener('click', (e) => {
 });
 // ---------- Tour: plays the stops one after another until the visitor takes over ----------
 // It waits for the camera to arrive at a stop, holds there TOUR_HOLD ms of real time, then moves on; any wheel, touch, key or press on the
-// room pauses it. At the last stop it ends and the button offers a replay.
+// room pauses it. On completion the camera returns to the desk for Contact.
 const TOUR_HOLD = 4500;
 const TOUR_ICONS = { play: '<path d="M4 2.5v11l9-5.5z"/>', pause: '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>', replay: '<path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.5.5A4 4 0 1 0 8 4v2L4.5 3.2 8 .5z"/>' };
 const Tour = {
-  state: 'idle', stop: 0, held: 0,
+  state: 'idle', stop: 0, held: 0, approached: false, offered: false,
+  // A first, slow scrub from the grid can roll directly into the tour. Deep
+  // links, jumping to a stop and scrolling back up must leave the visitor in charge.
+  approach() {
+    if (this.offered || reduced || route || layId !== 'lab') return;
+    if (beforeLab) {
+      this.approached = tileProgress > 0.6 || (narrow() && labSection.getBoundingClientRect().top < innerHeight * 0.45);
+      return;
+    }
+    this.offered = true;
+    if (this.approached && scrollP < 0.45 && !ENTER.on && !EX.on) this.play();
+  },
   label() {
     const [icon, text] = { idle: ['play', 'Tour'], playing: ['pause', 'Pause'], paused: ['play', 'Play'], done: ['replay', 'Replay'] }[this.state];
     const b = barEl.querySelector('[data-bar="tour"]');
@@ -583,14 +595,20 @@ const Tour = {
   },
   set(st) { if (this.state !== st) { this.state = st; this.label(); } },
   play() {
+    this.offered = true;
     const last = TOUR.length - 1, p = window.__p || 0, cur = Math.round(p - 1);
     // from the lab's entry or its end, from the start; after a pause, from where it stopped; otherwise from the next stop
     this.stop = p < 0.9 || cur >= last || this.state === 'done' ? 0 : this.state === 'paused' ? Math.max(0, cur) : Math.min(last, cur + 1);
     leaveExplore(); closePanel(); tourShut = -1; this.held = 0; this.set('playing'); scrollToStop(this.stop); track('tour_play', { from: this.stop });
   },
-  pause() { if (this.state === 'playing') this.set('paused'); },
+  pause() {
+    if (this.state !== 'playing') return;
+    this.set('paused');
+    scrollTo({ top: scrollY, behavior: 'instant' });
+  },
   stopNow() { this.set('idle'); },
   tick(sp) {
+    this.approach();
     if (this.state === 'idle') return;
     if (!labRange(sp)) { this.set('idle'); return; }
     if (this.state !== 'playing') return;
@@ -599,7 +617,11 @@ const Tour = {
     const now = performance.now();
     if (Math.abs(smoothP - (this.stop + 1)) > 0.05) { this.held = 0; return; }
     if (!this.held) this.held = now; if (now - this.held < TOUR_HOLD) return;
-    if (this.stop >= TOUR.length - 1) { this.set('done'); return; }
+    if (this.stop >= TOUR.length - 1) {
+      this.set('done');
+      contactEl.scrollIntoView({ block: 'center', behavior: smooth() });
+      return;
+    }
     this.stop++; this.held = 0; scrollToStop(this.stop);
   }
 };
@@ -607,7 +629,6 @@ Tour.label();
 const tourInput = (e) => {
   // the Tour button pauses by itself (a touch here would pause, and its click then play again)
   if (Tour.state !== 'playing' || (e.target.closest && e.target.closest('[data-bar="tour"]'))) return;
-  if (e.type === 'keydown' && ['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key)) return;
   Tour.pause();
 };
 addEventListener('wheel', tourInput, { passive: true }); addEventListener('touchstart', tourInput, { passive: true }); addEventListener('keydown', tourInput);

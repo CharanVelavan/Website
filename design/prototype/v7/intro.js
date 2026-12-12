@@ -2,7 +2,6 @@
 // As the page leaves, the objects drift up and fade.
 const introEl = document.getElementById('intro'), introPhoto = document.getElementById('introPhoto');
 const introPin = introEl.querySelector('.intro-pin'), introStage = introEl.querySelector('.intro-stage');
-const veil = document.getElementById('veil');
 const introScene = new THREE.Scene(), introCam = new THREE.PerspectiveCamera(38, 1, camera.near, camera.far);
 introScene.environment = scene.environment;
 const introBg = new THREE.Color(css('--bg'));
@@ -11,8 +10,6 @@ introScene.add(new THREE.HemisphereLight(0xffffff, 0x3a4560, 1.5));
 const introKey = new THREE.DirectionalLight(0xffffff, 2.4); introKey.position.set(3, 4, 7); introScene.add(introKey);
 const introRim = new THREE.DirectionalLight(0x9fb8ff, 1.2); introRim.position.set(-5, -2, 3); introScene.add(introRim);
 const INTRO = { q: 0, objects: [], cam: introCam, drawn: 0, calls: 0, on: false };
-// the objects drift and fade over the last part of the pinned scroll
-const INTRO_DRIFT = 0.45;
 let introLayoutDirty = true;
 const introPtr = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', (e) => { if (!INTRO.on) return; introPtr.tx = e.clientX / innerWidth * 2 - 1; introPtr.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
@@ -45,51 +42,124 @@ function tintIntro() { introBg.set(css('--bg')); }
 themeHooks.push(tintIntro);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tintIntro);
 
+// Only the opening advances time into scroll. Once interrupted or complete the
+// two transitions are pure functions of the document position, in either direction.
+const heroPin = hero.querySelector('.hero-pin');
+const origin = document.createElement('div');
+origin.className = 'intro-origin';
+const opening = { start: performance.now(), glide: 0, y: 0 };
+if (!reduced) {
+  document.body.classList.add('flow');
+  introPhoto.replaceWith(origin);
+  profile.querySelector('img').replaceWith(introPhoto);
+  new ResizeObserver(() => {
+    if (route) return;
+    introLayoutDirty = true;
+    heroPin.style.setProperty('--pin-top', Math.min(0, innerHeight - heroPin.offsetHeight) + 'px');
+  }).observe(heroPin);
+}
+function playOpening(now) {
+  if (!document.body.classList.contains('playing')) return;
+  if (route || reduced || location.hash || Math.abs(scrollY - opening.y) > 2) {
+    document.body.classList.remove('playing');
+    return;
+  }
+  const elapsed = now - opening.start;
+  // Give late meshes time to settle, but never block the page on a download.
+  if (elapsed < 3400 || (elapsed < 4600 && (INTRO.objects.length < 5 || now - INTRO.loaded < 1300))) return;
+  if (!opening.glide) opening.glide = now;
+  const k = clamp01((now - opening.glide) / 1300);
+  opening.y = Math.round(hero.offsetTop * ease(k));
+  scrollTo({ top: opening.y, behavior: 'instant' });
+  if (k === 1) document.body.classList.remove('playing');
+}
+
+function portraitFrame(top, q) {
+  const arriving = q < 1, k = smoothstep(q, 0.25, 1), reveal = smoothstep(q, 0.52, 0.97);
+  hero.classList.toggle('arriving', arriving);
+  heroPin.style.transform = arriving ? 'translateY(' + -top + 'px)' : '';
+  hero.style.setProperty('--reveal', reveal);
+  hero.style.setProperty('--caption', 1 - smoothstep(q, 0.05, 0.28));
+  introEl.style.setProperty('--copy', 1 - smoothstep(q, 0.06, 0.34));
+  if (introEl.inert !== (q > 0.3)) introEl.inert = q > 0.3;
+  if (!arriving) {
+    introPhoto.style.transform = introPhoto.style.width = introPhoto.style.height = '';
+    return;
+  }
+  // The same image stays mounted in the profile. Interpolate its crop as well
+  // as its position to preserve the face when the two cards have different ratios.
+  const from = origin.getBoundingClientRect(), to = profile.getBoundingClientRect();
+  const s = introPhoto.style;
+  s.width = THREE.MathUtils.lerp(from.width, to.width, k) + 'px';
+  s.height = THREE.MathUtils.lerp(from.height, to.height, k) + 'px';
+  const dx = (from.left - to.left) * (1 - k), dy = (from.top - to.top) * (1 - k);
+  s.transform = `translate3d(${dx}px,${dy}px,0)`;
+}
+
 function introFrame(rawDt) {
-  if (route) {
-    INTRO.on = false;
-    veil.style.clipPath = '';
-    return false;
-  }
-  const r = introEl.getBoundingClientRect(), H = innerHeight;
-  if (r.top >= H) {
-    INTRO.on = false;
-    veil.style.opacity = '0';
-    veil.style.clipPath = '';
-    return true;
-  }
-  // Only the strip above the arriving intro still belongs to the hero.
-  veil.style.opacity = '0';
-  veil.style.clipPath = r.top > 0 ? `inset(0 0 ${H - r.top}px 0)` : '';
-  if (r.bottom <= 0) { INTRO.on = false; return false; }
-  const pin = introPin.getBoundingClientRect();
-  const q = clamp01(-r.top / Math.max(1, r.height - pin.height));
+  if (route) { INTRO.on = false; document.body.classList.remove('playing'); return; }
+  playOpening(performance.now());
+  const top = hero.getBoundingClientRect().top, H = innerHeight;
+  const q = reduced ? 0 : top < 0.5 ? 1 : clamp01(1 - top / introPin.offsetHeight);
+  if (!reduced && (INTRO.q !== q || introLayoutDirty && q < 1)) portraitFrame(top, q);
   INTRO.q = q;
-  INTRO.on = q < 1;
+  if (reduced || q > 0.72) startCounts();
+  if (q === 1) { INTRO.on = false; return; }
+  const pin = introPin.getBoundingClientRect();
+  INTRO.on = q < 0.55 && pin.bottom > 0 && pin.top < H;
+  if (!INTRO.on) return;
   loadIntroModels();
   if (introLayoutDirty) introLayout(pin);
-  // The viewport offset moves the whole composition with the pin as it enters and leaves.
   if (pin.top !== 0) introCam.setViewOffset(innerWidth, H, 0, -pin.top, innerWidth, H);
   else introCam.clearViewOffset();
   introCam.updateMatrixWorld();
-
   const t = clock.elapsedTime, k = reduced ? 0 : damp(5, Math.min(rawDt, 0.05));
   introPtr.x += (introPtr.tx - introPtr.x) * k;
   introPtr.y += (introPtr.ty - introPtr.y) * k;
-  const st = introPhoto.style;
-  if (!reduced) {
-    st.setProperty('--ry', `${-8 + introPtr.x * 9}deg`);
-    st.setProperty('--rx', `${4 - introPtr.y * 7}deg`);
-    st.setProperty('--gx', `${50 + introPtr.x * 40}%`);
-    st.setProperty('--gy', `${40 + introPtr.y * 40}%`);
+  const drift = smoothstep(q, 0.06, 0.55);
+  for (const model of INTRO.objects) {
+    const enter = document.body.classList.contains('playing') ?
+      smoothstep(performance.now() - model.userData.loaded, 0, 820) : 1;
+    poseIntroModel(model, drift, enter, t);
   }
-  const drift = ease(clamp01((q - INTRO_DRIFT) / (1 - INTRO_DRIFT)));
-  for (const model of INTRO.objects) poseIntroModel(model, drift, 1 - drift, t);
   introButtons(pin);
   if (stripTo(introEl)) renderIntro();
-  return true;
 }
 
+// Screen-space destinations come from the same camera and exhibit positions
+// as picking. Read untransformed cells first, then write all the pictures.
+const tilePoint = V3();
+function tileFrame(flight) {
+  const flying = flight > 0 && flight < 1;
+  hero.classList.toggle('landed', flight === 1);
+  const inactive = !reduced && (INTRO.q < 0.7 || flight > 0.03);
+  if (hero.inert !== inactive) hero.inert = inactive;
+  if (!flying && !hero.classList.contains('flying')) return;
+  hero.classList.toggle('flying', flying);
+  hero.style.setProperty('--labels', 1 - smoothstep(flight, 0, 0.26));
+  const pictures = [...bento.querySelectorAll('.ph')];
+  if (!flying) {
+    for (const pic of pictures) pic.style.transform = pic.style.opacity = '';
+    return;
+  }
+  const poses = pictures.map((pic, i) => {
+    const cell = pic.closest('.cell'), id = cell.dataset.id;
+    const r = cell.getBoundingClientRect(), w = pic.offsetWidth, h = pic.offsetHeight;
+    const k = smoothstep(flight, 0.014 * i, 0.91 + 0.009 * i);
+    const exhibit = EXHIBITS[id];
+    if (layId === 'lab' && exhibit) tilePoint.set(...exhibit.F);
+    else plinthOf(id).holder.getWorldPosition(tilePoint);
+    const target = project(tilePoint);
+    const dx = (target.x - r.left - pic.offsetLeft - w / 2) * k;
+    const dy = (target.y - r.top - pic.offsetTop - h / 2) * k - Math.sin(k * Math.PI) * 34;
+    return { dx, dy, k };
+  });
+  pictures.forEach((pic, i) => {
+    const { dx, dy, k } = poses[i];
+    pic.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${1 - 0.91 * k})`;
+    pic.style.opacity = 1 - smoothstep(k, 0.83, 1);
+  });
+}
 // the ending: the contact card is the boot terminal again, and types its sign-off once, when it comes into view
 const endCard = document.querySelector('#contact .endterm'), endPre = endCard && endCard.querySelector('.ascii');
 if (endPre && reduced) endCard.parentElement.classList.add('typed');
@@ -110,7 +180,7 @@ heroCam.position.set(0, 0.23, 0.54);
 heroCam.lookAt(0, 0.125, 0);
 let heroBot;
 function heroBotFrame(t) {
-  if (!deskBots.model) return;
+  if (!deskBots.model || (!reduced && INTRO.q < 0.8)) return;
   const slot = bento.querySelector('.bot-view');
   if (!stageView(slot, heroCam)) return;
   if (!heroBot) {
@@ -118,6 +188,9 @@ function heroBotFrame(t) {
     heroScene.add(heroBot);
   }
   slot.classList.add('live-model');
+  const scale = 1 - smoothstep(tileProgress, 0.84, 1);
+  heroBot.scale.setScalar(scale);
+  heroBot.position.y = 0.125 * (1 - scale);
   heroBot.rotation.y = -0.4 + (reduced ? 0 : 0.18 * Math.sin(t * 0.8));
   renderer.autoClear = false;
   renderer.clearDepth();

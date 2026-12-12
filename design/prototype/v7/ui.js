@@ -76,10 +76,13 @@ function renderBento() {
   applyFilter();
 }
 // the four numbers count up once, the first time they are on screen
-const stats = document.querySelector('.stats');
+const hero = document.getElementById('top'), stats = document.querySelector('.stats');
 stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '/about#internships'], [3, 'papers', '/about#papers'], [6, 'awards', '/about#achievements']]
   .map(([n, w, h]) => `<a href="${h}" aria-label="${n} ${w}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('');
-if (!reduced) {
+let countsPlayed = false;
+function startCounts() {
+  if (countsPlayed || reduced) return;
+  countsPlayed = true;
   new IntersectionObserver(([entry], observer) => {
     if (entry.intersectionRatio < 0.65) return;
     observer.disconnect();
@@ -97,6 +100,7 @@ if (!reduced) {
     });
   }, { threshold: 0.65 }).observe(stats);
 }
+if (LITE) startCounts();
 const stackEl = document.getElementById('stack'), skillsEl = document.getElementById('skills');
 stackEl.innerHTML = LAYERS.map(([id, name, tools], i) => `<button class="layer" type="button" data-layer="${id}" aria-pressed="false"><small>0${5 - i}</small><span><b>${name}</b><i>${tools}</i></span><em>${PROJECTS.filter((p) => p.d.includes(id)).length} / ${PROJECTS.length}</em></button>`).join('');
 let lock = TAILOR[(location.hash || '').slice(1).toLowerCase()] || null, hoverLayer = null;
@@ -142,7 +146,7 @@ tickClock(); setInterval(tickClock, 30000);
 if (!LITE && navigator.getBattery) navigator.getBattery().then((b) => { if (!b.charging && b.level < 0.2) toast('Battery low. Choose Lite in Settings for the lighter version.'); }).catch(() => {});
 
 // ===================== keyboard, help, terminal =====================
-const homeIds = ['top', 'intro', ...[...document.querySelectorAll('main > section')].map((s) => s.id)];
+const homeIds = ['intro', 'top', ...[...document.querySelectorAll('main > section')].map((s) => s.id)];
 const help = document.getElementById('help'), term = document.getElementById('term'), termOut = document.getElementById('termOut'), termIn = document.getElementById('termIn');
 const smooth = () => (reduced ? 'auto' : 'smooth');
 const go = (id) => document.getElementById(id).scrollIntoView({ behavior: smooth() });
@@ -217,14 +221,14 @@ function openProject(id, fromEl, sec, mode = 'push') {
 }
 function closeProject() {
   if (!route) return;
-  const id = route, back = !LITE && !reduced && morphK < 0.2 && homeY < innerHeight * 0.5 ? rectOf(pphoto) : null;
+  const id = route, back = !LITE && !reduced && morphK < 0.2 && opener?.closest('.cell') ? rectOf(pphoto) : null;
   track('leave_project', { id });
   lightbox.hidden = true; pushed = false; document.title = BASE_TITLE;
   if (LITE) closeLite(); else close3D();
   renderBento(); scrollTo(0, homeY); if (!LITE) { readScroll(); smoothP = scrollP; }
   if (back) flyBack(id, back);
   // focus goes back where it came from: the label or chip that opened it, or the project's tile (the grid was just rebuilt)
-  const f = opener && opener.isConnected ? opener : bento.querySelector(`.cell[data-id="${id}"]`); opener = null;
+  const f = opener && opener.isConnected ? opener : bento.querySelector(`a.cell[data-id="${id}"], .cell[data-id="${id}"] .bot-view`); opener = null;
   if (f) f.focus({ preventScroll: true });
 }
 // from one case study straight to another, keeping one history entry for the pair
@@ -302,9 +306,9 @@ document.addEventListener('focusin', (e) => hoverAt(e.target));
 
 // ===================== Lite stops here; otherwise the 3D world loads once the page has painted =====================
 if (LITE) {
+  document.body.classList.remove('playing');
   const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none');
   await new Promise(() => {});
 }
-if (!hereRoute()) await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 250)));
 // the 3D screens draw their text into canvases, so Switzer has to be ready first (it is inlined, so this is quick)
 const [THREE, { RoomEnvironment }, { RoundedBoxGeometry }] = await Promise.all([import('three'), import('three/addons/environments/RoomEnvironment.js'), import('three/addons/geometries/RoundedBoxGeometry.js'), document.fonts.load('600 32px Switzer'), document.fonts.load('32px Switzer')]);

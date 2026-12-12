@@ -1,19 +1,7 @@
-/* the intro: the boot terminal and Meet Charan (intro.js) */
-#boot { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--bg); padding: 16px; transition: opacity var(--dur-4) var(--ease-out), visibility 0s linear var(--dur-4); }
-#boot .term { width: min(640px, 100%); border-radius: 14px; background: #0E0E10; color: #E8E8E8; box-shadow: 0 24px 80px rgba(0,0,0,.28); overflow: hidden; transition: transform var(--dur-4) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
-#boot .tbar { display: flex; align-items: center; gap: 7px; padding: 12px 14px; background: #1A1A1D; font: 600 12px var(--font-body); color: #8F8F95; }
-#boot .tbar i { width: 11px; height: 11px; border-radius: 50%; background: #3A3A3F; }
-#boot .tbar i:first-child { background: #FF5F57; } #boot .tbar i:nth-child(2) { background: #FEBC2E; } #boot .tbar i:nth-child(3) { background: #28C840; }
-#boot .tbar span { margin-left: auto; margin-right: auto; transform: translateX(-24px); }
-#boot pre { margin: 0; min-height: 11.5em; padding: 18px 20px 22px; font: 14px/1.65 var(--font-code); white-space: pre-wrap; word-break: break-word; }
-#boot pre b { color: #6F95FF; font-weight: 600; } #boot pre i { color: #28C840; font-style: normal; }
+/* Meet Charan and the shared portrait */
 .cur { display: inline-block; width: .6em; height: 1.1em; margin-left: 1px; vertical-align: -.2em; background: #E8E8E8; animation: boot-cur 1s steps(1) infinite; }
 @keyframes boot-cur { 50% { opacity: 0; } }
-#boot.out { opacity: 0; visibility: hidden; }
-#boot.out .term { transform: scale(1.06); opacity: 0; }
-body.booting:not(.booted) { overflow: hidden; }
-
-.intro { position: relative; z-index: 3; height: 190svh; pointer-events: none; }
+.intro { position: relative; z-index: 3; height: 100svh; pointer-events: none; }
 .intro-pin {
   position: sticky; top: 0; height: 100svh; box-sizing: border-box;
   max-width: 1360px; margin: 0 auto;
@@ -30,7 +18,7 @@ body.booting:not(.booted) { overflow: hidden; }
 .ihead { max-width: 12ch; font-size: clamp(36px, 4.2vw, 64px); }
 .isub { margin: 16px 0 0; font: 400 var(--t3)/1.35 var(--font-body); color: var(--ink); max-width: 27ch; }
 .icreds { margin: 12px 0 0; color: var(--sub); font-size: var(--t1); line-height: 1.5; }
-.intro-photo { margin: 0; width: min(39%, 320px, 36svh); aspect-ratio: 4 / 5; position: relative; border-radius: 24px; overflow: hidden; background: var(--tile); box-shadow: 0 24px 64px -18px rgba(17,17,17,.4); transform: perspective(1100px) rotateY(var(--ry, -8deg)) rotateX(var(--rx, 4deg)) scale(var(--ps, 1)); opacity: var(--po, 1); }
+.intro-photo, .intro-origin { margin: 0; width: min(39%, 320px, 36svh); aspect-ratio: 4 / 5; position: relative; border-radius: 24px; overflow: hidden; background: var(--tile); box-shadow: 0 24px 64px -18px rgba(17,17,17,.4); transform: perspective(1100px) rotateY(var(--ry, -8deg)) rotateX(var(--rx, 4deg)) scale(var(--ps, 1)); opacity: var(--po, 1); }
 .intro-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .intro-photo figcaption { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 999px; background: var(--solid); font: 600 12px var(--font-body); color: var(--ink); }
 .intro-photo .dot { width: 7px; height: 7px; border-radius: 50%; background: #28C840; }
@@ -58,7 +46,7 @@ body.booting:not(.booted) { overflow: hidden; }
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   .intro-pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; padding-top: calc(62px + env(safe-area-inset-top, 0px)); gap: 10px; }
   .intro-stage { grid-area: 1 / 1; }
-  .intro-photo { width: min(43%, 230px, 27svh); border-radius: 16px; }
+  .intro-photo, .intro-origin { width: min(43%, 230px, 27svh); border-radius: 16px; }
   .intro-copy { grid-area: 2 / 1; }
   .intro-foot { grid-area: 3 / 1; }
   .iname { font-size: clamp(36px, 11vw, 52px); }
@@ -70,7 +58,7 @@ body.booting:not(.booted) { overflow: hidden; }
 @media (max-height: 500px) and (orientation: landscape) {
   .intro-pin { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); gap: 4px; }
   .intro-stage { width: min(100%, 600px); justify-self: center; }
-  .intro-photo { width: auto; height: min(86%, 26svh); }
+  .intro-photo, .intro-origin { width: auto; height: min(86%, 26svh); }
   .intro-photo figcaption { display: none; }
   .intro-copy { min-height: 104px; }
   .iname, .ihead { font-size: 30px; }
@@ -103,7 +91,6 @@ body.booting:not(.booted) { overflow: hidden; }
   @keyframes about-in { from { transform: translateY(48px); opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  #boot, #boot .term { transition: none; }
   .intro-photo { transform: none; }
   #about[open], #about::backdrop, .iscroll i, .intro-photo .dot { animation: none; }
 }
@@ -129,6 +116,45 @@ body.lite .intro-models, body.lite .iscroll { display: none; }
   body.lite .intro-pin { grid-template-rows: auto auto auto; }
 }
 
+/* Each pin gets one viewport of travel. Without JS, Lite, and reduced motion use normal document flow. */
+body.playing .iname, body.playing .isub, body.playing .icreds, body.playing .intro-foot {
+  animation: meet-in 900ms var(--ease-out) both;
+}
+body.playing .isub { animation-delay: 250ms; }
+body.playing .icreds { animation-delay: 440ms; }
+body.playing .intro-foot { animation-delay: 620ms; }
+@keyframes meet-in { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cur { animation: none; }
+  .intro-pin { position: relative; }
+  body.playing :is(.iname, .isub, .icreds, .intro-foot) { animation: none; }
+}
+body.flow .intro { height: 200svh; margin-bottom: -100svh; }
+body.flow .hero-pin { position: sticky; top: var(--pin-top, 0px); }
+body.flow .intro-origin { visibility: hidden; transform: none; }
+body.flow .profile .intro-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto;
+  transform-origin: top left; border-radius: inherit; box-shadow: none; transform: none;
+}
+body.flow .profile .intro-photo img { object-position: 50% 22%; }
+body.flow .profile .intro-photo figcaption, body.flow .profile .intro-photo::after { opacity: var(--caption, 0); }
+body.flow .profile::after, body.flow .profile .id { opacity: var(--reveal, 1); }
+body.flow .hero.arriving .profile {
+  background: transparent; box-shadow: none; overflow: visible; transform: none; transition: none; z-index: 1;
+}
+body.flow .arriving .profile .intro-photo { box-shadow: 0 24px 64px -18px rgba(17,17,17,.35); }
+body.flow .arriving :is(.aside > :not(.profile), .work, .cue) { opacity: var(--reveal); }
+body.flow .intro-copy, body.flow .intro-foot { opacity: var(--copy, 1); }
+body.flow .hero[inert], body.flow .intro[inert] * { pointer-events: none; }
+body.flow .hero.flying { overflow: clip; }
+body.flow .flying :is(.aside, .work-top, .work-head, .cue, .cap, .bot-tile > :not(.ph), .nowc, .live) { opacity: var(--labels); }
+body.flow .flying .cell { transition: none; rotate: none !important; }
+body.flow .flying .ph img { transform: none; }
+@media (min-width: 861px) and (min-height: 501px) {
+  body.flow .hero { margin-bottom: -100svh; }
+  body.flow .hero::after { content: ""; display: block; height: 100svh; }
+}
+
 .endterm .know-more {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px;
   font-size: var(--t3); padding: 0 20px; margin: 6px 0 12px; border-radius: 16px;
@@ -139,3 +165,7 @@ body.lite .intro-models, body.lite .iscroll { display: none; }
   .endterm .know-more span { transition: transform var(--dur-2) var(--ease-out); }
   .endterm .know-more:is(:hover, :focus-visible) span { transform: translateX(4px); }
 }
+body.flow .hero.landed { visibility: hidden; }
+body.flow .intro[inert] .intro-models { visibility: hidden; }
+body.flow .intro[inert] .intro-foot { animation: none; }
+body.flow .hero-pin { overflow-anchor: none; }

@@ -131,7 +131,7 @@ function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Mat
 
 // ===================== scroll → progress =====================
 let scrollP = 0, smoothP = 0;
-let beforeLab = true;
+let beforeLab = true, tileProgress = 0;
 function readScroll() {
   const H = innerHeight, phone = route && narrow();
   const secs = route ? psecs : homeStops, line = phone ? T0 : H * 0.5; let p = 0;
@@ -139,7 +139,8 @@ function readScroll() {
   scrollP = THREE.MathUtils.clamp(phone ? p : p - 0.5, 0, Math.max(0, secs.length - 1));
   if (!route) {
     const labTop = labSection.getBoundingClientRect().top;
-    beforeLab = labTop > 0;
+    beforeLab = labTop > 0.5;
+    tileProgress = reduced || narrow() ? 0 : clamp01(1 - labTop / H);
     if (beforeLab) scrollP = 0;
     else {
       // By the first stop's centre both mappings reach 1. The approach starts at 0 at the intro boundary.
@@ -252,6 +253,9 @@ function homeFrame(dt, t, sp) {
   camera.near = 0.005;
   setView(screen, 0, fov, rise);
   const cam = LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp);
+  if (layId === 'lab' && beforeLab && tileProgress > 0) {
+    cam.pos.addScaledVector(tmpP.subVectors(cam.pos, cam.look), 0.36 * (1 - ease(tileProgress)));
+  }
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);
@@ -343,6 +347,19 @@ function projectFrame(dt, t, sp) {
   Sound.update(B.audio ? B.audio(sp) : {}, t);
 }
 
+// Blend the room into the page below the DOM tiles and the live DeskBot viewport.
+const fadeScene = new THREE.Scene(), fadeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+const fadeMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+fadeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fadeMat));
+fadeCamera.position.z = 1;
+function revealRoom(k) {
+  fadeMat.color.copy(introBg);
+  fadeMat.opacity = 1 - smoothstep(k, 0.04, 0.82);
+  renderer.autoClear = false;
+  renderer.render(fadeScene, fadeCamera);
+  renderer.autoClear = true;
+}
+
 function frame() {
   requestAnimationFrame(frame);
   if (!visible) return;
@@ -364,8 +381,13 @@ function frame() {
   // home: the plain page background everywhere; Meet Charan, the lab and Contact draw in their own strip
   renderer.setScissorTest(false); renderer.setClearColor(introBg, 1); renderer.clear();
   introFrame(rawDt);
-  if (stripTo(labSection, contactEl)) { renderer.render(scene, camera); window.__calls = renderer.info.render.calls; }
-  if (beforeLab) heroBotFrame(t);
+  tileFrame(tileProgress);
+  const flying = tileProgress > 0 && beforeLab;
+  if (flying || stripTo(labSection, contactEl)) {
+    renderer.render(scene, camera); window.__calls = renderer.info.render.calls;
+    if (flying) revealRoom(tileProgress);
+  }
+  if (beforeLab && tileProgress < 1) heroBotFrame(t);
 }
 // dynamic resolution: when frames run long (under ~47 fps) the canvas drops its pixel ratio a step; after a few smooth
 // seconds it climbs back. A refresh-locked frame can't show headroom, so the climb waits and backs off after each drop
