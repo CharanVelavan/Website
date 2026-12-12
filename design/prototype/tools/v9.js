@@ -471,12 +471,12 @@ const SUITES = {
   // motion.js: headings rise word by word and numbers count up, once; reduced motion and the final text stay untouched
   async motion(b) {
     let p = await open(b);
-    const H = '#timeline h2';
+    const H = '#achievements h2';
     const h0 = await p.evaluate((H) => { const h = document.querySelector(H); return { words: h.querySelectorAll('.w').length, text: h.textContent }; }, H);
-    // the timeline heading rises with its card, as the lab reaches the timeline
-    await p.evaluate(() => document.getElementById('timeline').scrollIntoView({ behavior: 'instant' })); 
+    // the awards heading rises word by word as its page arrives
+    await p.evaluate(() => document.getElementById('achievements').scrollIntoView({ behavior: 'instant' }));
     const h1 = await p.waitForFunction((H) => { const w = [...document.querySelectorAll(H + ' .w')].pop(); return w && getComputedStyle(w).opacity === '1'; }, H, { timeout: 10000 }).then(() => true, () => false);
-    ok('heading splits and rises', h0.words >= 3 && h1 && h0.text === 'Five years, one route.', JSON.stringify({ h0, h1 }));
+    ok('heading splits and rises', h0.words >= 3 && h1 && h0.text === 'Recognised for the work.', JSON.stringify({ h0, h1 }));
     // record every figure the results show (desktop: the #rbody tab; phone: the #ps-results page): the count can finish before the test looks
     await p.evaluate(() => { window.__kv = () => [...document.querySelectorAll('.kpis strong')].filter((e) => e.getBoundingClientRect().height > 0); window.__kt = new Set(); new MutationObserver(() => window.__kv().forEach((e) => window.__kt.add(e.textContent))).observe(document.body, { childList: true, subtree: true, characterData: true }); });
     await p.evaluate(() => { location.hash = '#/projects/ai-native-network-uav'; }); await sleep(2500);
@@ -492,7 +492,7 @@ const SUITES = {
     await p.close();
     const c = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await c.addInitScript(() => localStorage.setItem('boot-seen', '1'));
     const q = await c.newPage(); await q.goto(PAGE); await sleep(5000);
-    ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
+    ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#achievements h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
   },
   async evidence(b) {
@@ -654,7 +654,7 @@ const SUITES = {
       ok('a touch swipe moves to the next station', await settled(1), 'the laptop drawer did not open after swiping');
       await cdp.detach();
     }
-    await p.evaluate(() => document.querySelector('#timeline').scrollIntoView({ behavior: 'instant' }));
+    await p.evaluate(() => document.querySelector('#contact').scrollIntoView({ behavior: 'instant' }));
     const left = await p.waitForFunction(() => window.__work.active === -1 && !window.__work.group.visible &&
       window.__work.items.every((s) => s.open === 0), null, { timeout: 4000 }).then(() => true, () => false);
     ok('all drawers close when leaving Experience', left, 'a drawer stayed open or the bench stayed visible');
@@ -722,43 +722,6 @@ const SUITES = {
     ok('no page errors (hub)', !p.errs.length, p.errs.join(' | '));
     await p.close();
   },
-  // the timeline: a big DeskBot drives a neon trace on the floor as the page scrolls; copper pads light as it passes
-  async route(b) {
-    const p = await open(b);
-    await p.waitForFunction(() => window.__route && window.__route.bot && window.__scene.getObjectByName('deskbot-roamer'), null, { timeout: 30000 }).catch(() => {});
-    if (!await p.evaluate(() => !!(window.__route && window.__route.bot))) { ok('big DeskBot exists', false, 'window.__route.bot missing'); await p.close(); return; }
-    // u = how far through the timeline section the page is (0 at its start, 1 at its end)
-    const at = async (u) => { await p.evaluate((u) => { const s = document.getElementById('timeline'), top = s.getBoundingClientRect().top + scrollY; scrollTo({ top: top + u * (s.offsetHeight - innerHeight), behavior: 'instant' }); }, u); await sleep(1800); };
-    const st = () => p.evaluate(() => { const R = window.__route, c = window.__cc.camera, bp = R.bot.getWorldPosition(R.bot.position.clone());
-      return { vis: R.bot.visible, scale: R.bot.scale.x, roam: window.__scene.getObjectByName('deskbot-roamer').scale.x, s: R.s, pos: bp.toArray(), cam: c.position.toArray(),
-        lit: R.pads.map((d) => !!d.userData.lit), trace: R.trace.visible, col: R.trace.material.uniforms.uColor.value.toArray(),
-        tags: [...document.querySelectorAll('#tags .tag')].filter((t) => t.classList.contains('on') || (t.style.opacity !== '0' && t.style.visibility !== 'hidden' && t.offsetParent && getComputedStyle(t).opacity > 0.1)).length,
-        yb: document.querySelectorAll('#tlYears button').length }; });
-    await toStop(p, 0); await sleep(1200);
-    const off = await st();
-    ok('big DeskBot hidden away from the timeline', !off.vis, JSON.stringify(off.vis));
-    await at(0.15); const a = await st();
-    await at(0.7); const c = await st();
-    ok('big DeskBot is big and twice a roaming one', a.scale >= 2.2 && a.scale > a.roam * 2, `${a.scale} vs ${a.roam}`);
-    ok('it moves forward with the scroll', a.vis && c.vis && c.s > a.s + 0.2, JSON.stringify([a.s, c.s]));
-    ok('the trace glows neon blue', a.trace && a.col[2] > 0.8 && a.col[2] > a.col[0] * 2, JSON.stringify(a.col));
-    ok('pads light as it passes', c.lit[0] && !c.lit[c.lit.length - 1] && c.lit.filter(Boolean).length > a.lit.filter(Boolean).length, JSON.stringify([a.lit, c.lit]));
-    ok('the camera follows from behind and above', Math.hypot(c.cam[0] - c.pos[0], c.cam[2] - c.pos[2]) < 3.5 && c.cam[1] > c.pos[1] + 0.6, JSON.stringify([c.cam, c.pos]));
-    ok('one caption at most', c.tags <= 1, String(c.tags));
-    ok('a year bar', c.yb >= 5, String(c.yb));
-    // a year jumps the route to its first milestone
-    await p.click('#tlYears button[data-year="2024"]');
-    const k24 = await p.evaluate(() => window.__route.years.indexOf('2024'));
-    // the page jumps back from 0.7 and the bot drives back to its pad: its pad is lit already, so wait
-    // (up to 10 s at SwiftShader's frame rate) for the later pads to go dark
-    let y = await st();
-    for (let i = 0; i < 20 && !(y.lit[k24] && !y.lit[k24 + 2]); i++) { await sleep(500); y = await st(); }
-    // 2024 has two milestones (k24, k24 + 1); the 2025 one is not reached yet
-    ok('year button jumps to its milestone', k24 > 0 && y.lit[k24] && !y.lit[k24 + 2], JSON.stringify([k24, y.lit]));
-    ok('no page errors (route)', !p.errs.length, p.errs.join(' | '));
-    await p.close();
-  },
-  // the awards and jobs chapters (site7 writes them into public/lab.html): no line said twice, one action per award, short job notes
   async copy(b) {
     const p = await open(b);
     const r = await p.evaluate(() => ({

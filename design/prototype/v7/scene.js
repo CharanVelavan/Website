@@ -25,6 +25,7 @@ function applyTheme() { darkTheme = new THREE.Color(css('--bg')).getHSL({}).l < 
 const tweens = new Map(); let looked = false;
 function toColor(c, hex) { if (looked && !reduced) tweens.set(c, new THREE.Color(hex)); else { c.set(hex); tweens.delete(c); } }
 function stepTweens(dt) { if (!tweens.size) return; const k = damp(14, dt); tweens.forEach((to, c) => { c.lerp(to, k); if (Math.abs(c.r - to.r) + Math.abs(c.g - to.g) + Math.abs(c.b - to.b) < 0.003) { c.copy(to); tweens.delete(c); } }); }
+const ROUTE_BLUE = new THREE.Color(0.16, 0.52, 1.0);
 const skyCol = new THREE.Color(), fogCol = new THREE.Color(); scene.background = skyCol; scene.fog = new THREE.Fog(fogCol, 9, 70);
 function setLook(day) {
   if (day === lookDay) return; lookDay = day; const t = world3D(!day);

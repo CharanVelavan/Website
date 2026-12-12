@@ -30,7 +30,7 @@ if (!reduced) {
     if (e.target.classList.contains('split')) e.target.classList.add('in'); else countTo(e.target);
   }), { threshold: 0.6 });
   const watch = (root) => root.querySelectorAll('.kpis strong, .fig strong').forEach((el) => { if (!seen.has(el)) { seen.add(el); io.observe(el); } });
-  document.querySelectorAll('.xch h2, #timeline h2').forEach((h) => { splitWords(h); io.observe(h); });
+  document.querySelectorAll('.xch h2').forEach((h) => { splitWords(h); io.observe(h); });
   watch(document);
   // case studies write their tabs on demand
   new MutationObserver(() => watch(document.getElementById('proj'))).observe(document.getElementById('proj'), { childList: true, subtree: true });

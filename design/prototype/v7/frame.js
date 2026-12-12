@@ -7,7 +7,6 @@ const ringTags = plinths.map((p) => {
   if (open) { el.dataset.id = p.id; el.setAttribute('role', 'button'); el.addEventListener('click', () => openProject(p.id, el)); }
   return el;
 });
-const pinTags = TIMELINE.map(([y, a, b, id]) => { const el = mkTag(`${y}<b>${a}</b> <i>${b}${id ? ' →' : ''}</i>`, id ? 'tag link' : 'tag'); if (id) el.addEventListener('click', () => openProject(id, el)); return el; });
 // scope: only the open project's things stay in the world
 function ensureBay(id) { const B = BAYS[id]; if (B && !B.built) { B.build(); B.objs.forEach((o) => { if (!o.parent) scene.add(o); }); B.built = true; if (lookDay !== null) tintWorld(world3D(!lookDay)); } return B; }
 // a bay you've left gives its GPU memory back; three uploads it again if you return
@@ -37,7 +36,7 @@ let homeStops, RN;
 function updateHomeStops() {
   RN = layId === 'lab' ? TOUR.length : plinths.length;
   stopsEl.innerHTML = '<i></i>'.repeat(RN);
-  homeStops = [labSection, ...stopsEl.children, document.getElementById('timeline'), document.getElementById('contact')];
+  homeStops = [labSection, ...stopsEl.children];
 }
 updateHomeStops();
 onLabLayout = (id) => { applyLayout(id); updateHomeStops(); readScroll(); };
@@ -226,7 +225,7 @@ function setView(r, shift, fov, shiftY = 0) {
 }
 const chCards = [...document.querySelectorAll('section.ch .card')];
 const labCardEl = document.querySelector('#lab .card');
-let visible = true, tlT0 = -1;  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+let visible = true;  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
 if (!reduced) document.body.classList.add('motion');
 
 function homeFrame(dt, t, sp) {
@@ -247,7 +246,7 @@ function homeFrame(dt, t, sp) {
   const screen = { x: 0, y: 0, w: innerWidth, h: innerHeight }, fov = phone ? 60 : 38;
   const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) * (1 - EVIDENCE.w) : 0;
   setView(screen, 0, fov, rise);
-  const cam = workFrame(dt, evidenceFrame(dt, t, trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp)))));
+  const cam = workFrame(dt, evidenceFrame(dt, t, trophyFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp))));
   if (WORK.w) setView(screen, 0, phone ? THREE.MathUtils.lerp(fov, 44, WORK.w) : fov, THREE.MathUtils.lerp(rise, screen.h * 0.26, WORK.w));
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
@@ -264,13 +263,6 @@ function homeFrame(dt, t, sp) {
     ringTags[k].style.pointerEvents = on && settled ? 'auto' : 'none'; ringTags[k].classList.toggle('hot', !!on);
   });
   spinProps(dt, front >= 0 && plinths[front].id === 'ba' && !reduced ? 0.06 : 0);
-  // the track draws itself as the camera rises, then the pins come up in year order, 40ms apart
-  // in the lab, route.js draws the timeline (the neon trace, pads and one caption); the old dashed track and pins stay off
-  const routeOwns = layId === 'lab' && document.body.classList.contains('route-on');
-  const tlOn = !routeOwns && sp > RN + 0.5 && sp < RN + 1.6, draw = reduced ? 1 : clamp01((sp - RN - 0.3) / 0.5);
-  if (tlOn && tlT0 < 0) tlT0 = t; if (!tlOn) tlT0 = -1;
-  tlLine.material.opacity = tlOn ? 1 : 0; tlLine.geometry.setDrawRange(0, Math.ceil(tlLine.geometry.attributes.position.count * draw));
-  if (routeOwns) pins.forEach((p) => { p.visible = false; }); else pins.forEach((p, k) => { const age = tlOn && draw > 0.98 ? t - tlT0 - k * 0.04 : -1, lit = reduced ? tlOn : age > 0; p.visible = lit; p.scale.setScalar(reduced ? 1 : 0.6 + 0.4 * (1 - Math.pow(1 - clamp01(age / 0.18), 3))); place(pinTags[k], wpos(p, V3(0, p.userData.top, 0)), lit && age > 0.1); pinTags[k].style.pointerEvents = lit ? 'auto' : 'none'; });
   sun.position.set(4, 8, 5); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   setLook(!darkTheme); scene.fog.near = 9; scene.fog.far = 70;
   Sound.update({ hum: 0, ticks: 0, water: 0 }, t);
@@ -387,6 +379,7 @@ function adaptRes(rawDt) {
 }
 const clock = new THREE.Clock();
 themeHooks.push(applyTheme);
+tlLine.visible = false; pins.forEach((p) => { p.visible = false; });
 setScope();
 worldReady = true;
 { const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none'); else if (pendingOpen) openProject(...pendingOpen); }

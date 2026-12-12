@@ -59,8 +59,8 @@ function renderBento() {
   bento.innerHTML = rows.map((g, ri) => `<div class="row r${ri}">${g.map((id) => {
     const p = PROJECTS.find((x) => x.id === id);
     if (p) return `<a class="cell ${id === 'ba' ? 'big' : ''} ${id === 'wb' ? 'wb' : ''}" data-id="${id}" href="${CASES[id].route}" aria-label="${p.name}: ${p.story}">${tileHTML(p)}</a>`;
-    if (id === 'aw') return `<a class="cell" data-id="aw" href="#timeline"><span class="ph"><img src="img/de-win.webp" alt=""></span><span class="cap"><span class="nm">6 wins and national finals</span><span class="tg">See the flight path</span></span></a>`;
-    if (id === 'now') return `<a class="cell nowc now" data-id="now" href="#timeline"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
+    if (id === 'aw') return `<a class="cell" data-id="aw" href="#achievements"><span class="ph"><img src="img/de-win.webp" alt=""></span><span class="cap"><span class="nm">6 wins and national finals</span><span class="tg">See the flight path</span></span></a>`;
+    if (id === 'now') return `<a class="cell nowc now" data-id="now" href="#experience"><span class="cp"><strong>Now building</strong><span>Echo telemetry and FSS research. Write-up soon.</span></span></a>`;
     // four doors: each number leads to the part of the page it counts
     return `<div class="cell dark st" data-id="st"><nav class="stats" aria-label="At a glance">${[[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '#experience'], [3, 'papers', '#papers'], [6, 'awards', '#achievements']].map(([n, w, h]) => `<a href="${h}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('')}</nav></div>`;
   }).join('')}</div>`).join('');
@@ -105,7 +105,6 @@ stackEl.addEventListener('click', (e) => { const b = e.target.closest('.layer');
 // the tickers run only while on screen (and pause under the pointer)
 if ('IntersectionObserver' in window) { const mio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting))); document.querySelectorAll('.marquee, #pticker').forEach((m) => mio.observe(m)); }
 document.getElementById('labChips').innerHTML = PROJECTS.map((p) => `<button type="button" data-open="${p.id}">${CASES[p.id].short || p.name}</button>`).join('');
-document.getElementById('tlList').innerHTML = TIMELINE.map(([y, a, b, id]) => `<li>${id ? `<button type="button" data-open="${id}">` : '<span>'}<small>${y}</small><b>${a}</b><i>${b}</i>${id ? '</button>' : '</span>'}</li>`).join('');
 let route = null;
 renderBento(); renderSkills();
 let wasNarrow = narrow();
@@ -159,7 +158,7 @@ document.getElementById('termForm').addEventListener('submit', (e) => {
     const c = CASES[route || 'ba'], sec = c.secs.find((s) => s.id === a && s.id !== 'cs');
     if (sec) { term.hidden = true; if (!route) openProject('ba', null, sec.id); else gotoSec(sec.id); termPrint(`→ ${c.name} · ${sec.id}`); return; }
     if (homeIds.includes(a)) { term.hidden = true; if (route) leaveProject(a); else go(a); termPrint('→ ' + a); return; }
-    termPrint('not found: ' + a + "   (try: ls, open nephele, goto lab | timeline | contact, goto build | arch | results)"); return;
+    termPrint('not found: ' + a + "   (try: ls, open nephele, goto lab | experience | contact, goto build | arch | results)"); return;
   }
   const f = CMDS[cmd]; const out = f ? f() : `command not found: ${cmd}`; if (out) termPrint(out);
 });
