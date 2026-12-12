@@ -293,7 +293,7 @@ T.ba = {
   arch: '<p>A 5G dongle on the drone reaches an IoT/5G gateway, then the 5G radio, baseband and core, and on to the cloud and the ground station.</p>' + H.flow(BA_FLOW, 'URLLC carries real-time control; eMBB carries the live annotated video.'),
   results: H.kpis([['95%', 'detection accuracy'], ['15–20', 'FPS on the Hailo-8L'], ['4,588', 'training images'], ['300', 'epochs in 127.5 min']]) + H.dl([['Dataset', 'SAR + COCO from IEEE DataPort: 4,588 training and 228 validation images at 640 × 640.'], ['Training', 'YOLOv8, 300 epochs in 127.5 minutes on an RTX 4060.'], ['On the drone', 'Compiled for the Hailo-8L with hailomz and run by the on-board inference script.']]),
   media: H.media([['ba-clip.mp4', 'Survivor detection from 25 m, the real run', 'wide'], ['ba-main', "Bird's AI on the test field", 'wide'], ['ba-drone', 'Pixhawk, Pi 5 + AI HAT and the camera mount'], ['ba-detect', 'YOLOv8 marking survivors from the air'], ['ba-crowd', "Live demo at the NBUC '24 finals"], ['aw-nbuc', "Presenting Bird's AI at NBUC '24"]]),
-  recog: H.recog([['★', 'NBUC ’24, 1st place', 'Nokia Bangalore University Collaboration ideathon', SITE + '/achievements/nbuc-24-first-place'], ['★', 'Smart India Hackathon ’23', 'National finalist', SITE + '/achievements/sih-23-finalist'], ['¶', 'IEEE ICOEI 2025', '5G and Edge Computing Enabled Search and Rescue Drones', 'https://doi.org/10.1109/ICOEI65986.2025.11013465']])
+  recog: [['★', 'Nokia 5G Ideathon ’24 winner', 'Nokia Bangalore University Collaboration ideathon', '/achievements/nbuc-24-first-place'], ['★', 'SIH ’23 finalist', 'Smart India Hackathon national finalist', '/achievements/sih-23-finalist'], ['¶', 'IEEE ICOEI 2025', '5G and Edge Computing Enabled Search and Rescue Drones', 'https://doi.org/10.1109/ICOEI65986.2025.11013465']]
 };
 const NE_PARTS = [['Camera', 'face recognition · gestures', 'cam'], ['Display', 'eyes and on-screen answers', 'display'], ['Mic + speaker', 'voice in and out', 'mic'], ['LiDAR', 'room and obstacle scan', 'lidar'], ['Raspberry Pi 5', 'perception · motion · voice', 'pi'], ['Stepper motors ×2', 'drive wheels, precise moves', 'motors'], ['Motor drivers', 'stepper drivers', 'drivers'], ['Battery pack', 'hours on the floor', 'battery']];
 const NE_FLOW = [['robot', 'Nephele · on board', 'Raspberry Pi 5 · ROS2 nodes for perception, motion and voice'], ['transcribe', 'AWS Transcribe', 'speech → text'], ['bedrock', 'Amazon Bedrock', 'understands the question, writes the answer'], ['polly', 'AWS Polly', 'text → natural voice'], ['rekognition', 'AWS Rekognition', 'faces → names, for greetings and attendance']];
@@ -303,7 +303,7 @@ T.ne = {
   arch: '<p>The robot handles perception and motion on board; speech and language run in AWS. 5G connectivity concepts link the robots as a fleet.</p>' + H.flow(NE_FLOW, 'I contributed the AWS speech and vision integration alongside the cloud team.'),
   results: H.kpis([['500+', 'conversations'], ['3', 'robots at once'], ['8+', 'interaction modes'], ['3.0', 'versions shipped']]) + H.dl([['Modes', 'Face recognition, gestures, voice commands, FAQs, selfies and QR attendance.'], ['Where', 'Live conference floors and campus events.'], ['Iteration', 'Nephele 1.0 → 2.0 → 3.0 on one modular architecture.']]),
   media: H.media([['ne-clip.mp4', 'Nephele 2.0 at a live event', 'wide'], ['ne-hero', 'Nephele 2.0 and 3.0 side by side'], ['ne-event', 'With the team and the 3.0 body'], ['ne-inside', 'Inside: Pi 5, stepper motors and drivers'], ['ne-chat', 'Face recognition and voice in action'], ['ne-booth', 'At a conference booth'], ['ne-team', 'The team with Nephele 2.0'], ['ne-pi', 'Raspberry Pi 5 and the wiring harness'], ['ne-poster', 'The Nephele 2.0 launch poster'], ['ne-arch', 'System architecture', 'wide']]),
-  recog: H.recog([['◆', 'AWS Cloud Club', 'Student cloud and robotics community', null], ['◆', 'Live deployments', '3-robot fleet at conferences and open houses', null]])
+  recog: [['◆', 'AWS Cloud Club', 'Student cloud and robotics community', null], ['◆', 'Live deployments', '3-robot fleet at conferences and open houses', null]]
 };
 T.sw = {
   overview: H.hl('An AI server at the network edge that decides how to talk to every drone in a 300-drone swarm.') + H.by('System architect · edge classifier · 300-UAV simulator · Streamlit dashboard', 'Team NVK, with Yogender Raju, SSN College of Engineering.') + H.facts([['98%', 'bandwidth saved, best case'], ['<50 ms', 'critical unicast latency'], ['<100 ms', 'AI decision on a Pi 5'], ['300', 'UAVs simulated']]),
@@ -312,7 +312,7 @@ T.sw = {
   results: H.kpis([['~98%', 'bandwidth saved'], ['~147 MB', 'saved per operation'], ['32–33%', 'congestion, AI mode'], ['<50 ms', 'critical latency']]) + H.dl([['Pure unicast', '220–230 ms average latency, 30% congestion at 200 UAVs.'], ['Plain multicast', 'Over 40% congestion and unstable latency.'], ['AI mixed mode', 'Comparable latency, ~96–98% less bandwidth, 32–33% congestion.']]),
   paths: '<p>MBOS is the Multicast Broadcast Offload System from TSDSI TR 6026. The classifier was retrained for one choice per message:</p>' + H.flow([['tele', 'UAV telemetry', '13 features: share of the swarm targeted, payload, priority, congestion, density, latency need, battery and more'], ['clf', 'Path classifier', 'trained on 10,000 samples · 99.65% on held-out data'], ['conf', 'Confidence check', 'high → use the model · low → rule-based fallback'], ['mbos', 'MBOS', 'ATSC 3.0 broadcast or 5G unicast']], 'Results, compared with 5G alone: higher throughput, less load on the cellular network and slower battery drain on the drones.') + H.dl([['Paper', 'A paper on this work is being written.'], ['With', 'Yogender Raju R and Kaythry P (SSN), Preksha Shah (Free Stream Technologies), Rashmi Kamran (EdgeBeam Wireless) and Sangsu Kim (One Media 3.0).']]),
   media: H.media([['sw-dash', 'Mission control dashboard', 'wide'], ['sw-arch', 'MBOS architecture for the two-path version', 'wide'], ['sw-metrics', 'Key metrics at 200 UAVs: 5G unicast, 5G MBS and ATSC 3.0', 'wide'], ['sw-thru', 'Throughput as the swarm grows'], ['sw-backhaul', 'Cellular backhaul load against UAV count'], ['sw-battery', 'Battery drain by delivery mode'], ['sw-cdf', 'Control latency, cumulative'], ['sw-decision', 'Decisions taken and bandwidth used'], ['sw-alt', 'The swarm in 3D, coloured by battery'], ['sw-track', 'Live UAV tracking and decision analytics', 'wide'], ['sw-perf', 'Latency, congestion and bandwidth over time'], ['sw-test', 'Manual test panel and predictive analytics']]),
-  recog: H.recog([['★', 'ITU Buildathon 4.0, 2nd place', 'AI Native Networks & Applications · ITU × FreeStream · Feb 2026', null], ['¶', 'ITU input document FG-AINN-I-215', 'Focus Group on AI Native Networks, 2025–2028', SITE + '/papers/buildathon-itu-fgainn-215.pdf']])
+  recog: [['★', 'ITU Buildathon 4.0, 2nd place', 'AI Native Networks & Applications · ITU × FreeStream · Feb 2026', '/achievements/buildathon-4-2nd-place'], ['¶', 'ITU input document FG-AINN-I-215', 'Focus Group on AI Native Networks, 2025–2028', SITE + '/papers/buildathon-itu-fgainn-215.pdf']]
 };
 T.tz = {
   overview: H.hl('A terahertz bandpass filter that is 25.93% smaller, thanks to fractal slots.') + H.by('Co-author · CST Microwave Studio simulation · tuning · S-parameter analysis', 'With Dr. S. Karthie, SSN College of Engineering.') + H.facts([['3.88 THz', 'centre frequency'], ['38.32 dB', 'return loss'], ['1.63 dB', 'insertion loss'], ['8 × 8 µm²', 'footprint']]),
@@ -320,7 +320,7 @@ T.tz = {
   physics: '<p>Current concentrates where the filter resonates. At the two transmission zeros it is pushed out of the patch; at 3.88 THz it fills the fractal slots.</p>' + H.media([['tz-286', 'Surface current at 2.86 THz (left zero)'], ['tz-current', 'Surface current at 3.88 THz (centre)'], ['tz-514', 'Surface current at 5.14 THz (right zero)']]),
   results: H.kpis([['38.32 dB', 'return loss'], ['1.63 dB', 'insertion loss'], ['0.788 THz', '3-dB bandwidth (20.3%)'], ['0.8 ps', 'group delay']]) + H.dl([['Transmission zeros', '2.86 THz (33.10 dB) and 5.14 THz (24.63 dB) on the passband edges.'], ['Transmittance', '70% at resonance.'], ['Size', '25.93% smaller patch than the conventional design.']]),
   media: H.media([['tz-cst', '3D model of the filter in CST', 'wide'], ['tz-struct', 'Geometry and fractal iterations'], ['tz-final', 'S-parameters of the final design'], ['tz-sparam', 'S-parameters across four iterations'], ['tz-smdm', 'Single mode vs dual mode'], ['tz-trans', 'Transmittance']]),
-  recog: H.recog([['¶', 'Journal of Optics · Springer', 'Design and implementation of miniaturized dual-mode terahertz bandpass filter based on Swastik slotted fractals · 2025', 'https://doi.org/10.1007/s12596-025-02915-0']])
+  recog: [['¶', 'Journal of Optics · Springer', 'Design and implementation of miniaturized dual-mode terahertz bandpass filter based on Swastik slotted fractals · 2025', 'https://doi.org/10.1007/s12596-025-02915-0']]
 };
 T.or = {
   overview: H.hl('A full 5G network (radio, RAN and core) built from open source on a desk.') + H.by('Intern · deployment · interface tracing · source changes · call-flow validation', 'Techphosis and PEP 5G, March–May 2024.') + H.facts([['B210', 'USRP software radio'], ['srsRAN', '5G RAN'], ['Open5GS', '5G core'], ['8', 'interfaces traced']]),
@@ -328,7 +328,7 @@ T.or = {
   stack: H.flow([['ru', 'RU · radio unit', 'USRP B210 · RF and low PHY'], ['du', 'DU · distributed unit', 'high PHY · MAC · RLC'], ['cu', 'CU · central unit', 'PDCP · SDAP · RRC · RRM · OAM'], ['core', '5G core', 'AMF · SMF · UPF · UDM · UDR']], 'Interfaces: F1 (CU–DU), E1 (CU-CP–CU-UP), NG (RAN–core), Xn / X2 (between nodes), FAPI.') + H.dl([['Split 8', 'All PHY in the DU; the RU is just RF. Huge fronthaul.'], ['Split 7.2x', 'Low PHY in the RU: the O-RAN choice.'], ['Split 6', 'MAC–PHY boundary.'], ['Split 2', 'PDCP–RLC: the CU/DU split.']]),
   oran: H.flow([['smo', 'SMO', 'service management and orchestration'], ['nonrt', 'Non-RT RIC · rApps', 'policies over seconds and longer'], ['nearrt', 'Near-RT RIC · xApps', 'control loops in 10 ms – 1 s, over E2'], ['ran', 'O-CU / O-DU / O-RU', 'managed over O1']]),
   media: H.media([['or-usrp', 'The USRP B210 radio beside the RAN PC', 'wide'], ['or-cudu', 'CU and DU running'], ['or-arch', 'Network architecture']]),
-  recog: H.recog([['◆', '5G Network Engineer Intern', 'Techphosis × PEP 5G · Mar–May 2024', null]])
+  recog: [['◆', '5G Network Engineer Intern', 'Techphosis × PEP 5G · Mar–May 2024', null]]
 };
 T.de = {
   overview: H.hl('A board that reads emotions from a face, so psychiatrists get data instead of guesswork.') + H.by('Team lead · embedded AI · TFLite model · Streamlit web app', 'Team Ravagers, five members, St. Joseph’s College of Engineering.') + H.facts([['4', 'emotions'], ['1 GHz', 'Cortex-A7'], ['Real time', 'on the board'], ['₹15,000', 'budget']]),
@@ -336,7 +336,7 @@ T.de = {
   pipeline: H.flow([['cam', 'Webcam frame', 'HP W100 · 720p'], ['crop', 'Face crop', 'detect and normalise'], ['tfl', 'TensorFlow Lite model', 'on the Cortex-A7'], ['emo', 'Emotion', 'angry · happy · sad · neutral'], ['log', 'Log + dashboard', 'SD card → web and mobile apps for the doctor']]),
   results: H.kpis([['4', 'emotion classes'], ['Real time', 'on the board'], ['₹15,000', 'total budget'], ['2', 'apps: web + mobile']]) + H.dl([['Validated', 'By Dr. A. Turin Martina, Head of P.G. and Research, Rehabilitation Science.'], ['Purpose', 'Insights for doctors before consultation, to speed up diagnosis.']]),
   media: H.media([['de-env', 'The board in its working setup', 'wide'], ['de-board', 'STM32MP135F-DK'], ['de-face', 'Face recognition'], ['de-login', 'Doctor login'], ['de-logs', 'Emotion logs of a patient'], ['de-pred', 'Emotion prediction'], ['de-anal', 'Emotion analysis over time']]),
-  recog: H.recog([['★', "Inventors Challenge '23, winner", 'DEMS', SITE + '/achievements/inventors-challenge-23']])
+  recog: [['★', "Inventors Challenge '23, winner", 'DEMS', '/achievements/inventors-challenge-23']]
 };
 T.wb = {
   overview: H.hl('A solar robot boat that scoops floating trash out of urban drains.') + H.by('Team leader · system architecture · LoRa remote · propulsion · sensors', 'Team THREADRIPPERZS: six engineers across five disciplines.') + H.facts([['Solar', '+ battery backup'], ['LoRa', 'remote control'], ['3', 'water sensors'], ['6', 'engineers led']]),
@@ -344,7 +344,7 @@ T.wb = {
   system: H.flow([['shore', 'Shore remote', 'Arduino + LoRa · Bluetooth for short range'], ['lora', 'LoRa link', '19200 baud, long range'], ['boat', 'Boat controller', 'Arduino Uno · ESC · motors'], ['probes', 'Water probes', 'pH · salinity · dissolved oxygen']]),
   results: H.kpis([['5 days', 'to a working prototype'], ['3', 'live water readings'], ['Solar', 'and battery power'], ['BV800', 'NMCG problem statement']]) + H.dl([['Full-scale design', 'LiDAR for obstacles, a depth sounder, a P4 multispectral camera for trash detection and RTK GPS, with an AI-OPS pipeline for autonomy.'], ['After SIH', 'Extended into an MSME pitch for urban drain cleaning.']]),
   media: H.media([['wb-clip.mp4', 'The full-scale design in 3D', 'wide'], ['wb-front', 'Front: the mesh ramp and hull'], ['wb-angle', 'Inside: batteries and wiring'], ['wb-powered', 'Powered on, Arduino and sensors live'], ['wb-display', 'On display at the Grand Finale'], ['wb-lora', 'Arduino Uno + LoRa remote circuit'], ['wb-motor', 'Wiring the brushless motor and ESC'], ['wb-hull', 'Assembling the foam hull'], ['wb-team', 'Team THREADRIPPERZS', 'wide']]),
-  recog: H.recog([['★', "Smart India Hackathon '22, national finalist", 'Hardware edition · problem BV800 · NMCG', SITE + '/achievements/sih-22-finalist']])
+  recog: [['★', "Smart India Hackathon '22, national finalist", 'Hardware edition · problem BV800 · NMCG', '/achievements/sih-22-finalist']]
 };
 T.ss = {
   overview: H.media([['ss-clip.mp4', 'Simulation of the CAD design, rendered in Blender (not footage)', 'wide']]) + H.hl('A robot that cleans and inspects covered sewers, so nobody has to climb down into one.') + H.by('Fusion 360 CAD (the full parametric model) · the simulation video', 'With the SSN 5G Sewer Intelligence team, SSN College of Engineering.') + H.facts([['2768 mm', 'long, 1310 mm wide'], ['36', 'named CAD bodies'], ['720p', 'video over 5G at 15 fps'], ['₹68k–78k', 'bill of materials']]),
@@ -353,7 +353,7 @@ T.ss = {
   link: H.flow([['robot', 'Robot · 5G whip', '720p / 15 fps video and telemetry, about 2 Mbps'], ['cpe', 'Manhole relay', 'pole-mounted 5G CPE with an in-shaft antenna'], ['net', '5G network', '10 Mbps uplink budget, derated'], ['edge', 'Edge AI server', 'navigation and defect detection, off the robot']], 'Inference runs on the server, which keeps the robot’s own compute cheap and cool.') + H.dl([['After 2 s', 'No link: it holds position.'], ['Up to 30 s', 'It keeps retrying the link.'], ['After 30 s', 'It returns to its last checkpoint on its own.']]),
   real: '<table class="real"><thead><tr><th scope="col">Part</th><th scope="col">Status</th></tr></thead><tbody>' + [['Vehicle geometry and dimensions', 'Real: from the Fusion 360 model'], ['Sewer geometry', 'Modelled to specification'], ['Vessel motion in the video', 'Animated, not a physics simulation'], ['Hull, water trial', 'Not done'], ['Gas sensor calibration', 'Not done'], ['5G latency and uplink figures', 'Calculated, not measured'], ['Defect detection accuracy', 'Not measured yet']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('') + '</tbody></table>',
   media: H.media([['ss-clip.mp4', 'Simulation of the CAD design, rendered in Blender', 'wide'], ['ss-interior', 'Inside the box sewer'], ['ss-section', 'Section: the sewer, the manhole and the 5G relay'], ['ss-cad', 'The Fusion 360 model'], ['ss-main', 'The intake ramp and the bow gantry']]),
-  recog: H.recog([['◆', 'TCOE India Emerging Technologies Hackathon 2026', 'We’ve applied with this project', null]])
+  recog: [['◆', 'TCOE India Emerging Technologies Hackathon 2026', 'We’ve applied with this project', null]]
 };
 const SA_PATH = [['voice', 'You, out loud', '“Alexa, open Solar Sailor”, then a question'], ['alexa', 'Alexa', 'speech to an intent, signed request to the skill'], ['worker', 'Cloudflare Worker', 'checks the request, reserves the budget'], ['model', 'OpenAI model', 'writes the answer'], ['speak', 'Alexa speaks', 'the session stays open for a follow-up']];
 T.sa = {
@@ -362,7 +362,7 @@ T.sa = {
   budget: H.kpis([['$2', 'per month, hard cap'], ['µ$', 'tracked in microdollars'], ['SQLite', 'persistent ledger'], ['0', 'calls once the cap is hit']]) + H.dl([['Reserve', 'Before a call, the worst-case cost is held against the month’s budget.'], ['Settle', 'After the call, the real cost replaces the reservation.'], ['Stop', 'When the month’s budget is used up, no more paid calls are made.']]),
   home: H.dl([['Schedules', 'Lights and the AC on a timer, by voice.'], ['How', 'Through Tuya and the existing Alexa account links.'], ['Status', 'Experimental.']]),
   tests: H.kpis([['202', 'Vitest tests'], ['6', 'Workers networking checks'], ['Strict', 'TypeScript typecheck'], ['Build', 'production build checked']]) + H.dl([['Covers', 'Request verification, the owner check, the budget ledger, the model’s answer and the smart-home scheduling.']]),
-  recog: H.recog([['◆', 'Personal project', 'TypeScript · Cloudflare Workers · Alexa Skills Kit', null]])
+  recog: [['◆', 'Personal project', 'TypeScript · Cloudflare Workers · Alexa Skills Kit', null]]
 };
 const deskBotCurrency = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 const deskBotEscape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -382,9 +382,15 @@ T.p10 = {
 // every case: the 10-second answer and associated-with up top, proof links and the hard part where they belong
 Object.entries(CASES).forEach(([id, c]) => {
   const t = T[id], tabs = c.tabs.map((x) => x[0]);
+  // Only honours with a published achievement or DOI get a link on the opening screen.
+  const rows = Array.isArray(t.recog) ? t.recog : [];
+  const honours = rows.filter(([, , , url]) => url?.startsWith('/achievements/') || url?.startsWith('https://doi.org/'));
+  c.honours = honours.length ? `<nav class="honours" aria-label="Project honours">${honours.map(([, title, , url]) =>
+    `<a href="${url}" data-track="proof">${title} <span aria-hidden="true">↗</span></a>`).join('')}</nav>` : '';
   c.html = {};
   tabs.forEach((k) => { c.html[k] = t[k] || ''; });
-  c.html.overview = H.tldr(c) + c.html.overview + H.assoc(c) + H.explore(c);
+  if (rows.length) c.html.recog = H.recog(rows);
+  c.html.overview = c.honours + H.tldr(c) + c.html.overview + H.assoc(c) + H.explore(c);
   c.html[tabs[3]] += H.hard(c);
   c.html.recog += H.proofs(c) + H.assoc(c) + H.end(c);
   // the phone card under each chapter: the matching slice of the panel

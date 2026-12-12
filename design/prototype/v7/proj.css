@@ -108,3 +108,11 @@ h4.sub { margin: 4px 0 -4px; font: 600 var(--t1) var(--font-body); color: var(--
   .rbody.swap > .deskbot-explode { animation: none; }
 }
 .btn.detail { display: inline-flex; align-self: flex-start; align-items: center; min-height: 44px; box-sizing: border-box; }
+.honours { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 12px; border-radius: 12px; background: color-mix(in srgb, var(--ac) 9%, var(--solid)); }
+.honours a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font: 600 var(--t1) var(--font-body); color: var(--acc); text-decoration: none; }
+.honours a:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) {
+  .rbody.swap > .honours, .pintro .honours, .doc .honours { animation: honour-in 900ms var(--ease-out); }
+  @keyframes honour-in { from { box-shadow: inset 0 0 0 2px var(--ac); background-color: color-mix(in srgb, var(--ac) 20%, var(--solid)); } }
+}
+@media (prefers-reduced-motion: reduce) { .rbody.swap > * { animation: none; } }
