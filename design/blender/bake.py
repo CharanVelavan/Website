@@ -22,6 +22,8 @@ sc.frame_set(0)
 
 GLASS_MATS = {'glass', 'acrylic', 'tank_glass', 'water', 'pet'}
 DYNAMIC = ['ba_drone', 'ba_prop', 'ne2_head', 'ne3_head', 'wb_boat', 'wb_flap', 'ss_boat', 'tz_holder', 'sw_fleet', 'sa_halo']
+# the DeskBots at work (bots.py): each head and arm moves on the page
+DYNAMIC += [o.name for o in D.objects if o.name.startswith('bt') and o.name.endswith(('_head', '_arm_l', '_arm_r'))]
 SIZES = {'room': 6144, 'furniture': 8192}  # the wide views and close-ups see these most; 4096 read soft on a 3.5x phone
 PROJ_SIZE = 2048
 DENOISE = {'room', 'furniture'}
@@ -67,6 +69,8 @@ def group_of(o):
         p = p.parent
     if p.name.startswith('proj_'):
         return p.name[5:]
+    if p.name == 'bots':
+        return 'bots'
     cols = {c.name for c in o.users_collection}
     if cols & {'room', 'outside'}:
         return 'room'
@@ -152,7 +156,7 @@ for name, objs in groups.items():
     joined = []
     for u, os_ in by_unit.items():
         if u is None:
-            joined.append(join(os_, '%s_static' % name, D.objects.get('proj_' + name)))
+            joined.append(join(os_, '%s_static' % name, D.objects.get('proj_' + name) or D.objects.get(name)))
         else:
             joined.append(join(os_, u.name + '_mesh', u))
     groups[name] = joined
@@ -479,6 +483,12 @@ for o in D.objects:
         fwd = o.matrix_world.to_3x3() @ Vector((0, -1, 0))
         meta['projects'][pid] = {'pos': three(o.matrix_world.translation), 'center': three((lo + hi) / 2), 'min': three(lo), 'max': three(hi),
                                  'facing': three(fwd)}
+meta['bots'] = {}
+for o in D.objects:
+    if o.parent and o.parent.name == 'bots' and o.type == 'EMPTY':
+        head = D.objects[o.name + '_head'].matrix_world.translation
+        meta['bots'][o.name] = {'pos': three(o.matrix_world.translation), 'head': three(head),
+                                'facing': three(o.matrix_world.to_3x3().normalized() @ Vector((1, 0, 0)))}
 for o in D.objects:
     if o.type == 'CAMERA':
         look = o.matrix_world @ Vector((0, 0, -1))

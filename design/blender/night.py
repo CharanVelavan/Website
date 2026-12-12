@@ -10,12 +10,12 @@ import bpy
 D = bpy.data
 # energy factor and, where the colour changes, the new colour
 LIGHTS = {
-    'window_light': (0.07, (0.42, 0.52, 1.0)),   # moonlight, cool and dim
-    'ceiling_fill': (0.05, None),
+    'window_light': (0.1, (0.42, 0.52, 1.0)),   # moonlight, cool and dim
+    'ceiling_fill': (0.08, None),
     'key': (0.0, None),
     'rim': (0.15, (0.45, 0.55, 1.0)),
 }
-LAMP_UP = 1.7     # desk lamps, pendants, the shelf light, accents and small glows
+LAMP_UP = 1.9     # desk lamps, pendants, the shelf light, accents and small glows
 EMIT_UP = {'pendant_inner': 3.0, 'lamp_shade': 3.0, 'bulb': 1.3, 'city_win': 2.5}
 SCREENS_UP = 1.3  # scr_* monitors and LED materials
 DUSK = 0.3        # the sky behind the window
