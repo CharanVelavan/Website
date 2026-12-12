@@ -245,18 +245,29 @@
       "result": "2nd place"
     },
     {
-      "id": "sih",
-      "title": "Smart India Hackathon finalist, twice",
-      "event": "2022 and 2023 · design mentor in 2024",
+      "id": "sih23",
+      "title": "Finalist, Smart India Hackathon 2023",
+      "event": "Software Edition · 2023",
+      "year": "2023",
+      "line": "Bird's AI, a 5G-connected UAV for disaster response, reached the national finals",
+      "photo": "ba-drone",
+      "pos": "50% 50%",
+      "project": "/projects/Birds-AI",
+      "more": "/achievements/sih-23-finalist",
+      "result": "Finalist"
+    },
+    {
+      "id": "sih22",
+      "title": "Finalist, Smart India Hackathon 2022",
+      "event": "Hardware Edition · 2022",
       "year": "2022",
       "line": "Led six engineers to build WaterBot, a solar boat that collects floating trash",
       "photo": "wb-build",
       "pos": "50% 40%",
       "project": "/projects/waterbot",
       "more": "/achievements/sih-22-finalist",
-      "result": "Finalist ×2"
-    }
-  ],
+      "result": "Finalist"
+    }  ],
   "more": [
     {
       "kind": "Paper",
