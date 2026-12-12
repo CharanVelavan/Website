@@ -1,10 +1,11 @@
 
 // Native scrolling for Lite and reduced motion. In 3D we drive the same scroll position,
 // so tab order, anchor navigation and the no-script layout all agree.
-function awSetup() {
-  const row = document.querySelector('#achievements .wins');
+// any carousel row: the awards row by default, also each job's picture row (ui.js)
+function awSetup(row = document.querySelector('#achievements .wins')) {
   if (!row || !row.children.length) return;
-  const cards = [...row.children], photos = cards.map(card => card.querySelector('img'));
+  // only the award cards' oversized photos drift (parallax); a gallery picture fits its card
+  const cards = [...row.children], photos = cards.map(card => card.querySelector('.win > img'));
   const controls = row.nextElementSibling, [prev, next] = controls.querySelectorAll('button');
   const progress = controls.querySelector('i'), listeners = new Set(), last = cards.length - 1;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,6 +19,7 @@ function awSetup() {
     prev.disabled = centre === 0;
     next.disabled = centre === last;
     if (animated) photos.forEach((img, i) => {
+      if (!img) return;
       // Limit travel to the spare pixels on either side of the oversized image.
       const limit = (width / .85 - width) / 2;
       const shift = Math.max(-limit, Math.min(limit, (offset - i * step) * .4));
@@ -51,7 +53,7 @@ function awSetup() {
     cancelAnimationFrame(frame); frame = 0; drag = null;
     animated = !LITE && !preference.matches && !document.documentElement.classList.contains('lite');
     row.classList.toggle('aw-motion', animated);
-    if (!animated) photos.forEach(img => img.style.removeProperty('transform'));
+    if (!animated) photos.forEach(img => img?.style.removeProperty('transform'));
     row.scrollLeft = position = target = index * step;
     paint();
   }
@@ -72,8 +74,8 @@ function awSetup() {
     go(index + (e.key === 'ArrowLeft' ? -1 : 1));
   });
   row.addEventListener('focusin', e => {
-    const card = e.target.closest('.win');
-    if (card) go(cards.indexOf(card));
+    const k = cards.findIndex(card => card.contains(e.target));
+    if (k >= 0) go(k);
   });
   row.addEventListener('wheel', e => {
     if (!animated || e.ctrlKey || (!e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX))) return;

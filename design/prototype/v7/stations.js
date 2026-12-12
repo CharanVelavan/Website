@@ -2,7 +2,7 @@
 // in: the kit of the job on screen, with the company's logo, then the four competition trophies for Achievements.
 const { mergeGeometries: mergeWorkGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
 // in front of the room and to its right, as the diorama camera sees it; STAND_S scales the desk-sized kit up to the room
-const STAND_AT = V3(8.6, 0, 4.4), STAND_S = 3.2, STAND_R = 1.05;
+const STAND_AT = V3(4.6, 0, 6.6), STAND_S = 3.2, STAND_R = 1.05;
 const STAND = window.__stand = { group: null, items: [], trophy: null, k: 0, active: -1 };
 // carousel order: NBUC (Bird's AI drone), AICTE (the DEMS board), ITU (the UAV swarm), SIH (WaterBot)
 const TROPHY_CASTS = [['ba_drone', 0xd8ac4a], ['de_static', 0xd8ac4a, [-0.035, 0.006, -0.075, 0.16, 0.13, 0.075]], ['sw_fleet', 0xc9ccd2], ['wb_boat', 0xb4774a]];
@@ -125,13 +125,18 @@ const WORK_MODELS = {
 
 
 // a canvas plate with the company's logo (its name until the image arrives), a nameplate at the front of the turntable
-function standLogo(file, name) {
+function standLogo(file, name, mono) {
   const tex = canvasTex(512, 200, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1f24'; g.font = '600 56px Switzer, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, h / 2, w - 60); });
   if (file) {
     const img = new Image();
     img.onload = () => {
       const g = tex.image.getContext('2d'), w = tex.image.width, h = tex.image.height, s = Math.min((w - 80) / img.width, (h - 60) / img.height);
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s); tex.needsUpdate = true;
+      let src = img;
+      if (mono) {  // a white logo: paint it black so it shows on the white plate
+        src = document.createElement('canvas'); src.width = img.width; src.height = img.height;
+        const m = src.getContext('2d'); m.drawImage(img, 0, 0); m.globalCompositeOperation = 'source-in'; m.fillStyle = '#1b1f24'; m.fillRect(0, 0, src.width, src.height);
+      }
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.drawImage(src, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s); tex.needsUpdate = true;
     };
     img.src = file;
   }
@@ -160,7 +165,7 @@ function buildStand() {
     const kit = new THREE.Group(); kit.add(P.mesh()); if (screen) kit.add(screen);
     kit.scale.setScalar(STAND_S);
     const root = new THREE.Group(); root.name = 'stand-' + id; root.add(standDisc(base, accent), kit);
-    const lg = job.querySelector('.jh img.lg'), plate = standLogo(lg && lg.getAttribute('src'), job.querySelector('h3').textContent);
+    const lg = job.querySelector('.jh img.lg'), plate = standLogo(lg && lg.getAttribute('src'), job.querySelector('h3').textContent, lg && lg.classList.contains('mono'));
     plate.scale.setScalar(0.62); plate.position.set(Math.sin(face) * STAND_R * 1.2, 0.06, Math.cos(face) * STAND_R * 1.2); plate.rotation.set(-0.3, face, 0, 'YXZ');
     root.add(plate); root.visible = false; group.add(root);
     STAND.items.push({ id, root, kit, a: 0, face });
@@ -189,6 +194,8 @@ function buildStand() {
   });
   troot.visible = false; group.add(troot);
   STAND.trophy = { id: 'trophies', root: troot, kit: ring, a: 0, face };
+  // the trophies stay through every achievement screen
+  STAND.groups = document.querySelectorAll('#achievements [data-aw-stop]').length;
   scene.add(group);
   warmRoom(group);
   awCarousel?.onCentre((k) => { STAND.k = k; });
@@ -213,7 +220,7 @@ function standFrame(dt, t, sp) {
   const jobs = STAND.items.length;
   // the jobs, then the trophies through all three achievement groups
   // nothing until the camera has nearly finished its pan out, so a turntable never fills the screen
-  STAND.active = dioramaK(sp) < 0.9 ? -1 : k >= 0 && k < jobs ? k : k >= jobs && k < jobs + 3 ? jobs : -1;
+  STAND.active = dioramaK(sp) < 0.9 ? -1 : k >= 0 && k < jobs ? k : k >= jobs && k < jobs + STAND.groups ? jobs : -1;
   const step = reduced ? 1 : damp(5, dt);
   [...STAND.items, STAND.trophy].forEach((it, i) => {
     const goal = Number(i === STAND.active);

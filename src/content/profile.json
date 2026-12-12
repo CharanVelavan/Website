@@ -72,7 +72,30 @@
       ],
       "note": "Specifics under NDA",
       "photo": null,
-      "link": null
+      "link": null,
+      "tools": [
+        "Renesas RX65N",
+        "ThreadX",
+        "InfluxDB",
+        "Grafana",
+        "STM32",
+        "Python",
+        "OpenCV"
+      ],
+      "gallery": [
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        }
+      ]
     },
     {
       "id": "zoho",
@@ -89,7 +112,26 @@
         "software titles managed"
       ],
       "photo": null,
-      "link": null
+      "link": null,
+      "tools": [
+        "Endpoint Central",
+        "Software inventory",
+        "Asset management"
+      ],
+      "gallery": [
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        }
+      ]
     },
     {
       "id": "ssn",
@@ -106,7 +148,27 @@
         "fractal bandpass filter"
       ],
       "photo": null,
-      "link": "/projects/thz-bandpass-filter"
+      "link": "/projects/thz-bandpass-filter",
+      "tools": [
+        "CST",
+        "THz",
+        "Bandpass filter",
+        "Journal of Optics"
+      ],
+      "gallery": [
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        }
+      ]
     },
     {
       "id": "techphosis",
@@ -123,7 +185,26 @@
         "5G RAN on a USRP B210"
       ],
       "photo": null,
-      "link": "/projects/5g-network-implementation"
+      "link": "/projects/5g-network-implementation",
+      "tools": [
+        "5G O-RAN",
+        "CU/DU split",
+        "USRP B210"
+      ],
+      "gallery": [
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        },
+        {
+          "src": null,
+          "caption": "Photo to come"
+        }
+      ]
     }
   ],
   "highlights": [

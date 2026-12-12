@@ -73,31 +73,52 @@ def chapters():
     awards = [m for m in P['more'] if m['kind'] == 'Award']
     certs = [m for m in P['more'] if m['kind'] == 'Certificate']
     assert len(papers) + len(awards) + len(certs) == len(P['more']), 'a new kind in profile.json needs a group'
+    jobs = P['experience']
+    def tile(g):
+        # a picture slot: a striped tile until the photo arrives. A photo opens in the case-study lightbox (data-lb, ui.js)
+        # and has alt="" because its caption shows under it
+        pic = (f'<button type="button" class="gopen" data-lb="img/{e(g["src"])}" data-cap="{e(g["caption"])}" aria-label="Open the picture: {e(g["caption"])}">'
+               f'<img src="img/{e(g["src"])}" alt="" loading="lazy"></button>') if g.get('src') else '<span class="ph" aria-hidden="true"></span>'
+        return f'<figure class="gcard{"" if g.get("src") else " empty"}">{pic}<figcaption>{e(g["caption"])}</figcaption></figure>'
+    controls = ('<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
+                '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>')
+    mono = {l['file'] for l in P['logos'] if l.get('mono')}  # white logos, drawn black on the white chips
+    lc = lambda j, c: c + (' mono' if j['logo'] in mono else '')
     xp = ''.join(
         f'<div class="xstop" id="xp-{e(j["id"])}" data-work-stop><article class="job" data-job="{e(j["id"])}">'
-        f'<div class="jh">{logo(j["company"], j["logo"], cls="lg jl", alt="")}<h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small>'
+        f'<div class="jh">{logo(j["company"], j["logo"], cls=lc(j, "lg jl"), alt="")}<div class="jt"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p></div>'
+        f'<div class="jm"><small>{e(j["dates"])}</small>' + ('<span class="live">Current</span>' if j.get('current') else '') + '</div></div>'
+        f'<div class="jd"><div class="jfig"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
+        f'<p class="tools">{"".join(f"<span>{e(t)}</span>" for t in j.get("tools", []))}</p>'
         f'<small class="kit">On the turntable: {e(work_kit.get(j["id"], "").lower())}</small></div>'
-        f'<div class="jd"><p class="fig"><strong>{e(j["figure"][0])}</strong><span>{e(j["figure"][1])}</span></p>'
-        f'<ul>{"".join(f"<li>{e(d)}</li>" for d in j["delivered"])}</ul>'
+        f'<div class="jdid"><ul>{"".join(f"<li>{e(d)}</li>" for d in j["delivered"])}</ul>'
         + (f'<p class="note">{e(j["note"])}</p>' if j.get('note') else '')
         + (f'<div class="actions">{link(j["link"], "Case study")}</div>' if j.get('link') else '')
-        + '</div></article></div>'
-        for j in P['experience'])
-    group = lambda gid, title, items, body: (f'<div class="agroup xstop" id="{gid}" data-aw-stop aria-labelledby="{gid}-h">'
-                                             f'<h3 id="{gid}-h">{title} <span class="count">{items}</span></h3>{body}</div>')
+        + '</div></div></article>'
+        + (f'<div class="gal" role="group" aria-label="Pictures from {e(j["company"])}" tabindex="0">{"".join(map(tile, j["gallery"]))}</div>{controls}'
+           if j.get('gallery') else '')
+        + '</div>'
+        for j in jobs)
+    # the title, a counter and a logo per company stay at the top of the column while the jobs scroll under them
+    tabs = ''.join(f'<a href="#xp-{e(j["id"])}" aria-label="{e(j["company"])}"{" aria-current=true" if i == 0 else ""}>{logo(j["company"], j["logo"], cls=lc(j, "lg"), alt="")}</a>'
+                   for i, j in enumerate(jobs))
+    xhead = (f'<div class="xhead"><p class="eyebrow"><span>Internships</span><span class="xcount"><b>01</b> / {len(jobs):02d}</span></p>'
+             f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><nav class="xtabs" aria-label="Internships">{tabs}</nav></div>')
+    head = lambda gid, title, n, more='': f'<div class="ghead"><h3 id="{gid}-h">{title} <span class="count">{n}</span></h3>{more}</div>'
     certs_line = ('<p class="certs"><b>Certificates</b> ' + ' · '.join(f'{e(c["title"])} ({e(c["meta"])})' for c in certs) + '</p>') if certs else ''
+    plural = lambda n, word: f'{n} {word}{"" if n == 1 else "s"}'
+    lede = f'{plural(len(h), "competition win")}, {plural(len(papers), "paper")} published and {plural(len(awards), "award")}.'
     # after the lab, beside the room (pulled back into a diorama): where I worked, then what the work won (v10.1)
-    return (f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">'
-            f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><div class="jobs">{xp}</div></div></section>\n'
+    return (f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">{xhead}<div class="jobs">{xp}</div></div></section>\n'
             f'<section class="xch" id="achievements" aria-labelledby="awTitle"><div class="xin">'
-            f'<h2 id="awTitle">Recognised <em>for the work.</em></h2>'
-            + group('competitions', 'Competitions', len(h),
-                    f'<div class="wins" role="group" aria-labelledby="competitions-h" tabindex="0">{wins}</div>'
-                    '<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
-                    '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>')
-            + group('papers', 'Papers published', len(papers), f'<ul class="alist">{"".join(map(item, papers))}</ul>')
-            + group('awards', 'Awards', len(awards), f'<ul class="alist">{"".join(map(item, awards))}</ul>{certs_line}'
-                    '<a class="btn" href="/achievements">All achievements</a>')
+            f'<div class="agroup xstop" id="competitions" data-aw-stop aria-labelledby="competitions-h">'
+            f'<div class="ahead"><p class="eyebrow"><span>Achievements</span></p><h2 id="awTitle">Recognised <em>for the work.</em></h2><p class="lede">{lede}</p></div>'
+            + head('competitions', 'Competitions', len(h), '<a class="more" href="/achievements">View all <span aria-hidden="true">→</span></a>')
+            + f'<div class="wins" role="group" aria-labelledby="competitions-h" tabindex="0">{wins}</div>{controls}</div>'
+            # papers and awards are short lists: one screen, two columns
+            + f'<div class="agroup xstop apair" id="papers" data-aw-stop>'
+            f'<div class="acol">{head("papers", "Papers published", len(papers))}<ul class="alist">{"".join(map(item, papers))}</ul></div>'
+            f'<div class="acol" id="awards">{head("awards", "Awards", len(awards))}<ul class="alist">{"".join(map(item, awards))}</ul>{certs_line}</div></div>'
             + '</div></section>\n')
 
 for mark, part in (('<!--@logos-->', logos()), ('<!--@creds-->', creds()), ('<!--@chapters-->', chapters())):

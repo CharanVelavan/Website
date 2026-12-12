@@ -56,9 +56,9 @@ const SUITES = {
       ok(a.slug, valid, file); await p.close();
     }
     const centre = async (p, i) => p.waitForFunction(i => {
-      // the carousel centres its card in its own column (on desktop the right column beside the diorama)
-      const r = document.querySelectorAll('.win')[i].getBoundingClientRect(), w = document.querySelector('.wins').getBoundingClientRect();
-      return window.__awards.index === i && Math.abs(r.left + r.width / 2 - (w.left + w.width / 2)) < 2;
+      // the current card sits at the row's left padding: centred on a phone, at the left of the column on desktop
+      const row = document.querySelector('.wins'), r = document.querySelectorAll('.win')[i].getBoundingClientRect();
+      return window.__awards.index === i && Math.abs(r.left - (row.getBoundingClientRect().left + parseFloat(getComputedStyle(row).paddingLeft))) < 2;
     }, i, { timeout: 15000 }).then(() => true, () => false);
     const show = p => p.$eval('.wins', el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const offsets = p => p.$eval('.win', el => {
@@ -78,12 +78,12 @@ const SUITES = {
     const step = await p.$$eval('.win', (w) => w[1].getBoundingClientRect().left - w[0].getBoundingClientRect().left);
     await p.mouse.move(mid.x, mid.y); await p.mouse.wheel(step, 0);
     ok('horizontal wheel moves one step', await centre(p, 2), 'wheel failed');
-    await p.click('.aw-controls [aria-label=Previous]');
+    await p.click('#achievements .aw-controls [aria-label=Previous]');
     ok('previous button', await centre(p, 1), 'button failed');
     await p.mouse.move(mid.x, mid.y);
     const y = await p.evaluate(() => scrollY);
-    await p.mouse.wheel(0, 110); await sleep(500);
-    ok('vertical wheel scrolls page', await p.evaluate(y => scrollY > y, y) && await centre(p, 1), 'wheel captured');
+    await p.mouse.wheel(0, 110); await p.waitForFunction((y) => scrollY > y, y, { timeout: 5000 }).catch(() => {});
+    ok('vertical wheel scrolls page', await p.evaluate(y => scrollY > y, y) && await centre(p, 1), JSON.stringify(await p.evaluate((y) => [y, scrollY, __awards.index], y)));
     await p.focus('.wins'); await p.keyboard.press('ArrowLeft');
     ok('left moves one card', await centre(p, 0), 'arrow failed');
     await p.evaluate(() => { window.centres = []; window.__awards.onCentre((i,id) => window.centres.push([i,id])); window.__awards.go(2); });
@@ -524,8 +524,10 @@ const SUITES = {
     const order = await p.evaluate(() => ['lab', 'experience', 'competitions', 'papers', 'awards', 'contact'].map((id) => {
       const el = document.getElementById(id); return el ? el.getBoundingClientRect().top + scrollY : null; }));
     ok('page order: lab, Experience, Competitions, Papers, Awards, Contact', order.every((y, i) => y !== null && (i === 0 || y > order[i - 1])), JSON.stringify(order));
-    const counts = await p.evaluate(() => ['competitions', 'papers', 'awards'].map((id) => {
-      const g = document.getElementById(id); return [+g.querySelector('.count').textContent, g.querySelectorAll('.wins .win, .alist li').length]; }));
+    // Papers and Awards are two columns of one screen (#awards is the second column)
+    const counts = await p.evaluate(() => ['#competitions', '#papers .acol:not(#awards)', '#awards'].map((sel) => {
+      const g = document.querySelector(sel); return [+g.querySelector('.count').textContent, g.querySelectorAll('.wins .win, .alist li').length]; }));
+    ok('Papers and Awards share one screen', await p.evaluate(() => document.getElementById('papers').contains(document.getElementById('awards'))), 'awards is not beside papers');
     const papers = profile.more.filter((m) => m.kind === 'Paper' || m.kind === 'ITU contribution').length;
     ok('each group count matches its items', counts.every(([n, k]) => n === k && n > 0) && counts[1][0] === papers, JSON.stringify([counts, papers]));
     const toEl = (sel) => p.evaluate((sel) => { const el = document.querySelector(sel); scrollTo({ top: el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2 - innerHeight / 2, behavior: 'instant' }); }, sel);

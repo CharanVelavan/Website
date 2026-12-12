@@ -195,7 +195,7 @@ function ringCam(q) {
   return { pos, look };
 }
 // the diorama: the whole room from far out in front, a little above; contact: back in, at Charan's desk
-const DIORAMA = { pos: V3(11.4, 9.6, 23.6), look: V3(2.2, 0.3, 2.4) }, LAB_HOME = { pos: V3(1.2, 1.65, 2.3), look: V3(-0.2, 1.05, -1.6) };
+const DIORAMA = { pos: V3(9.1, 7.3, 18.3), look: V3(2.2, 0.3, 2.4) }, LAB_HOME = { pos: V3(1.2, 1.65, 2.3), look: V3(-0.2, 1.05, -1.6) };
 function homeKey(i) {
   const ph = narrow();
   if (layId === 'lab' && i > RN) return i >= lastStop() ? LAB_HOME : DIORAMA;

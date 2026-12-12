@@ -289,6 +289,20 @@ document.addEventListener('focusin', (e) => hoverAt(e.target));
 // The carousel also provides keyboard controls in Lite. awSetup is hoisted from awards.js.
 const awCarousel = awSetup();
 window.__awards = awCarousel;
+// each job's picture row is a carousel too; the counter and the logo row in the Experience header follow the job in view
+document.querySelectorAll('#experience .gal').forEach((row) => awSetup(row));
+{
+  const stops = [...document.querySelectorAll('#experience [data-work-stop]')], count = document.querySelector('.xcount b'), tabs = [...document.querySelectorAll('.xtabs a')];
+  let shown = 0;
+  const follow = () => {
+    let k = 0, best = Infinity;
+    stops.forEach((el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < best) { best = d; k = i; } });
+    if (k === shown || !count) return;
+    shown = k; count.textContent = String(k + 1).padStart(2, '0');
+    tabs.forEach((t, i) => { if (i === k) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+  };
+  addEventListener('scroll', follow, { passive: true });
+}
 // ===================== Lite stops here; otherwise the 3D world loads once the page has painted =====================
 if (LITE) {
   const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none');

@@ -20,5 +20,6 @@ s = s.replace("const EX = { on: false,", "const EX = window.__ex = { on: false,"
 s = s.replace("const cc = new CameraControls(camera);", "const cc = window.__cc = new CameraControls(camera);")
 s = s.replace("const labRoom = {", "const labRoom = window.__room = {")
 s = s.replace("renderer.setPixelRatio(Math.min(devicePixelRatio", "window.__renderer = renderer; renderer.setPixelRatio(Math.min(devicePixelRatio")
+s = s.replace("const DIORAMA = {", "const DIORAMA = window.__dio = {")
 s = s.replace("function project(v) {", "window.__project = (v) => project(v); function project(v) {")
 open(sys.argv[1] if len(sys.argv) > 1 else 'test-v7.html', 'w').write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}</style></head><body>\n' + s + '</body></html>')
