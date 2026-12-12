@@ -42,11 +42,6 @@ def labmeta():
 # the intro's logos and the About panel come from the site's one profile (src/content/profile.json)
 import html, json
 PROFILE = json.load(open('../../../src/content/profile.json'))
-def intro_logos():
-    e = lambda x: html.escape(str(x))
-    return '<ul class="intro-logos" id="introLogos">' + ''.join(
-        f'<li data-file="{e(l["file"])}"{" data-mono" if l.get("mono") else ""}><img src="img/{e(l["file"])}" alt="{e(l["name"])}"><span>{e(l["tip"])}</span></li>'
-        for l in PROFILE['logos']) + '</ul>'
 def about():
     e = lambda x: html.escape(str(x)); P = PROFILE['person']
     xp = ''.join(f'<li><small>{e(j["dates"])}</small><b>{e(j["company"])}</b><span>{e(j["role"])}</span></li>' for j in PROFILE['experience'])
@@ -68,7 +63,7 @@ head = '''<meta charset="utf-8">
 <meta name="theme-color" content="#F7F7F7">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 '''
-out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + R('extra.css') + R('intro.css') + '@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {\n' + R('proj-phone.css') + '}\n</style>\n' + R('body.html').replace('<!--@intrologos-->', intro_logos()).replace('<!--@about-->', about()) + '''<script type="importmap">
+out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + R('extra.css') + R('intro.css') + '@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {\n' + R('proj-phone.css') + '}\n</style>\n' + R('body.html').replace('<!--@about-->', about()) + '''<script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",

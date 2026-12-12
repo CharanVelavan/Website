@@ -970,8 +970,10 @@ const SUITES = {
       const veil = getComputedStyle(document.getElementById('veil'));
       return veil.opacity === '1' && veil.clipPath === 'none';
     }), 'canvas exposed at the top of the hero');
-    // the slides follow the scroll
+    // one slide: the photo, the name and the five objects; no lines, no logo badges, no other slides
     await p.waitForFunction(() => window.__intro, null, { timeout: 60000 });
+    ok('one slide, no lines or badges', await p.evaluate(() => document.querySelectorAll('#intro .islide').length === 1 &&
+      !document.querySelector('.intro-lines, #introLogos, .ilayers')), 'an old slide, the SVG lines or the logo list is still in the page');
     const at = async (f, ms = 500) => {
       await p.evaluate((f) => {
         const s = document.getElementById('intro');
@@ -979,31 +981,26 @@ const SUITES = {
         scrollTo({ top: s.offsetTop + f * (s.offsetHeight - height), behavior: 'instant' });
       }, f);
       await sleep(ms);
-      // the fade runs on drawn frames: wait (up to 5 s) until the slide the page chose is the one fully shown
-      const shown = () => p.evaluate(() => [...document.querySelectorAll('.islide')]
-        .find((slide) => Number(getComputedStyle(slide).opacity) > 0.95)?.dataset.s);
-      for (let i = 0; i < 25 && await shown() !== await p.evaluate(() => document.getElementById('intro').dataset.slide); i++) await sleep(200);
-      return shown();
     };
-    const slides = [await at(0.05), await at(0.37), await at(0.69), await at(0.88)];
-    ok('slides follow scroll', slides.join() === '0,1,2,3', slides.join());
-    await at(0.37);
+    await at(0.2);
     await p.waitForFunction(() => window.__intro?.objects.length === 5, null, { timeout: 60000 });
     const objects = () => p.evaluate(() => window.__intro.objects.map((m) => {
       const v = m.position.clone().project(window.__intro.cam);
-      return { id: m.name, visible: m.visible, x: v.x, y: v.y, z: v.z };
+      return { id: m.name, visible: m.visible, alpha: m.userData.alpha, x: v.x, y: v.y, z: v.z };
     }));
     const work = await objects();
-    ok('five work objects on screen', work.map((m) => m.id).sort().join() === 'ba,de,or,p10,thz' &&
+    ok('five objects on screen', work.map((m) => m.id).sort().join() === 'ba,de,or,p10,thz' &&
       work.every((m) => m.visible && Math.abs(m.x) < 1 && Math.abs(m.y) < 1 && Math.abs(m.z) < 1), JSON.stringify(work));
+    // the DEMS board is cut out of its bay (de_static), not the glass easel base
+    ok('DEMS board is the board', await p.evaluate(() => window.__intro.objects.find((m) => m.name === 'de').userData.source.name === 'de_static'), 'de uses another node');
     ok('intro draw budget', await p.evaluate(() => window.__intro.calls <= 60), 'more than 60 intro draw calls in the work slide');
     if (REDUCED) {
       const still = await objects();
-      await at(0.44);
+      await at(0.3);
       ok('reduced motion holds objects still', JSON.stringify(still) === JSON.stringify(await objects()), 'an object moved while scrolling the work slide');
     }
 
-    // the DeskBot's button sits on the model (introConnect places it each frame): aim at the button itself
+    // the DeskBot's button sits on the model (introButtons places it each frame): aim at the button itself
     await p.waitForFunction(() => { const b = document.querySelector('[data-intro-model="p10"]'); return b && !b.hidden && b.getBoundingClientRect().width > 0; }, null, { timeout: 10000 }).catch(() => {});
     const box = await p.locator('[data-intro-model="p10"]').boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -1021,20 +1018,11 @@ const SUITES = {
     await p.goBack({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !document.body.classList.contains('proj'));
 
-    await p.waitForFunction(() => window.__intro?.badges.length === 7, null, { timeout: 60000 });
-    let near = Infinity;
-    for (const f of [0.53, 0.55, 0.57, 0.59, 0.61, 0.63, 0.65]) {
-      await at(f, 250);
-      near = Math.min(near, await p.evaluate(() => Math.min(...window.__intro.badges
-        .filter((m) => m.visible).map((m) => m.position.distanceTo(window.__intro.cam.position)))));
-    }
-    ok(REDUCED ? 'badges stay back' : 'badges pop out', REDUCED ? near >= 9 : near < 5, `closest ${near.toFixed(2)} m`);
-    await at(0.73);
-    const bd = await p.evaluate(() => window.__intro.badges.map((m) => {
-      const v = m.position.clone().project(window.__intro.cam);
-      return [m.visible, v.x, v.y, v.z];
-    }));
-    ok('badges land on screen', bd.length === 7 && bd.every(([vis, x, y, z]) => vis && Math.abs(x) < 0.97 && Math.abs(y) < 0.97 && Math.abs(z) < 1), JSON.stringify(bd));
+    // as the page leaves, the objects drift up and fade
+    await at(0.97, 800);
+    const late = await objects();
+    ok(REDUCED ? 'objects fade as the page leaves' : 'objects drift and fade as the page leaves', late.every((m, i) => !m.visible || m.alpha < 0.2) &&
+      (REDUCED || late.every((m, i) => !m.visible || m.y > work[i].y)), JSON.stringify(late));
     ok('intro draws', await p.evaluate(() => window.__intro.drawn > 0), 'no intro frames drawn');
     // the About panel opens, Escape closes it, focus comes back
     await p.click('#aboutBtn'); await sleep(500);
@@ -1043,22 +1031,6 @@ const SUITES = {
     const shut = await p.evaluate(() => !document.getElementById('about').open && document.activeElement.id === 'aboutBtn');
     ok('about panel', open1 && shut, JSON.stringify({ open1, shut }));
 
-    const seam = async (offset) => {
-      await p.evaluate((offset) => {
-        const lab = document.getElementById('lab');
-        scrollTo({ top: lab.getBoundingClientRect().top + scrollY + offset, behavior: 'instant' });
-      }, offset);
-      await sleep(500);
-      return p.evaluate(() => {
-        const { labCam, labStart } = window.__intro;
-        return { error: labCam.position.distanceTo(labStart().pos), pos: labCam.position.toArray(),
-          veil: Number(getComputedStyle(document.getElementById('veil')).opacity) };
-      });
-    };
-    const before = await seam(-8), after = await seam(8);
-    const jump = Math.hypot(...after.pos.map((x, i) => x - before.pos[i]));
-    ok('intro reaches lab overview and lifts veil', before.error < 0.3 && before.veil < 0.01, JSON.stringify(before));
-    ok('camera crosses into the lab without a jump', jump < 0.5, `camera moved ${jump.toFixed(3)} m`);
     // the ending: the contact card is the same terminal, and types the ASCII sign-off when it comes into view
     await p.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant' }));
     await p.waitForFunction(() => document.getElementById('contact').classList.contains('typed'), null, { timeout: 12000 }).catch(() => {});
@@ -1069,7 +1041,7 @@ const SUITES = {
       await at(0.37);
       ok('phone puts the photo above the work text', await p.evaluate(() => {
         const photo = document.getElementById('introPhoto').getBoundingClientRect();
-        const copy = document.querySelector('#intro [data-s="1"]').getBoundingClientRect();
+        const copy = document.querySelector('#intro [data-s="0"]').getBoundingClientRect();
         return photo.bottom < copy.top && copy.bottom < innerHeight;
       }), 'photo and work text overlap or the text runs off screen');
     }

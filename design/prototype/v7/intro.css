@@ -13,7 +13,7 @@
 #boot.out .term { transform: scale(1.06); opacity: 0; }
 body.booting:not(.booted) { overflow: hidden; }
 
-.intro { position: relative; z-index: 3; height: 420svh; pointer-events: none; }
+.intro { position: relative; z-index: 3; height: 190svh; pointer-events: none; }
 .intro-pin {
   position: sticky; top: 0; height: 100svh; box-sizing: border-box;
   max-width: 1360px; margin: 0 auto;
@@ -23,46 +23,25 @@ body.booting:not(.booted) { overflow: hidden; }
 }
 .intro-stage { grid-area: 1 / 2; display: grid; place-items: center; }
 .intro-copy { grid-area: 1 / 1; display: grid; align-self: center; position: relative; z-index: 2; }
-.islide { grid-area: 1 / 1; align-self: center; opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out), visibility 0s linear var(--dur-4); }
-.intro[data-slide="0"] .islide[data-s="0"], .intro[data-slide="1"] .islide[data-s="1"], .intro[data-slide="2"] .islide[data-s="2"], .intro[data-slide="3"] .islide[data-s="3"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.intro[data-slide="3"] .islide[data-s="3"] .ihead, .intro[data-slide="3"] .intro-foot { opacity: var(--intro-finish-copy, 1); }
-.intro[data-finished] .intro-foot { visibility: hidden; }
-
+.islide { grid-area: 1 / 1; align-self: center; }
 .iname, .ihead { margin: 0; font-weight: 600; line-height: .98; letter-spacing: -.035em; color: var(--ink); }
 .iname { font-size: clamp(44px, 5.6vw, 88px); }
 .iname em { font-style: normal; color: var(--ac); }
 .ihead { max-width: 12ch; font-size: clamp(36px, 4.2vw, 64px); }
 .isub { margin: 16px 0 0; font: 400 var(--t3)/1.35 var(--font-body); color: var(--ink); max-width: 27ch; }
 .icreds { margin: 12px 0 0; color: var(--sub); font-size: var(--t1); line-height: 1.5; }
-.ilayers { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
-.ilayers a { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: fit-content; color: var(--ink); font-weight: 600; text-decoration: none; pointer-events: auto; }
-.ilayers a:hover, .ilayers a:focus-visible, .ilayers a[data-lit] { color: var(--ac); }
-.ilayers span { color: var(--sub); font-size: var(--t1); font-weight: 400; }
-
-/* The same logo list supplies the badge faces and the readable Lite layout. */
-.intro-logos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; list-style: none; }
-body.lite .intro-logos { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-body.lite .intro-logos li { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: var(--tile); font: 400 12px var(--font-body); color: var(--sub); }
-body.lite .intro-logos img { height: 28px; width: auto; justify-self: start; }
-
 .intro-photo { margin: 0; width: min(39%, 320px, 36svh); aspect-ratio: 4 / 5; position: relative; border-radius: 24px; overflow: hidden; background: var(--tile); box-shadow: 0 24px 64px -18px rgba(17,17,17,.4); transform: perspective(1100px) rotateY(var(--ry, -8deg)) rotateX(var(--rx, 4deg)) scale(var(--ps, 1)); opacity: var(--po, 1); }
 .intro-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .intro-photo figcaption { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 999px; background: var(--solid); font: 600 12px var(--font-body); color: var(--ink); }
 .intro-photo .dot { width: 7px; height: 7px; border-radius: 50%; background: #28C840; }
 .intro-photo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255,255,255,.28), transparent 45%); mix-blend-mode: soft-light; pointer-events: none; }
 
-.intro-lines, .intro-models { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.intro:not([data-slide="1"]) :is(.intro-lines, .intro-models) { display: none; }
-.intro-lines { z-index: 1; overflow: hidden; }
-.intro-lines line { stroke: var(--ac); stroke-width: 1; opacity: .36; }
-.intro-lines line[data-lit] { opacity: .9; }
-.intro-models { z-index: 3; }
+.intro-models { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .intro-models button {
   position: absolute; top: 0; left: 0; width: 44px; height: 44px; padding: 0; border: 0;
   border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; pointer-events: auto;
   translate: -50% -50%; touch-action: manipulation;
 }
-.intro-models button::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; box-shadow: 0 0 28px 8px color-mix(in srgb, var(--ac) 25%, transparent); opacity: var(--intro-light, 0); transition: opacity var(--dur-2); pointer-events: none; }
 .intro-models button span {
   position: absolute; bottom: -8px; left: 50%; translate: -50% 100%; padding: 4px 9px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--solid);
@@ -86,7 +65,6 @@ body.lite .intro-logos img { height: 28px; width: auto; justify-self: start; }
   .ihead { font-size: clamp(30px, 8vw, 42px); max-width: none; }
   .isub { margin-top: 9px; font-size: var(--t2); }
   .icreds { margin-top: 8px; }
-  .intro-models button::before { inset: -6px; }
   .intro-models button span { bottom: 0; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -95,9 +73,6 @@ body.lite .intro-logos img { height: 28px; width: auto; justify-self: start; }
   .intro-photo { width: auto; height: min(86%, 26svh); }
   .intro-photo figcaption { display: none; }
   .intro-copy { min-height: 104px; }
-  .ilayers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; margin-top: 2px; }
-  .ilayers a { min-height: 28px; font-size: 13px; }
-  .ilayers span { font-size: 12px; }
   .iname, .ihead { font-size: 30px; }
   .isub { max-width: none; }
 }
@@ -128,7 +103,6 @@ body.lite .intro-logos img { height: 28px; width: auto; justify-self: start; }
   @keyframes about-in { from { transform: translateY(48px); opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .islide { transform: none; transition: opacity var(--dur-3) linear, visibility 0s linear var(--dur-3); }
   #boot, #boot .term { transition: none; }
   .intro-photo { transform: none; }
   #about[open], #about::backdrop, .iscroll i, .intro-photo .dot { animation: none; }
@@ -150,7 +124,7 @@ body.lite .intro-pin { position: static; height: auto; grid-template-rows: auto 
 body.lite .intro-photo { width: min(280px, 75%); height: auto; transform: none; }
 body.lite .intro-copy { display: block; }
 body.lite .islide { opacity: 1; visibility: visible; transform: none; margin-bottom: 28px; }
-body.lite .intro-lines, body.lite .intro-models, body.lite .iscroll { display: none; }
+body.lite .intro-models, body.lite .iscroll { display: none; }
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   body.lite .intro-pin { grid-template-rows: auto auto auto; }
 }
