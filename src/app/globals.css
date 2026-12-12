@@ -291,3 +291,41 @@ html {
     animation: none;
   }
 }
+/* Sheet and biro, from design/prototype/v7/settings.js. Keep legacy pages isolated. */
+.lab-page {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #111);
+  --tile: light-dark(#f4f4f4, #1c1c1c);
+  --solid: light-dark(#fff, #171717);
+  --ink: light-dark(#111, #f2f2f2);
+  --sub: light-dark(#3a3a3a, #c5c5c5);
+  --mute: light-dark(#6b6b6b, #8f8f8f);
+  --line: light-dark(rgb(17 17 17 / 12%), rgb(255 255 255 / 10%));
+  --acc: light-dark(#1a4be0, #6f95ff);
+  --ai: light-dark(#fff, #111);
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.47 Switzer, system-ui, sans-serif;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+[data-lab-theme="light"] .lab-page { color-scheme: light; }
+[data-lab-theme="dark"] .lab-page { color-scheme: dark; }
+.lab-page :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; box-shadow: none; }
+.lab-page :is(h1,h2,h3) { font-weight: 600; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.lab-page h1 { font-size: clamp(36px, 3.4vw + 8px, 80px); }
+.lab-page h2 { font-size: clamp(25px, 1.5vw + 10px, 36px); }
+.lab-page :is(a:hover, a[aria-current="page"]) { color: var(--acc); }
+.lab-page button { cursor: pointer; }
+
+.about-page [id] { scroll-margin-top: 88px; }
+.about-page > section + section { margin-top: clamp(72px, 8vw, 120px); }
+.about-page [data-count] {
+  display: inline-block;
+  min-width: 2ch;
+  vertical-align: top;
+  font-size: 17px;
+  color: var(--acc);
+  font-variant-numeric: tabular-nums;
+}

@@ -109,54 +109,6 @@ for c in cases:
           'author': {k: PERSON[k] for k in ('@type', '@id', 'name', 'url')}}
     open(os.path.join(PUBLIC, 'projects', f'{c["slug"]}.html'), 'w').write(page(path, f'{c["name"]} · Charan Velavan', summary, image, ld, c['doc'], c))
 
-# ---------- standalone awards, with the lab fonts and theme but no WebGL ----------
-awards = json.loads(subprocess.run(['node', '--input-type=module', '-e',
-    "import('./src/lib/achievements.js').then(m => console.log(JSON.stringify(m.achievements)))"],
-    cwd=ROOT, check=True, capture_output=True, text=True).stdout)
-assert len({a['slug'] for a in awards}) == len(awards)
-assert all(re.fullmatch(r'[A-Za-z0-9-]+', a['slug']) for a in awards)
-os.makedirs(os.path.join(PUBLIC, 'achievements'), exist_ok=True)
-award_css = ''.join(re.findall(r'@font-face\{[^}]+}', body))
-award_css += ''.join(open(os.path.join(HERE, 'v7', f)).read() for f in ('base.css', 'award-page.css'))
-
-def award_page(a, path):
-    highlight = next((w for w in P['highlights'] if w['more'] == path), {})
-    folder = '/images' + path + '/'
-    photos = [src for src in a['images'] if src.startswith(folder)]
-    if photos:
-        photos += [folder + name for name in a['photoAlts'] if folder + name not in photos]
-    else:
-        photos = a['images'] or ['/img/' + highlight['photo'] + '.webp']
-    alts = {m['src'].split('/')[-1]: m['caption'] for m in a.get('media', {}).get('images', [])}
-    alts.update(a['photoAlts'])
-    gallery = ''.join(f'<img loading="lazy" src="{e(src)}" alt="{e(alts[os.path.basename(src)])}">' for src in photos)
-    links = dict(a['links'])
-    if highlight.get('project'):
-        links.setdefault('project', highlight['project'])
-    labels = {'project': 'Case study', 'website': 'Event website', 'report': 'Read the report', 'github': 'GitHub'}
-    actions = ''.join(f'<a class="btn{" primary" if key == "project" else ""}" href="{e(url)}">{e(labels.get(key, key.title()))}</a>'
-                      for key, url in links.items() if url)
-    ld = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': a['title'],
-          'description': a['shortDescription'], 'url': SITE + path, 'image': SITE + photos[0],
-          'award': a['event'] + ' · ' + a['result'], 'author': {k: PERSON[k] for k in ('@type', '@id', 'name', 'url')}}
-    meta = metadata(path, a['title'] + ' · Charan Velavan', a['shortDescription'], photos[0], ld)
-    back = '<a class="btn" href="/#achievements">← Back to the lab</a>'
-    def section(heading, text):
-        return f'<section><h2>{heading}</h2><p>{e(text)}</p></section>'
-    details = a['details']
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">' + meta
-            + '<script>try{const mode=localStorage.getItem("lab-theme");if(mode==="dark"||mode==="light")document.documentElement.dataset.theme=mode}catch{}</script>'
-            + f'<style>{award_css}</style></head><body><article>{back}'
-            + f'<header><strong>{e(a["event"])} · {e(a["year"])} · {e(a["result"])}</strong><h1>{e(a["title"])}</h1></header>'
-            + section('Overview', a['summary']) + section('What I built' if links.get('project') else 'What I did', details['solution'])
-            + section('Impact', details['impact']) + section('Result', details['recognition'])
-            + f'<nav>{actions}</nav><div class="gallery">{gallery}</div>{back}</article></body></html>')
-
-for award in awards:
-    path = '/achievements/' + award['slug']
-    open(PUBLIC + path + '.html', 'w').write(award_page(award, path))
-
 # ---------- three.js, served from the site (some company networks block jsDelivr) ----------
 # the same versions the import map names (package.json pins them); only the modules the lab imports, and theirs, are copied
 NM, VENDOR = os.path.join(ROOT, 'node_modules'), os.path.join(PUBLIC, 'vendor')
@@ -180,4 +132,4 @@ for d in ('img', 'media', 'og', 'models', 'deskbot'):
     shutil.copytree(os.path.join(HERE, d), os.path.join(PUBLIC, d), dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.json', '.DS_Store'))
 shutil.copyfile(os.path.join(HERE, 'models/deskbot/deskbot-parts.json'),
                 os.path.join(PUBLIC, 'models/deskbot/deskbot-parts.json'))
-print(f'lab built into public/lab.html and {len(cases)} pages in public/projects/, {len(awards)} in public/achievements/')
+print(f'lab built into public/lab.html and {len(cases)} pages in public/projects/')

@@ -1,34 +1,24 @@
-import { getAchievementBySlug, achievements } from "@/lib/achievements";
-import { clipDescription } from "@/lib/site-config";
+import { awards } from "@/lib/award-pages";
+import { SITE_NAME } from "@/lib/site-config";
 
 export function generateStaticParams() {
-  return achievements.map((a) => ({ slug: a.slug }));
+  return awards.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const achievement = getAchievementBySlug(slug);
-  if (!achievement) return {};
+  const award = awards.find((item) => item.slug === slug);
+  if (!award) return {};
 
-  const description = clipDescription(achievement.shortDescription);
-  const image = achievement.images?.[0] || "/profile.jpg";
-
+  const title = `${award.title} · ${SITE_NAME}`;
+  const description = award.shortDescription;
+  const images = [award.gallery[0].src];
   return {
-    title: achievement.title,
+    title: { absolute: title },
     description,
-    alternates: { canonical: `/achievements/${achievement.slug}` },
-    openGraph: {
-      type: "article",
-      title: `${achievement.title} | Charan Velavan`,
-      description,
-      images: [{ url: image, alt: achievement.title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${achievement.title} | Charan Velavan`,
-      description,
-      images: [image],
-    },
+    alternates: { canonical: award.href },
+    openGraph: { type: "website", url: award.href, title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 

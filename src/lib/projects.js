@@ -370,7 +370,7 @@ export const projects = [
       enabled: true,
       diagram: "/images/projects/5g-network-implementation/arch.png",
       caption:
-        "System architecture illustrating onboard perception, ML pipelines, and AWS cloud integration"
+        "5G RAN, central and distributed units, O-RAN control and the connection to the 5G core."
     },
 
     media: {
@@ -1125,7 +1125,7 @@ export const projects = [
     media: {
       enabled: true,
       video: {
-        src: "/videos/waterbot/waterbot-3d-model.mp4",
+        src: "/media/wb-clip.mp4",
         caption: "3D model visualization of the WaterBot design"
       },
       images: [

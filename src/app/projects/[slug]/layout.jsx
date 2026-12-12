@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
-import { getProjectBySlug, projects } from "@/lib/projects";
+import { projectDetails } from "@/lib/project-details";
 import { clipDescription } from "@/lib/site-config";
 
 export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
+  return projectDetails.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = projectDetails.find((p) => p.slug === slug);
   if (!project) return {};
 
   const description = clipDescription(project.summary);
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ProjectSlugLayout({ children, params }) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = projectDetails.find((p) => p.slug === slug);
   if (!project) notFound();
   return children;
 }
