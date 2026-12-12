@@ -1,3 +1,4 @@
+import Projects from "./Projects";
 import Image from "next/image";
 import LabBar from "@/components/LabBar";
 import profile from "@/content/profile.json";
@@ -63,6 +64,7 @@ export default function AboutPage() {
       <LabBar />
       <main className="about-page mx-auto max-w-[1184px] px-5 md:px-8">
         <About />
+        <Projects />
       </main>
     </>
   );
