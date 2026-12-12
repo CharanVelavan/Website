@@ -27,12 +27,15 @@ function awSetup() {
     index = centre;
     listeners.forEach(fn => fn(index, cards[index].id.slice(3)));
   }
-  function tick() {
+  // the 0.08 ease is per 60 fps frame; scaled by the real frame time, a slow device settles as fast
+  let tickAt = 0;
+  function tick(now) {
     frame = 0;
-    position += (target - position) * .08;
+    const dt = tickAt ? Math.min(0.1, (now - tickAt) / 1000) : 1 / 60; tickAt = now;
+    position += (target - position) * (1 - Math.pow(1 - .08, dt * 60));
     if (Math.abs(target - position) < .5) position = target;
     row.scrollLeft = position;
-    if (position !== target) frame = requestAnimationFrame(tick);
+    if (position !== target) frame = requestAnimationFrame(tick); else tickAt = 0;
     paint();
   }
   function move(x) {

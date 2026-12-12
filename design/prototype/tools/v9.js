@@ -128,12 +128,13 @@ const SUITES = {
     for (const [sel, prop] of [['.bento a.cell','rotate'], ['#copy','translate']]) {
       const el = p.locator(sel).first();
       await el.evaluate(n => n.scrollIntoView({block:'center', behavior:'instant'})); await sleep(500);
-      await el.hover({ position: { x: 14, y: 14 } }); await sleep(320);
+      // the 180 ms transition needs a few frames; the software renderer draws the 3D page slowly
+      await el.hover({ position: { x: 14, y: 14 } }); await sleep(900);
       const read = () => el.evaluate((n,k) => getComputedStyle(n)[k], prop);
       const value = await read(), nums = value.match(/-?[0-9.]+/g)?.map(Number) || [];
       const amount = prop === 'rotate' ? Math.abs(nums.at(-1)) : Math.hypot(...nums);
       ok(prop + ' bounded', amount > 0 && amount <= 6.01, value);
-      await p.mouse.move(1,1); await sleep(350);
+      await p.mouse.move(1,1); await sleep(900);
       ok(prop + ' resets', await read() === 'none', await read());
     }
     await p.close();
