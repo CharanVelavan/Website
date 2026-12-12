@@ -67,15 +67,15 @@ export default function AboutPage() {
     <>
       <LabBar>
         <nav aria-label="On this page" className="hidden gap-6 lg:flex">
-          {["About", "Projects", "Achievements", "Papers", "Internships", "Contact"].map((label) =>
+          {["About", "Projects", "Internships", "Achievements", "Papers", "Contact"].map((label) =>
             <a className="py-3" key={label} href={`#${label.toLowerCase()}`}>{label}</a>)}
         </nav>
       </LabBar>
       <main className="about-page mx-auto max-w-[1184px] px-5 md:px-8">
         <About />
         <Projects />
-        <Achievements />
         <Internships />
+        <Achievements />
         <Contact person={person} />
         <Reveals />
       </main>

@@ -40,7 +40,7 @@ async function check(browser, width, height, reduced = false, interrupt = false)
       await page.waitForFunction(() => Math.abs(document.querySelector('#top').getBoundingClientRect().top) < 1);
       assert.equal(await page.locator('#profile #introPhoto').count(), 1);
     }
-    assert.deepEqual(await page.locator('.stats strong').evaluateAll(ns => ns.map(n => +n.dataset.n)), [10, 4, 3, 6]);
+    assert.deepEqual(await page.locator('.stats strong').evaluateAll(ns => ns.map(n => +n.dataset.n)), [10, 4, 6, 3]);
     for (const selector of ['.learn', '.know-more']) assert.equal(await page.getAttribute(selector, 'href'), '/about');
     assert.deepEqual(await page.locator('.drive').evaluate(a => [a.pathname, a.target, a.rel]), ['/drive', '_blank', 'noopener']);
     assert.equal(await page.locator('.bento .ph').count(), slugs.length);

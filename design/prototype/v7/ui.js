@@ -77,7 +77,7 @@ function renderBento() {
 }
 // the four numbers count up once, the first time they are on screen
 const hero = document.getElementById('top'), stats = document.querySelector('.stats');
-stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '/about#internships'], [3, 'papers', '/about#papers'], [6, 'awards', '/about#achievements']]
+stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '/about#internships'], [6, 'awards', '/about#achievements'], [3, 'papers', '/about#papers']]
   .map(([n, w, h]) => `<a href="${h}" aria-label="${n} ${w}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('');
 let countsPlayed = false;
 function startCounts() {
