@@ -649,7 +649,8 @@ const SUITES = {
       await toWork(0);
       await settled(0);
       const { width, height } = p.viewportSize(), cdp = await p.context().newCDPSession(p);
-      await cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height * 0.9, yDistance: -height * 0.73, speed: 850, gestureSourceType: 'touch' });
+      // headless Chrome rejects a touch start at 90% of a landscape tablet's height ("Position out of bounds")
+      await cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height * (width > height ? 0.8 : 0.9), yDistance: -height * 0.73, speed: 850, gestureSourceType: 'touch' });
       ok('a touch swipe moves to the next station', await settled(1), 'the laptop drawer did not open after swiping');
       await cdp.detach();
     }
@@ -748,10 +749,10 @@ const SUITES = {
     // a year jumps the route to its first milestone
     await p.click('#tlYears button[data-year="2024"]');
     const k24 = await p.evaluate(() => window.__route.years.indexOf('2024'));
-    // the page glides there and the bot drives on: wait (up to 10 s at SwiftShader's frame rate) for its pad
+    // the page jumps back from 0.7 and the bot drives back to its pad: its pad is lit already, so wait
+    // (up to 10 s at SwiftShader's frame rate) for the later pads to go dark
     let y = await st();
-    for (let i = 0; i < 20 && !y.lit[k24]; i++) { await sleep(500); y = await st(); }
-    await sleep(800); y = await st();
+    for (let i = 0; i < 20 && !(y.lit[k24] && !y.lit[k24 + 2]); i++) { await sleep(500); y = await st(); }
     // 2024 has two milestones (k24, k24 + 1); the 2025 one is not reached yet
     ok('year button jumps to its milestone', k24 > 0 && y.lit[k24] && !y.lit[k24 + 2], JSON.stringify([k24, y.lit]));
     ok('no page errors (route)', !p.errs.length, p.errs.join(' | '));
@@ -1100,7 +1101,8 @@ const SUITES = {
     await p.waitForFunction(() => document.getElementById('contact').classList.contains('typed'), null, { timeout: 12000 }).catch(() => {});
     const end = await p.evaluate(() => { const pre = document.querySelector('#contact .ascii'); return pre ? { text: pre.textContent, done: document.getElementById('contact').classList.contains('typed') } : null; });
     ok('ending types ascii', end && end.done && /\|____/.test(end.text) && /build --together/.test(end.text), JSON.stringify(end));
-    if (TOUCH) {
+    // the phone layout only (intro.css: max-width 860px, or a landscape phone under 500 px high); a tablet in landscape keeps the desktop layout
+    if (TOUCH && await p.evaluate(() => matchMedia('(max-width: 860px), (max-height: 500px) and (orientation: landscape)').matches)) {
       await at(0.37);
       ok('phone puts the photo above the work text', await p.evaluate(() => {
         const photo = document.getElementById('introPhoto').getBoundingClientRect();
