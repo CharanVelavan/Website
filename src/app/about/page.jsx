@@ -21,11 +21,11 @@ function LogoGroup({ group, label }) {
     <div>
       <h2 className="mb-3 text-sm! text-(--sub)">{label}</h2>
       <ul className="flex flex-wrap items-center gap-3">
-        {logos.filter((logo) => logo.group === group).map(({ href, name, file, tip, scale }) => (
+        {logos.filter((logo) => logo.group === group).map(({ href, name, file, tip, scale, mono }) => (
           <li key={name}>
             <a href={href} aria-label={`${name} · ${tip}`} title={tip}
               className="flex h-16 w-24 items-center justify-center rounded-xl border border-(--line) bg-white hover:border-(--acc) sm:w-28">
-              <Image src={`/img/${file}`} alt={name} width={82} height={36} unoptimized
+              <Image src={`/img/${mono ? file.replace(/\.png$/, '-black.png') : file}`} alt={name} width={82} height={36} unoptimized
                 style={{ scale }} className="h-9 w-20 object-contain" />
             </a>
           </li>
