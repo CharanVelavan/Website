@@ -1125,7 +1125,7 @@ export const projects = [
     media: {
       enabled: true,
       video: {
-        src: "/videos/waterbot/waterbot-3d-model.mp4",
+        src: "/media/wb-clip.mp4",
         caption: "3D model visualization of the WaterBot design"
       },
       images: [
@@ -1179,7 +1179,6 @@ export const projects = [
       list: [
         {
           name: "NMCG — Ministry of Jal Shakti",
-          logo: "/images/logos/nmcg.png",
           url: "https://nmcg.nic.in/"
         }
       ]
