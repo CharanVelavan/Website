@@ -35,6 +35,117 @@ async function drag(p, dx, dy, steps = 8) {
 }
 
 const SUITES = {
+  async awards(b) {
+    const { achievements } = await import('../../../src/lib/achievements.js');
+    const fs = require('fs');
+    for (const a of achievements) {
+      const file = path.resolve(__dirname, '../../../public/achievements', a.slug + '.html');
+      const doc = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+      const p = await b.newPage();
+      const valid = await p.evaluate(([html, title, slug]) => {
+        const d = new DOMParser().parseFromString(html, 'text/html');
+        return d.querySelector('h1')?.textContent === title && d.images.length > 0 &&
+          [...d.images].every(i => i.alt && i.loading === 'lazy') &&
+          d.querySelector('link[rel=canonical]')?.href.endsWith('/achievements/' + slug);
+      }, [doc, a.title, a.slug]);
+      ok(a.slug, valid, file); await p.close();
+    }
+    const centre = async (p, i) => p.waitForFunction(i => {
+      const r = document.querySelectorAll('.win')[i].getBoundingClientRect();
+      return window.__awards.index === i && Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2;
+    }, i, { timeout: 8000 }).then(() => true, () => false);
+    const show = p => p.$eval('.wins', el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const offsets = p => p.$eval('.win', el => {
+      const r = el.getBoundingClientRect();
+      return [r.left, el.querySelector('img').getBoundingClientRect().left - r.left];
+    });
+    const p = await open(b); await show(p);
+    const start = await offsets(p);
+    await drag(p, -210, 0);
+    ok('drag snaps to card 1', await centre(p, 1), 'off centre');
+    const end = await offsets(p);
+    ok('image counters drag', end[0] < start[0] && end[1] > start[1], JSON.stringify({ start, end }));
+    await p.mouse.wheel(392, 0);
+    ok('horizontal wheel moves one step', await centre(p, 2), 'wheel failed');
+    await p.click('.aw-controls [aria-label=Previous]');
+    ok('previous button', await centre(p, 1), 'button failed');
+    await p.mouse.move(p.viewportSize().width / 2, p.viewportSize().height / 2);
+    const y = await p.evaluate(() => scrollY);
+    await p.mouse.wheel(0, 110); await sleep(500);
+    ok('vertical wheel scrolls page', await p.evaluate(y => scrollY > y, y) && await centre(p, 1), 'wheel captured');
+    await p.focus('.wins'); await p.keyboard.press('ArrowLeft');
+    ok('left moves one card', await centre(p, 0), 'arrow failed');
+    await p.evaluate(() => { window.centres = []; window.__awards.onCentre((i,id) => window.centres.push([i,id])); window.__awards.go(2); });
+    ok('go and centre callback', await centre(p, 2) && await p.evaluate(() => window.centres.some(([i,id]) => i === 2 && id === 'itu')), 'missing itu');
+    await p.focus('#aw-sih h3 a');
+    ok('focus centres title', await centre(p, 3), 'focus failed');
+    ok('no awards errors', !p.errs.length, p.errs.join(' | ')); await p.close();
+
+    const phone = await open(b, { viewport: { width: 390, height: 844 }, touch: true });
+    await show(phone);
+    const client = await phone.context().newCDPSession(phone);
+    const touch = (type, x) => client.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 422 }] : [] });
+    await touch('touchStart', 290);
+    for (let x = 270; x >= 90; x -= 20) await touch('touchMove', x);
+    await touch('touchEnd');
+    ok('phone swipe', await centre(phone, 1) && await phone.$eval('.win', el => Math.abs(el.offsetWidth - 304) < 2), 'phone layout or swipe');
+    await phone.close();
+    for (const mode of ['reduce', 'lite']) {
+      const q = await b.newPage({ reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
+      await q.addInitScript(mode => { localStorage.setItem('boot-seen','1'); localStorage.setItem('lab-mode', mode === 'lite' ? 'lite' : '3d'); }, mode);
+      await q.goto(PAGE); await q.waitForFunction(() => !!window.__awards);
+      await q.evaluate(() => window.__awards.go(1));
+      ok(mode + ' native snap', await centre(q, 1) && await q.$eval('.wins', el =>
+        getComputedStyle(el).scrollSnapType.includes('mandatory') && [...el.querySelectorAll('.win, img')].every(n => getComputedStyle(n).transform === 'none')), 'motion still enabled');
+      await q.close();
+    }
+  },
+  async extras(b) {
+    const fresh = await b.newPage();
+    await fresh.addInitScript(() => {
+      window.scrambled = false;
+      new MutationObserver(() => {
+        const s = document.querySelector('#boot pre')?.textContent;
+        if (s && /[%#@?!]/.test(s.replaceAll('charan@lab',''))) window.scrambled = true;
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    await fresh.goto(PAGE); await fresh.waitForSelector('#boot[hidden]', { state: 'attached' });
+    ok('boot resolves glyphs', await fresh.evaluate(() => window.scrambled && /whoami[\s\S]*opening the lab ... ok/.test(document.querySelector('#boot pre').textContent)), 'no scramble or final text');
+    await fresh.close();
+    const still = await b.newPage({ reducedMotion: 'reduce' });
+    await still.goto(PAGE, { waitUntil: 'domcontentloaded' });
+    ok('reduced boot has all lines', await still.$eval('#boot pre', n => n.textContent.endsWith('opening the lab ... ok')), 'unfinished text');
+    await still.waitForSelector('.bento a.cell', { state: 'attached' });
+    for (const sel of ['.bento a.cell', '#copy']) {
+      const idle = await still.$eval(sel, el => {
+        el.dispatchEvent(new PointerEvent('pointermove', { bubbles:true, pointerType:'mouse' }));
+        return !el.style.rotate && !el.style.translate;
+      });
+      ok(sel + ' stays still', idle, 'motion despite preference');
+    }
+    await still.close();
+    const p = await open(b, { touch: false, viewport: { width: 1440, height: 900 } });
+    for (const [sel, prop] of [['.bento a.cell','rotate'], ['#copy','translate']]) {
+      const el = p.locator(sel).first();
+      await el.evaluate(n => n.scrollIntoView({block:'center', behavior:'instant'})); await sleep(500);
+      // the 180 ms transition needs a few frames; the software renderer draws the 3D page slowly
+      await el.hover({ position: { x: 14, y: 14 } }); await sleep(900);
+      const read = () => el.evaluate((n,k) => getComputedStyle(n)[k], prop);
+      const value = await read(), nums = value.match(/-?[0-9.]+/g)?.map(Number) || [];
+      const amount = prop === 'rotate' ? Math.abs(nums.at(-1)) : Math.hypot(...nums);
+      ok(prop + ' bounded', amount > 0 && amount <= 6.01, value);
+      await p.mouse.move(1,1); await sleep(900);
+      ok(prop + ' resets', await read() === 'none', await read());
+    }
+    await p.close();
+    const q = await open(b, { viewport: {width:390,height:844}, touch:true });
+    await toStop(q, 1); await q.waitForSelector('.lp-grab');
+    for (const [sel, pseudo] of [['.tag.link','::before'],['.lp-grab','::after']]) {
+      const hit = await q.$eval(sel, (el,p) => parseFloat(getComputedStyle(el,p).height), pseudo);
+      ok(sel + ' touch area', hit >= 44, hit);
+    }
+    await q.close();
+  },
   async tour(b) {
     let p = await open(b);
     // the bar shows only inside the lab: enter it a little before the overview stop (page position about 0.8)

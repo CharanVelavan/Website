@@ -286,6 +286,9 @@ const hoverAt = (t) => { const p = t.closest && t.closest('[data-part]'), n = t.
 document.addEventListener('pointerover', (e) => hoverAt(e.target));
 document.addEventListener('focusin', (e) => hoverAt(e.target));
 
+// The carousel also provides keyboard controls in Lite. awSetup is hoisted from awards.js.
+const awCarousel = awSetup();
+window.__awards = awCarousel;
 // ===================== Lite stops here; otherwise the 3D world loads once the page has painted =====================
 if (LITE) {
   const r = hereRoute(); if (r) openProject(r.id, null, r.sec, 'none');

@@ -20,28 +20,57 @@
 
 <div id="boot" hidden aria-hidden="true"><div class="term"><div class="tbar"><i></i><i></i><i></i><span>charan@lab: ~</span></div><pre></pre></div></div>
 <script>
-// the boot terminal: first visit only, never with reduced motion; a key, a tap or the wheel skips it. Plain script, so it runs before the 3D loads.
+// the boot terminal: first visit only; a key, a tap or the wheel skips it. Plain script, so it runs before the 3D loads.
 (function () {
   var el = document.getElementById('boot'), pre = el.querySelector('pre'), seen = null;
   try { seen = localStorage.getItem('boot-seen'); } catch (e) {}
-  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var P = '<b>charan@lab</b>:~$ ', steps = [[P, 0], ['whoami', 70], ['\nCharan Velavan', 0, 160], ['\nM.E. Communication Systems · SSN College of Engineering', 0, 120], ['\nEmbedded R&amp;D intern · Grundfos', 0, 120], ['\n' + P, 0, 260], ['./enter --lab', 45], ['\n<i>opening the lab ... ok</i>', 0, 220]];
-  var html = '', i = 0, k = 0, done = false, timer;
+  if (seen) return;
+  var prompt = '<b>charan@lab</b>:~$ ';
+  var lines = [prompt + 'whoami', 'Charan Velavan', 'M.E. Communication Systems · SSN College of Engineering',
+    'Embedded R&amp;D intern · Grundfos', prompt + './enter --lab', '<i>opening the lab ... ok</i>'];
+  var done = false, timer, index = 0, glyphs = '#?!%01@';
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { still = still || localStorage.getItem('lab-mode') === 'lite'; } catch (e) {}
   function end() {
     if (done) return; done = true; clearTimeout(timer);
     try { localStorage.setItem('boot-seen', '1'); } catch (e) {}
     ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) { removeEventListener(t, end, true); });
+    if (still) { el.hidden = true; return; }
     el.classList.add('out'); document.body.classList.add('booted');
     setTimeout(function () { el.hidden = true; }, 360);
   }
+  if (still) {
+    pre.innerHTML = lines.join('\n');
+    el.hidden = false;
+    timer = setTimeout(end, 800);
+  }
   function tick() {
-    var s = steps[i]; if (!s) { timer = setTimeout(end, 380); return; }
-    if (s[1]) { html += s[0][k++]; pre.innerHTML = html + '<span class="cur"></span>'; if (k < s[0].length) { timer = setTimeout(tick, s[1]); return; } }
-    else { html += s[0]; pre.innerHTML = html + '<span class="cur"></span>'; }
-    k = 0; i++; timer = setTimeout(tick, (steps[i] && steps[i][2]) || 140);
+    if (index === lines.length) { timer = setTimeout(end, 380); return; }
+    if (index) pre.append('\n');
+    var line = document.createElement('span');
+    line.innerHTML = lines[index++];
+    pre.append(line);
+    // Scramble text nodes only, preserving the prompt markup and decoded ampersand.
+    var walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT), parts = [], length = 0;
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      parts.push({ node: node, text: node.data, offset: length });
+      length += node.data.length;
+    }
+    var start = performance.now();
+    function settle() {
+      var count = Math.floor((performance.now() - start) * length / 400);
+      parts.forEach(function (part) {
+        part.node.data = part.text.replace(/\S/g, function (ch, i) {
+          return part.offset + i < count ? ch : glyphs[Math.floor(Math.random() * glyphs.length)];
+        });
+      });
+      timer = setTimeout(count < length ? settle : tick, 32);
+    }
+    settle();
   }
   ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, end, { capture: true, passive: true }); });
-  el.hidden = false; document.body.classList.add('booting'); timer = setTimeout(tick, 200);
+  if (!still) { el.hidden = false; document.body.classList.add('booting'); timer = setTimeout(tick, 200); }
 })();
 </script>
 

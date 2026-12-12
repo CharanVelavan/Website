@@ -1,7 +1,9 @@
+import { achievements } from "./src/lib/achievements.js";
 import LAB_CASES from "./src/content/lab-cases.json" with { type: "json" };
 
 // the lab's case studies (site7.py checks this list against CASES in design/prototype/v7/cases.js), and the old projects
 // that are achievements
+const AWARD_SLUGS = achievements.map(({ slug }) => slug).join("|");
 const CASE_SLUGS = LAB_CASES.join("|");
 const ACHIEVEMENT_PROJECTS = ["sih-23-finalist", "nbuc-24-first-place", "inventors-challenge-23", "sih-22-finalist"];
 
@@ -35,6 +37,7 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: "/", destination: "/lab.html" },
+        { source: `/achievements/:slug(${AWARD_SLUGS})`, destination: "/achievements/:slug.html" },
         { source: `/projects/:slug(${CASE_SLUGS})`, destination: "/projects/:slug.html" },
         { source: `/projects/:slug(${CASE_SLUGS})/:sec`, destination: "/projects/:slug.html" },
       ],
