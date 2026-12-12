@@ -107,3 +107,4 @@ h4.sub { margin: 4px 0 -4px; font: 600 var(--t1) var(--font-body); color: var(--
 @media (prefers-reduced-motion: reduce) {
   .rbody.swap > .deskbot-explode { animation: none; }
 }
+.btn.detail { display: inline-flex; align-self: flex-start; align-items: center; min-height: 44px; box-sizing: border-box; }

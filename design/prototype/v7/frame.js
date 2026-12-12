@@ -80,7 +80,7 @@ function renderProject(C) {
   const tabBtns = C.tabs.map(([k, n]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="rbody" data-goto="${k}" aria-selected="${k === 'overview'}" tabindex="${k === 'overview' ? 0 : -1}">${n}</button>`).join('');
   document.getElementById('tabs').innerHTML = tabBtns; chipsEl.innerHTML = tabBtns.replace(/ role="tab" id="tab-\w+" aria-controls="rbody"/g, '');
   document.getElementById('ptick').innerHTML = C.tick.concat(C.tick).map((p) => `<span>${p}</span>`).join('');
-  ptrack.innerHTML = C.secs.map((s) => `<section class="ps" id="ps-${s.id}" data-sec="${s.id}" style="--h:${s.h || 115}vh">${s.id === 'cs' ? `<div class="pintro">${H.tldr(C)}${H.assoc(C)}<div class="pcue">Scroll and the photo turns into 3D ↓</div></div>` : pcard(C, s, C.phone[s.id])}</section>`).join('');
+  ptrack.innerHTML = C.secs.map((s) => `<section class="ps" id="ps-${s.id}" data-sec="${s.id}" style="--h:${s.h || 115}vh">${s.id === 'cs' ? `<div class="pintro">${H.tldr(C)}${H.assoc(C)}${H.detail(C)}<div class="pcue">Scroll and the photo turns into 3D ↓</div></div>` : pcard(C, s, C.phone[s.id])}</section>`).join('');
   psecs = [...ptrack.querySelectorAll('.ps')]; armVideos(ptrack);
 }
 function open3D(id, fromEl, sec) {

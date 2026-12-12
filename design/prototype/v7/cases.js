@@ -55,7 +55,8 @@ const H = {
   recog: (rows) => '<ul class="recog">' + rows.map(([ic, t, s, u]) => `<li><span class="ic">${ic}</span><span><b>${t}</b><small>${s}</small></span>${u ? `<a href="${u}" target="_blank" rel="noopener" data-track="proof">Details ↗</a>` : '<span></span>'}</li>`).join('') + '</ul>',
   proofs: (c) => (c.proofs || []).length ? '<h4 class="sub">Proof</h4><div class="proofl">' + c.proofs.map(([k, t, u]) => `<a href="${u}" target="_blank" rel="noopener" data-track="proof"><small>${k}</small><b>${t}</b><i>↗</i></a>`).join('') + '</div>' : '',
   hard: (c) => c.hard ? `<div class="hard"><small>What went wrong</small><p><b>Problem.</b> ${c.hard[0]}</p><p><b>Fix.</b> ${c.hard[1]}</p></div>` : '',
-  explore: (c) => `<div class="actions"><button class="btn primary" type="button" data-explore>Explore in 3D ↓</button><span class="note">or just scroll</span></div>`,
+  detail: (c) => `<a class="btn detail" href="/projects/${c.slug}/details">View in detail</a>`,
+  explore: (c) => `<div class="actions"><button class="btn primary" type="button" data-explore>Explore in 3D ↓</button>${H.detail(c)}</div>`,
   code: (label, s) => `<pre class="code" aria-label="${label}">${s}</pre>`,
   end: (c) => { const nx = CASES[c.next]; return `<div class="ends"><button class="endc" type="button" data-next><img src="img/${nx.photo || nx.thumb}.webp" alt="" style="object-position:${nx.pos || '50% 30%'}"><span><small>Next project</small><b>${nx.name} →</b></span></button><button class="btn" type="button" data-backlab>← Back to the lab</button></div>`; }
 };
