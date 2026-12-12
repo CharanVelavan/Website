@@ -23,6 +23,7 @@ function setScope() {
   terrainMat.uniforms.uField.value = route === 'ba' ? 1 : 0;
   people.forEach((p) => { p.visible = false; }); linkMat.opacity = 0; pktMat.opacity = 0; packets.forEach((s) => { s.visible = false; });
   if (LAY.grp) LAY.grp.visible = !route; if (LAY.scope) LAY.scope(route);
+  if (route) hideEvidence();
   hideTags(); setExplode(0);
 }
 
@@ -131,7 +132,6 @@ function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Mat
 
 // ===================== scroll → progress =====================
 let scrollP = 0, smoothP = 0;
-// while an achievements or experience chapter fills the screen the room is hidden, so nothing is drawn
 const chaps = [...document.querySelectorAll('.xch')]; let covered = false, beforeLab = true;
 function readScroll() {
   const H = innerHeight, phone = route && narrow();
@@ -149,9 +149,12 @@ function readScroll() {
       if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
     }
   }
-  // the trophy shelf shows through the top of the achievements chapter, so the room is still drawn there
   const shelf = document.body.classList.contains('trophy-on');
-  covered = !route && chaps.some((c) => { if (shelf && c.id === 'achievements') return false; const r = c.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
+  covered = !route && chaps.some((c) => {
+    if (shelf && c.id === 'achievements') return false;
+    const r = (c.id === 'evidence' ? evidenceList : c).getBoundingClientRect();
+    return r.top <= 0 && r.bottom >= H;
+  });
   // the lab's own controls step aside once a chapter fills most of the screen
   const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
   if (inChap !== document.body.classList.contains('inchap')) document.body.classList.toggle('inchap', inChap);
@@ -240,9 +243,11 @@ function homeFrame(dt, t, sp) {
   // the lab card is short on a narrow phone (its chips are one row), so the picture rises only as far as it needs
   const labCard = phone && innerWidth <= 400 && labCardEl.classList.contains('in') ? labCardEl.offsetHeight : 0, rest = labCard ? Math.min(0.44, 0.6 * (labCard / innerHeight + 0.06)) : 0.44;
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
-  setView({ x: 0, y: 0, w: innerWidth, h: innerHeight }, 0, phone ? 60 : 38, phone ? innerHeight * phRise * clamp01((sp - 0.3) / 0.5) : 0);
-  // in the timeline the camera chases the big DeskBot along its route (route.js)
-  const cam = trophyFrame(dt, t, routeFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp)));
+  const base = homeCam(sp);
+  const tour = LAY.camera ? LAY.camera(base, dt, sp) : base;
+  const cam = evidenceFrame(dt, t, trophyFrame(dt, t, routeFrame(dt, t, tour)));
+  const rise = phone ? phRise * clamp01((sp - 0.3) / 0.5) * (1 - EVIDENCE.w) : 0;
+  setView({ x: 0, y: 0, w: innerWidth, h: innerHeight }, 0, phone ? 60 : 38, innerHeight * rise);
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);

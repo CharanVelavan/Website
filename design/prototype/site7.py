@@ -60,10 +60,17 @@ def chapters():
         f'<h3><a href="{e(w["more"])}">{e(w["title"].removeprefix(w["result"] + ", "))}</a></h3><p>{e(w["line"])}</p>'
         f'<div class="actions">{link(w["project"], "Case study")}</div></div></article>'
         for w in h)
-    more = ''.join(
-        f'<li>{"<a href=" + chr(34) + e(m["url"]) + chr(34) + opens(m["url"]) + ">" if m["url"] else "<span>"}'
-        f'<small>{e(m["kind"])} · {e(m["meta"])}</small><b>{e(m["title"])}</b>{"</a>" if m["url"] else "</span>"}</li>'
-        for m in P['more'])
+    projects = {'IEEE ICOEI': ('ba', "Bird’s AI"), 'Journal of Optics': ('tz', 'THz filter'), 'ITU FG-AINN': ('sw', 'UAV swarm')}
+    more = []
+    for m in P['more']:
+        pid, name = next((pair for venue, pair in projects.items() if m['meta'].startswith(venue)), ('', ''))
+        content = (f'<small><span>{e(m["kind"])}</span> · <span>{e(m["meta"])}</span></small>'
+                   f'<b>{e(m["title"])}</b>' + (f'<small>Project · {e(name)}</small>' if pid else ''))
+        if m['url']:
+            content = f'<a href="{e(m["url"])}"{opens(m["url"])}>{content}</a>'
+        else:
+            content = f'<div>{content}</div>'
+        more.append(f'<li data-project="{pid}">{content}</li>')
     xp = ''.join(
         f'<article class="job" id="xp-{e(j["id"])}">'
         f'<div class="jh"><h3>{e(j["company"])}</h3><p>{e(j["role"])}</p><small>{e(j["dates"])}</small></div>'
@@ -78,8 +85,11 @@ def chapters():
             f'<h2 id="awTitle">Recognised <em>for the work.</em></h2><div class="wins" role="group" aria-labelledby="awTitle" tabindex="0">{wins}</div>'
             '<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
             '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>'
-            f'<ul class="rail" id="papers" aria-label="Papers, awards and certificates">{more}</ul>'
             f'<a class="btn" href="/achievements">All achievements</a></div></section>\n'
+            '<section class="xch" id="evidence" aria-labelledby="evidenceTitle"><div id="papers">'
+            '<div class="evidence-view"><a href="#evidence-list">Skip to list ↓</a></div></div>'
+            '<div id="evidence-list"><div class="xin"><h2 id="evidenceTitle">Evidence <em>wall.</em></h2>'
+            f'<ul aria-label="Papers, ITU contribution, award and certificates">{"".join(more)}</ul></div></div></section>\n'
             f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">'
             f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><div class="jobs">{xp}</div></div></section>\n')
 
