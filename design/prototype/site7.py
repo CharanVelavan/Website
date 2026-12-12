@@ -84,7 +84,10 @@ def chapters():
         + (f'<div class="actions">{link(j["link"], "Case study")}</div>' if j.get('link') else '')
         + '</div></article></div>'
         for j in P['experience'])
-    return (f'<section class="xch" id="achievements" aria-labelledby="awTitle"><div class="xin">'
+    # the page order after the lab: Experience, Awards, Papers (v10.1)
+    return (f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">'
+            f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><div class="jobs">{xp}</div></div></section>\n'
+            f'<section class="xch" id="achievements" aria-labelledby="awTitle"><div class="xin">'
             f'<h2 id="awTitle">Recognised <em>for the work.</em></h2><div class="wins" role="group" aria-labelledby="awTitle" tabindex="0">{wins}</div>'
             '<div class="aw-controls" hidden><span aria-hidden="true"><i></i></span>'
             '<button type="button" aria-label="Previous">←</button><button type="button" aria-label="Next">→</button></div>'
@@ -92,9 +95,7 @@ def chapters():
             '<section class="xch" id="evidence" aria-labelledby="evidenceTitle"><div id="papers">'
             '<div class="evidence-view"><a href="#evidence-list">Skip to list ↓</a></div></div>'
             '<div id="evidence-list"><div class="xin"><h2 id="evidenceTitle">Evidence <em>wall.</em></h2>'
-            f'<ul aria-label="Papers, ITU contribution, award and certificates">{"".join(more)}</ul></div></div></section>\n'
-            f'<section class="xch" id="experience" aria-labelledby="xpTitle"><div class="xin">'
-            f'<h2 id="xpTitle">Where I have <em>worked.</em></h2><div class="jobs">{xp}</div></div></section>\n')
+            f'<ul aria-label="Papers, ITU contribution, award and certificates">{"".join(more)}</ul></div></div></section>\n')
 
 for mark, part in (('<!--@logos-->', logos()), ('<!--@creds-->', creds()), ('<!--@chapters-->', chapters())):
     assert s.count(mark) == 1, mark

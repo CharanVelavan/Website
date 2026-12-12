@@ -26,6 +26,24 @@ const tweens = new Map(); let looked = false;
 function toColor(c, hex) { if (looked && !reduced) tweens.set(c, new THREE.Color(hex)); else { c.set(hex); tweens.delete(c); } }
 function stepTweens(dt) { if (!tweens.size) return; const k = damp(14, dt); tweens.forEach((to, c) => { c.lerp(to, k); if (Math.abs(c.r - to.r) + Math.abs(c.g - to.g) + Math.abs(c.b - to.b) < 0.003) { c.copy(to); tweens.delete(c); } }); }
 const ROUTE_BLUE = new THREE.Color(0.16, 0.52, 1.0);
+// On the home page the canvas is cleared to the page background, and each part draws only in its own strip of the
+// screen: Meet Charan (intro.js), the lab (frame.js) and each dedicated page. A page (Experience, Awards, Papers) pushes
+// { el, draw(dt, t) } here; frame.js calls draw while el is on screen, with the scissor already set to el's strip.
+const PAGES = [];
+// the scissor to the part of el that is on screen; false when none of it is
+function stripTo(el) {
+  const r = el.getBoundingClientRect(), H = innerHeight, top = Math.max(0, r.top), bot = Math.min(H, r.bottom);
+  if (bot <= top) return false;
+  renderer.setScissor(0, H - bot, innerWidth, bot - top); renderer.setScissorTest(true); return true;
+}
+// a page's own camera draws into its stage element's box (the scissor keeps it inside the page's strip)
+function stageView(el, cam) {
+  const r = el.getBoundingClientRect(), H = innerHeight;
+  if (r.bottom <= 0 || r.top >= H || r.width < 1 || r.height < 1) return false;
+  renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
+  if (Math.abs(cam.aspect - r.width / r.height) > 1e-4) { cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); }
+  return true;
+}
 const skyCol = new THREE.Color(), fogCol = new THREE.Color(); scene.background = skyCol; scene.fog = new THREE.Fog(fogCol, 9, 70);
 function setLook(day) {
   if (day === lookDay) return; lookDay = day; const t = world3D(!day);

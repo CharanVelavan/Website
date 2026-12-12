@@ -15,7 +15,6 @@ function freeBay(B) {
   B.objs.forEach((o) => o.traverse((c) => { free(c.geometry); [].concat(c.material || []).forEach((m) => ['map', 'emissiveMap', 'alphaMap'].forEach((k) => free(m[k]))); }));
 }
 function setScope() {
-  if (route) resetWork();
   Object.entries(BAYS).forEach(([id, B]) => { if (id === route) B.live = true; else if (B.live) { B.live = false; freeBay(B); } });
   homeOnly.forEach((o) => { o.visible = !route; }); arch.gateway.visible = route === 'ba';
   lab.visible = !route || route === 'ba'; drone.visible = !route || route === 'ba';
@@ -23,7 +22,6 @@ function setScope() {
   terrainMat.uniforms.uField.value = route === 'ba' ? 1 : 0;
   people.forEach((p) => { p.visible = false; }); linkMat.opacity = 0; pktMat.opacity = 0; packets.forEach((s) => { s.visible = false; });
   if (LAY.grp) LAY.grp.visible = !route; if (LAY.scope) LAY.scope(route);
-  if (route) hideEvidence();
   hideTags(); setExplode(0);
 }
 
@@ -132,8 +130,7 @@ function chapterStep(d) { const cur = Math.round(scrollP); scrollToSec(psecs[Mat
 
 // ===================== scroll → progress =====================
 let scrollP = 0, smoothP = 0;
-// A solid chapter can cover the canvas and skip the room draw.
-const chaps = [...document.querySelectorAll('.xch')]; let covered = false, beforeLab = true;
+const chaps = [...document.querySelectorAll('.xch')]; let beforeLab = true;
 function readScroll() {
   const H = innerHeight, phone = route && narrow();
   const secs = route ? psecs : homeStops, line = phone ? T0 : H * 0.5; let p = 0;
@@ -150,11 +147,6 @@ function readScroll() {
       if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
     }
   }
-  const classes = document.body.classList;
-  covered = !route && chaps.some((c) => {
-    if ((c.id === 'achievements' && classes.contains('trophy-on')) || (c.id === 'experience' && layId === 'lab' && classes.contains('work-on'))) return false;
-    const r = (c.id === 'evidence' ? evidenceList : c).getBoundingClientRect(); return r.top <= 0 && r.bottom >= H;
-  });
   // the lab's own controls step aside once a chapter fills most of the screen
   const inChap = !route && chaps.some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.bottom, H) - Math.max(r.top, 0) > H * 0.3; });
   if (inChap !== document.body.classList.contains('inchap')) document.body.classList.toggle('inchap', inChap);
@@ -244,10 +236,9 @@ function homeFrame(dt, t, sp) {
   const labCard = phone && innerWidth <= 400 && labCardEl.classList.contains('in') ? labCardEl.offsetHeight : 0, rest = labCard ? Math.min(0.44, 0.6 * (labCard / innerHeight + 0.06)) : 0.44;
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
   const screen = { x: 0, y: 0, w: innerWidth, h: innerHeight }, fov = phone ? 60 : 38;
-  const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) * (1 - EVIDENCE.w) : 0;
+  const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) : 0;
   setView(screen, 0, fov, rise);
-  const cam = workFrame(dt, evidenceFrame(dt, t, trophyFrame(dt, t, LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp))));
-  if (WORK.w) setView(screen, 0, phone ? THREE.MathUtils.lerp(fov, 44, WORK.w) : fov, THREE.MathUtils.lerp(rise, screen.h * 0.26, WORK.w));
+  const cam = LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp);
   camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld();
   // the ring: the plinth in front lights its lip, lifts its object a little and gets the only label; only it moves on its own
   const q = sp - 1, inRing = sp > 0.75 && sp < RN + 0.35, qc = THREE.MathUtils.clamp(q, 0, RN - 1);
@@ -351,10 +342,17 @@ function frame() {
   driveFrame();
   if (route) projectFrame(dt, t, smoothP); else homeFrame(dt, t, smoothP);
   cullTags();
-  if (introFrame(rawDt) || (!route && covered)) return;
   // a new pixel ratio resizes (and so clears) the canvas: change it before drawing, never after
   adaptRes(rawDt);
-  renderer.render(scene, camera); window.__calls = renderer.info.render.calls;
+  if (route) { tagsEl.style.clipPath = ''; introFrame(rawDt); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; return; }
+  // the lab's labels stay inside the lab's strip, so none hang over Meet Charan or the pages after the lab
+  const lr = labSection.getBoundingClientRect();
+  tagsEl.style.clipPath = `inset(${Math.max(0, lr.top)}px 0 ${Math.max(0, innerHeight - lr.bottom)}px 0)`;
+  // home: the plain page background everywhere; Meet Charan, the lab and each dedicated page draw in their own strip
+  renderer.setScissorTest(false); renderer.setClearColor(introBg, 1); renderer.clear();
+  introFrame(rawDt);
+  if (stripTo(labSection)) { renderer.render(scene, camera); window.__calls = renderer.info.render.calls; }
+  PAGES.forEach((pg) => { if (stripTo(pg.el)) pg.draw(dt, t); });
 }
 // dynamic resolution: when frames run long (under ~47 fps) the canvas drops its pixel ratio a step; after a few smooth
 // seconds it climbs back. A refresh-locked frame can't show headroom, so the climb waits and backs off after each drop

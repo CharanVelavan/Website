@@ -35,8 +35,7 @@ function introLayout(pin) {
 new ResizeObserver(() => { introLayoutDirty = true; }).observe(introStage);
 addEventListener('resize', () => { introLayoutDirty = true; });
 
-function renderIntro(rawDt) {
-  adaptRes(rawDt);
+function renderIntro() {
   introScene.background = introBg;
   renderer.render(introScene, introCam);
   INTRO.calls = renderer.info.render.calls;
@@ -87,7 +86,7 @@ function introFrame(rawDt) {
   const drift = ease(clamp01((q - INTRO_DRIFT) / (1 - INTRO_DRIFT)));
   for (const model of INTRO.objects) poseIntroModel(model, drift, 1 - drift, t);
   introButtons(pin);
-  renderIntro(rawDt);
+  if (stripTo(introEl)) renderIntro();
   return true;
 }
 
