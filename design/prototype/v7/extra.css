@@ -373,3 +373,92 @@ body.piloting #labbar { opacity: 0; visibility: hidden; pointer-events: none; }
 .tag.botcard .bar span { display: block; height: 100%; background: var(--acc); transform-origin: left; animation: botstep linear forwards; }
 @keyframes botstep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .tag.botcard .bar span { animation: none; transform: none; } }
+
+/* The phone profile and the records after the tour use the same marks. */
+#phone-proof, .know-more .phone-label { display: none; }
+.know-more b { font: inherit; }
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  :root { --phone-green: #126942; --phone-zoho: invert(1) hue-rotate(180deg); }
+  :root[data-theme="dark"] {
+    --phone-green: #8cddb2; --phone-zoho: none; --phone-mono: brightness(0) invert(1); --phone-itu: brightness(1.55);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --phone-green: #8cddb2; --phone-zoho: none; --phone-mono: brightness(0) invert(1); --phone-itu: brightness(1.55);
+    }
+  }
+  .phone-logo:is(.grundfos, .ssn, .techphosis, .nokia) { filter: var(--phone-mono, none); }
+  .phone-logo.zoho { filter: var(--phone-zoho); }
+  .phone-logo.itu { filter: var(--phone-itu, none); }
+  .know-more .desktop-label { display: none; }
+  .know-more .phone-label { display: inline; }
+
+  /* main is above both the canvas and its tags. Cover their full width, including the gutters. */
+  #phone-proof {
+    --gutter: clamp(16px, 5vw, 24px);
+    display: block; background: var(--bg); pointer-events: auto; padding-block: 22px 16px;
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  }
+  #phone-proof, #phone-recognition, #phone-proof a { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
+  #phone-proof > section { max-width: 500px; margin-inline: auto; }
+  #phone-proof h2 { font-size: clamp(21px, 6.1vw, 28px); letter-spacing: -.045em; line-height: 1.12; }
+  #phone-proof a { color: inherit; text-decoration: none; touch-action: manipulation; }
+  #phone-proof a:active { opacity: .75; }
+  #phone-proof b { font-weight: 600; }
+  #phone-proof svg { width: 20px; height: 20px; flex: none; }
+  #phone-proof .jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 18px; }
+  #phone-proof .job {
+    display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line);
+    border-radius: 16px; background: var(--tile); font-size: clamp(12px, 3.33vw, 13px);
+  }
+  #phone-proof .job-mark, #phone-proof .recognition, #phone-proof .more {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  #phone-proof .job-mark { margin-bottom: auto; padding-bottom: 6px; gap: 4px; }
+  #phone-proof .job-mark img { width: 78%; min-width: 0; height: 32px; object-fit: contain; object-position: left; }
+  #phone-proof .job-mark .grundfos { width: calc(100% - 60px); }
+  #phone-proof .job-mark svg { width: 15px; color: var(--mute); }
+  #phone-proof .current {
+    font-size: 11px; font-weight: 600; padding: 3px 6px; border-radius: 999px; color: var(--phone-green);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  #phone-proof .job b { line-height: 1.25; }
+  #phone-proof .job small { font-size: 12px; color: var(--sub); }
+
+  #phone-proof .recognition { flex-wrap: wrap; margin-bottom: 12px; }
+  #phone-proof .marks { display: flex; align-items: center; gap: 12px; }
+  #phone-proof .marks img { height: 29px; }
+  #phone-proof .marks .nokia { height: 15px; }
+  #phone-proof .award {
+    position: relative; isolation: isolate; display: flex; align-items: flex-end; overflow: hidden;
+    box-sizing: border-box; min-height: clamp(150px, 41vw, 220px); padding: 12px; border-radius: 18px; color: white;
+  }
+  #phone-proof .award img, #phone-proof .award::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; }
+  #phone-proof .award::after {
+    content: ''; z-index: -1; border-radius: inherit; box-shadow: inset 0 0 0 1px #fff2;
+    background: linear-gradient(transparent 32%, #03081282 65%, #030812eb);
+  }
+  #phone-proof .jump {
+    position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; border: 1px solid #fff4; background: #080d1b8c;
+  }
+  #phone-proof .jump svg, #phone-proof .more svg { width: 16px; height: 16px; }
+  #phone-proof .awards { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+  #phone-proof .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; background: var(--tile);
+    border-radius: 999px; font-size: 13px; line-height: 1.3;
+  }
+  #phone-proof .chip b { flex: none; white-space: nowrap; color: var(--ac); }
+  #phone-proof .award .chip { background: #0b101de6; }
+  #phone-proof .award .chip b { color: #ffdb8c; }
+  #phone-proof .more { padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--t1); }
+  #phone-proof .more span { display: flex; align-items: center; flex: none; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ac); }
+  @media (max-width: 360px) {
+    #phone-proof .job { padding: 10px; }
+    #phone-proof .marks { gap: 8px; }
+    #phone-proof .marks img { height: 24px; }
+    #phone-proof .marks .nokia { height: 12px; }
+    #phone-proof .more { font-size: 13px; }
+  }
+}

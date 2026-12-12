@@ -140,15 +140,17 @@ function readScroll() {
   if (!route) {
     const labTop = labSection.getBoundingClientRect().top;
     beforeLab = labTop > 0.5;
-    tileProgress = reduced || narrow() ? 0 : clamp01(1 - labTop / H);
+    // The phone grid has fractional row offsets. Land at the same threshold
+    // as the lab controls, even if a scroll to #lab rounds down half a pixel.
+    tileProgress = reduced ? 0 : narrow() && !beforeLab ? 1 : clamp01(1 - labTop / H);
     if (beforeLab) scrollP = 0;
     else {
       // By the first stop's centre both mappings reach 1. The approach starts at 0 at the intro boundary.
       const first = stopsEl.firstElementChild.getBoundingClientRect();
       const approach = first.top + first.height / 2 - line - labTop;
       if (approach > 0 && -labTop < approach) scrollP = clamp01(-labTop / approach);
-      // Contact and the last tour stop have different heights. Interpolate between
-      // their centres so the door-to-desk move keeps one speed across the seam.
+      // Measuring both centres includes the phone work history between them.
+      // It adds scroll distance without adding a stop or changing the camera path.
       if (layId === 'lab' && scrollP >= RN) {
         const last = stopsEl.lastElementChild.getBoundingClientRect(), end = contactEl.getBoundingClientRect();
         const start = last.top + last.height / 2;
@@ -159,7 +161,13 @@ function readScroll() {
   document.getElementById('progress').style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
 }
 addEventListener('scroll', readScroll, { passive: true });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); if (route) layoutProject(); readScroll(); }
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  if (route) layoutProject();
+  // Mobile browser controls can resize the viewport without resizing the tall grid.
+  else if (narrow() && !reduced) heroPin.style.setProperty('--pin-top', Math.min(0, innerHeight - heroPin.offsetHeight) + 'px');
+  readScroll();
+}
 addEventListener('resize', resize); resize(); applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

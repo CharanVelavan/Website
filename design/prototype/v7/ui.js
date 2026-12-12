@@ -75,10 +75,19 @@ function renderBento() {
   });
   applyFilter();
 }
-// the four numbers count up once, the first time they are on screen
+// The same counters and observer serve both layouts, including after a rotation.
 const hero = document.getElementById('top'), stats = document.querySelector('.stats');
-stats.innerHTML = [[PROJECTS.length, 'projects', '#lab'], [4, 'internships', '/about#internships'], [6, 'awards', '/about#achievements'], [3, 'papers', '/about#papers']]
-  .map(([n, w, h]) => `<a href="${h}" aria-label="${n} ${w}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('');
+function renderStats() {
+  const phone = narrow();
+  const entries = [
+    [PROJECTS.length, 'projects', phone ? '#bento' : '#lab'],
+    [4, 'internships', '/about#internships'],
+    [6, phone ? 'wins' : 'awards', '/about#achievements']
+  ];
+  if (!phone) entries.push([3, 'papers', '/about#papers']);
+  stats.innerHTML = entries.map(([n, w, h]) => `<a href="${h}" aria-label="${n} ${w}"><strong data-n="${n}">${n}</strong><span>${w} <b aria-hidden="true">→</b></span></a>`).join('');
+}
+renderStats();
 let countsPlayed = false;
 function startCounts() {
   if (countsPlayed || reduced) return;
@@ -105,7 +114,8 @@ const stackEl = document.getElementById('stack'), skillsEl = document.getElement
 stackEl.innerHTML = LAYERS.map(([id, name, tools], i) => `<button class="layer" type="button" data-layer="${id}" aria-pressed="false"><small>0${5 - i}</small><span><b>${name}</b><i>${tools}</i></span><em>${PROJECTS.filter((p) => p.d.includes(id)).length} / ${PROJECTS.length}</em></button>`).join('');
 let lock = TAILOR[(location.hash || '').slice(1).toLowerCase()] || null, hoverLayer = null;
 function applyFilter() {
-  const dom = hoverLayer || lock;
+  // A URL or wider layout can leave a selection even when the filters are hidden.
+  const dom = narrow() ? null : hoverLayer || lock;
   bento.querySelectorAll('.cell[data-id]').forEach((c) => { const p = PROJECTS.find((x) => x.id === c.dataset.id); c.classList.toggle('dim', !!(dom && p && !p.d.includes(dom))); });
   stackEl.querySelectorAll('.layer').forEach((b) => { b.classList.toggle('on', b.dataset.layer === dom); b.setAttribute('aria-pressed', String(b.dataset.layer === lock)); });
   const name = dom && LAYERS.find((l) => l[0] === dom)[1];
@@ -126,7 +136,7 @@ document.getElementById('labChips').innerHTML = PROJECTS.map((p) => `<button typ
 let route = null;
 renderBento(); renderSkills();
 let wasNarrow = narrow();
-addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); renderBento(); } });
+addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); renderBento(); renderStats(); } });
 const aboutEl = document.getElementById('about'), aboutBtn = document.getElementById('aboutBtn');
 aboutBtn.addEventListener('click', () => { aboutEl.showModal(); track('about_open', {}); });
 aboutEl.addEventListener('click', (e) => { if (e.target === aboutEl || e.target.closest('[data-close-about]')) aboutEl.close(); });

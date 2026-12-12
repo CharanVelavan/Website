@@ -40,12 +40,34 @@ async function check(browser, width, height, reduced = false, interrupt = false)
       await page.waitForFunction(() => Math.abs(document.querySelector('#top').getBoundingClientRect().top) < 1);
       assert.equal(await page.locator('#profile #introPhoto').count(), 1);
     }
-    assert.deepEqual(await page.locator('.stats strong').evaluateAll(ns => ns.map(n => +n.dataset.n)), [10, 4, 6, 3]);
+    const phone = await page.evaluate(() => matchMedia('(max-width: 860px), (max-height: 500px) and (orientation: landscape)').matches);
+    assert.deepEqual(await page.locator('.stats strong').evaluateAll(ns => ns.map(n => +n.dataset.n)), phone ? [10, 4, 6] : [10, 4, 6, 3]);
     for (const selector of ['.learn', '.know-more']) assert.equal(await page.getAttribute(selector, 'href'), '/about');
     assert.deepEqual(await page.locator('.drive').evaluate(a => [a.pathname, a.target, a.rel]), ['/drive', '_blank', 'noopener']);
     assert.equal(await page.locator('.bento .ph').count(), slugs.length);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    if (width > 860 && !reduced) {
+    assert.equal(await page.locator('#phone-proof').isVisible(), phone);
+    if (phone) {
+      assert.equal(await page.locator('.stats a').last().getAttribute('aria-label'), '6 wins');
+      assert.equal(await page.locator('.phone-employers img').count(), 4);
+      assert(await page.locator('.phone-identity').isVisible());
+      assert.equal(await page.locator('#bento .bot-view').count(), 1);
+      await at('#lab', -0.5);
+      const flying = await page.locator('#bento .ph').evaluateAll(pics =>
+        pics.filter(pic => pic.style.transform.includes('scale')).map(pic => pic.closest('.cell').dataset.id));
+      if (reduced) assert.deepEqual(flying, []);
+      else assert(flying.includes('p10') && flying.length > 1);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await at('#top');
+      assert(await page.locator('#bento .ph').evaluateAll(pics => pics.every(pic => !pic.style.transform && !pic.style.opacity)));
+      await at('#phone-proof');
+      assert.equal(await page.locator('#lab + #phone-proof + #contact').count(), 1);
+      assert.equal(await page.locator('#phone-proof .job').count(), 4);
+      assert.equal(await page.locator('#phone-proof a[href^="/achievements/"]').count(), 5);
+      assert(await page.locator('#phone-proof .chip b').evaluateAll(labels =>
+        labels.every(label => getComputedStyle(label).whiteSpace === 'nowrap')));
+      assert(await page.evaluate(() => !document.body.classList.contains('in-lab')));
+    } else if (!reduced) {
       assert(await page.evaluate(() => document.querySelector('.logos').getBoundingClientRect().right <= document.querySelector('.stats').getBoundingClientRect().left));
       await at('#lab', -0.5);
       assert.equal(await page.locator('.bento .ph').evaluateAll(pics => pics.filter(p => p.style.transform.includes('scale')).length), 10);
@@ -87,6 +109,9 @@ async function check(browser, width, height, reduced = false, interrupt = false)
     }
     await at('#contact');
     await page.waitForSelector('#contact .card.in');
+    const about = page.locator('#contact').getByRole('link', { name: phone ? 'Learn more about me' : 'Know more about me' });
+    assert(await about.isVisible());
+    assert.equal(await about.getAttribute('target'), null);
     assert(await page.locator('#lab .card').isHidden());
     assert.deepEqual(errors, []);
     console.log('PASS', width, height, { reduced, interrupt });
@@ -99,6 +124,7 @@ async function check(browser, width, height, reduced = false, interrupt = false)
   try {
     await check(browser, 1440, 900);
     await check(browser, 1280, 800, false, true);
+    await check(browser, 390, 844);
     await check(browser, 412, 915, true);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

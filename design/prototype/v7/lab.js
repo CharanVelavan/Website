@@ -357,7 +357,10 @@ const EX = { on: false, w: 0, anchor: 0, focus: null };
 const ENTER = { on: false, y: 0 };
 // the page position explore started from: a real scroll moves it, a stale scroll reading (phones, right after a jump) does not
 let hoverId = null, lastCam = { pos: V3(0, 5, 8), look: V3() };
-const labRange = (sp) => !route && layId === 'lab' && !beforeLab && sp < TOUR.length + 0.35;
+// On phones retire the fixed controls with the lab card, even if a swipe
+// reaches the work history before the smoothed camera has caught up.
+const labRange = (sp) => !route && layId === 'lab' && !beforeLab && sp < TOUR.length + 0.35
+  && (scrollP <= TOUR.length + 0.06 || !narrow());
 function enterExplore() {
   if (EX.on) return;
   lookFrom(lastCam.pos, lastCam.look, false); cc.update(0);
@@ -571,7 +574,7 @@ barEl.addEventListener('click', (e) => {
 });
 // ---------- Tour: plays the stops one after another until the visitor takes over ----------
 // It waits for the camera to arrive at a stop, holds there TOUR_HOLD ms of real time, then moves on; any wheel, touch, key or press on the
-// room pauses it. On completion the camera returns to the desk for Contact.
+// room pauses it. On completion, continue to the section immediately after the lab.
 const TOUR_HOLD = 4500;
 const TOUR_ICONS = { play: '<path d="M4 2.5v11l9-5.5z"/>', pause: '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>', replay: '<path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.5.5A4 4 0 1 0 8 4v2L4.5 3.2 8 .5z"/>' };
 const Tour = {
@@ -619,7 +622,8 @@ const Tour = {
     if (!this.held) this.held = now; if (now - this.held < TOUR_HOLD) return;
     if (this.stop >= TOUR.length - 1) {
       this.set('done');
-      contactEl.scrollIntoView({ block: 'center', behavior: smooth() });
+      if (narrow()) document.getElementById('phone-proof').scrollIntoView({ block: 'start', behavior: smooth() });
+      else contactEl.scrollIntoView({ block: 'center', behavior: smooth() });
       return;
     }
     this.stop++; this.held = 0; scrollToStop(this.stop);

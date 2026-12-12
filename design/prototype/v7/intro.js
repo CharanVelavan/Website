@@ -143,9 +143,13 @@ function tileFrame(flight) {
     for (const pic of pictures) pic.style.transform = pic.style.opacity = '';
     return;
   }
+  const phone = narrow();
   const poses = pictures.map((pic, i) => {
     const cell = pic.closest('.cell'), id = cell.dataset.id;
     const r = cell.getBoundingClientRect(), w = pic.offsetWidth, h = pic.offsetHeight;
+    // Only the last few rows are on screen when the tall phone grid pins.
+    // Leave earlier photos above the viewport instead of pulling them back in.
+    if (phone && (r.top + pic.offsetTop + h <= 0 || r.top + pic.offsetTop >= innerHeight)) return null;
     const k = smoothstep(flight, 0.014 * i, 0.91 + 0.009 * i);
     const exhibit = EXHIBITS[id];
     if (layId === 'lab' && exhibit) tilePoint.set(...exhibit.F);
@@ -156,6 +160,7 @@ function tileFrame(flight) {
     return { dx, dy, k };
   });
   pictures.forEach((pic, i) => {
+    if (!poses[i]) { pic.style.transform = ''; pic.style.opacity = 0; return; }
     const { dx, dy, k } = poses[i];
     pic.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${1 - 0.91 * k})`;
     pic.style.opacity = 1 - smoothstep(k, 0.83, 1);
