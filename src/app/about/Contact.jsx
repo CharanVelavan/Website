@@ -3,16 +3,8 @@
 import { useState } from "react";
 import { ArrowUp, ArrowUpRight, Copy, Check, Download } from "lucide-react";
 import BlurText from "@/components/reactbits/BlurText";
+import AsciiChip from "./AsciiChip";
 import "./contact.css";
-
-// Each winding turns another half turn every third of the way around the ring.
-const windings = Array.from({ length: 90 }, (_, i) => (
-  <ellipse
-    key={i}
-    cx="160" cy="0" rx="126" ry="58"
-    transform={`rotate(${i * 4}) rotate(${i * 6} 160 0)`}
-  />
-));
 
 // Move the visual inside a stationary hit target.
 function attract(event) {
@@ -45,9 +37,7 @@ export default function Contact({ person }) {
   return (
     <section id="contact" className="bio-chapter" tabIndex={-1}>
       <div className="bio-invite">
-        <svg className="bio-signal" aria-hidden viewBox="-300 -300 600 600" fill="none" stroke="currentColor" strokeWidth="1.3">
-          <g>{windings}</g>
-        </svg>
+        <AsciiChip />
         <h2><BlurText text="Let’s build together." /></h2>
         <p>Open to embedded, firmware and wireless engineering roles.</p>
         <a href={`mailto:${person.email}`}>{person.email} <ArrowUpRight aria-hidden /></a>

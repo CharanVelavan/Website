@@ -10,12 +10,38 @@
 }
 .bio-signal {
   position: absolute;
-  right: -2%;
-  width: 51%;
-  max-height: 94%;
-  pointer-events: none;
+  right: 0;
+  width: min(51%, 80svh);
+  aspect-ratio: 1.16;
+  container-type: inline-size;
   color: var(--acc);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 14%, transparent), transparent);
+}
+.bio-signal pre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  white-space: pre;
+  letter-spacing: 0;
+  font: 600 calc(158cqw / var(--columns, 99))/1.15 Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+  user-select: none;
+}
+.bio-signal button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--acc);
+}
+.bio-signal button:hover { background: var(--blue-wash); }
+@media (prefers-reduced-motion: reduce) {
+  .bio-signal button { display: none; }
 }
 .bio .bio-invite h2 {
   font-size: min(9.6vw, 15.4svh, 160px);
@@ -57,7 +83,7 @@
 
 @media (max-width: 739px) {
   .bio-invite { padding-block: 26px; }
-  .bio-signal { position: static; align-self: center; width: min(70vw, 32svh); margin-bottom: 18px; }
+  .bio-signal { position: relative; align-self: center; width: min(100%, 39svh); margin-bottom: 18px; }
   .bio .bio-invite h2 { font-size: min(19vw, 104px); }
   .bio-invite p { max-width: 36ch; margin-block: 26px 10px; }
   .bio-invite > a { font-size: clamp(17px, 5.3vw, 26px); }
@@ -66,11 +92,7 @@
   .bio #contact footer a { gap: 4px; }
 }
 
-/* The transition follows the last paper into the finale, with no idle loop. */
-@keyframes bio-wind {
-  from { transform: rotate(-54deg) scale(.78); opacity: .24; }
-  to { transform: rotate(-16deg) scale(1); opacity: 1; }
-}
+/* The heading comes into focus as the last paper scrolls away. */
 @keyframes bio-focus {
   from { filter: blur(var(--blur)); opacity: .25; transform: translateY(var(--distance)); }
   50% { filter: blur(calc(var(--blur) / 2)); opacity: .65; transform: translateY(calc(var(--distance) / -10)); }
@@ -78,13 +100,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .bio-signal { view-timeline: --windings; }
-    .bio-signal g {
-      transform-origin: center;
-      animation: bio-wind linear both;
-      animation-timeline: --windings;
-      animation-range: entry 0% cover 48%;
-    }
     .bio-invite h2 { view-timeline: --invitation; }
     .bio-invite .blur-text > [aria-hidden] {
       animation: bio-focus linear both;
