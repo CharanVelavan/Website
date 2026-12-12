@@ -139,7 +139,9 @@ const SUITES = {
       const value = await read(), nums = value.match(/-?[0-9.]+/g)?.map(Number) || [];
       const amount = prop === 'rotate' ? Math.abs(nums.at(-1)) : Math.hypot(...nums);
       ok(prop + ' bounded', amount > 0 && amount <= 6.01, value);
-      await p.mouse.move(1,1); await sleep(900);
+      await p.mouse.move(1,1);
+      // the transition clock moves with drawn frames: give a slow software renderer up to 5 s
+      for (let i = 0; i < 25 && await read() !== 'none'; i++) await sleep(200);
       ok(prop + ' resets', await read() === 'none', await read());
     }
     await p.close();
@@ -933,7 +935,8 @@ const SUITES = {
     const hop = await p.evaluate(async () => {
       const P = window.__pilot, d = window.__room.nodes.ba_drone, raf = () => new Promise((r) => requestAnimationFrame(r)), S = [];
       const benches = window.__room.walkables.slice(1).map((m) => new window.__THREE_Box3().setFromObject(m));
-      const rec = async (ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { await raf(); S.push(d.getWorldPosition(d.position.clone())); } };
+      // at least 10 samples a run, however slow the frames (up to 8 s)
+      const rec = async (ms) => { const t0 = performance.now(), n0 = S.length; while ((performance.now() - t0 < ms || S.length - n0 < 10) && performance.now() - t0 < 8000) { await raf(); S.push(d.getWorldPosition(d.position.clone())); } };
       P.take('drone'); await rec(1300);
       const home = P.home.clone(); P.PILOT.pos.set(home.x + 0.9, 0.3, home.z); P.PILOT.vel.set(0, 0, 0); await raf(); await raf();
       P.release(); await rec(1800);

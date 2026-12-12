@@ -16,6 +16,39 @@ function loadDeskBot() {
     .catch((error) => { deskBotModel = null; throw error; });
 }
 
+const { mergeGeometries: deskBotMergeGeo } = await import('three/addons/utils/BufferGeometryUtils.js');
+// the parts the lab moves (head, eyes, arms) keep their own nodes; the instanced track links are left alone
+const deskBotMovers = new Set(['db_neck_pan', 'db_neck_tilt', 'db_eye_l', 'db_eye_r', 'db_arm_l', 'db_arm_r']);
+// the lite bot's materials differ only in colour, so each part (the body, and each part the lab moves) becomes one
+// mesh with vertex colours: 49 draws a bot become about 9, and every lab bot clones this
+// most lite meshes carry no normals, so they are drawn flat (as GLTFLoader draws them)
+const deskBotPaint = [false, true].map((flatShading) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, flatShading }));
+function deskBotBatch(model) {
+  model.updateMatrixWorld(true);
+  const groups = new Map(), rel = new THREE.Matrix4();
+  model.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.children.length || deskBotMovers.has(o.name) || Array.isArray(o.material)) return;
+    let a = o.parent; while (a !== model && !deskBotMovers.has(a.name)) a = a.parent;
+    const key = [a.uuid, Object.keys(o.geometry.attributes).sort().join(), !!o.geometry.index].join('|');
+    if (!groups.has(key)) groups.set(key, { a, list: [] });
+    groups.get(key).list.push(o);
+  });
+  for (const { a, list } of groups.values()) {
+    const inv = a.matrixWorld.clone().invert();
+    const geo = deskBotMergeGeo(list.map((o) => {
+      const g = o.geometry.clone().applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld)), c = o.material.color, n = g.attributes.position.count;
+      const rgb = new Float32Array(n * 3); for (let k = 0; k < rgb.length; k += 3) c.toArray(rgb, k);
+      g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+      return g;
+    }));
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, deskBotPaint[geo.attributes.normal ? 0 : 1]);
+    mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow;
+    a.add(mesh); list.forEach((o) => o.removeFromParent());
+  }
+  return model;
+}
+
 function deskBotRig(model, scale = 1) {
   const mount = new THREE.Group();
   model.rotation.y = deskBotTurn;
@@ -95,7 +128,7 @@ function stepDeskBotTracks(bot, left, right = left) {
 
 function startDeskBots(room) {
   // the lab uses the lite model for every bot (49 meshes, not 443); the case study loads the full one for its explode view
-  const lite = deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => scene);
+  const lite = deskBots.lite = deskBotLoader.loadAsync(deskBotFolder + 'deskbot-lite.glb').then(({ scene }) => deskBotBatch(scene));
   lite.then((model) => {
     deskBots.model = model;
     // the desk bot is smaller than the real one, so it sits in scale with the bench
