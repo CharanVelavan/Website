@@ -1,3 +1,4 @@
+import Achievements from "./Achievements";
 import Projects from "./Projects";
 import Image from "next/image";
 import LabBar from "@/components/LabBar";
@@ -65,6 +66,7 @@ export default function AboutPage() {
       <main className="about-page mx-auto max-w-[1184px] px-5 md:px-8">
         <About />
         <Projects />
+        <Achievements />
       </main>
     </>
   );
