@@ -1,6 +1,12 @@
 import os, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 s = open('living-lab-v7.html').read()
+# site7 supplies the chapters that the standalone prototype omits.
+if os.path.exists('../../public/lab.html'):
+    home = open('../../public/lab.html').read()
+    start = home.index('<section class="xch" id="achievements"')
+    end = home.index('</section>', home.index('id="experience"', start)) + len('</section>')
+    s = s.replace('<!--@chapters-->', home[start:end].replace('src="/img/', 'src="img/'))
 s = s.replace("drone.rotation.order = 'YXZ';", "drone.rotation.order = 'YXZ'; window.__drone = drone; window.__scene = scene;")
 s = s.replace("const car = { off: 0,", "const car = window.__car = { off: 0,")
 s = s.replace("const LAYS = {};", "const LAYS = window.__lays = {};")

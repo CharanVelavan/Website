@@ -76,6 +76,6 @@ out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + 
 } }
 </script>
 <script type="module">
-''' + 'const DESKBOT_BOM = ' + R('../../../src/content/deskbot-bom.json').strip() + ';\n' + R('cases.js') + R('ui.js').replace('// ===================== Lite stops here', R('settings.js') + '\n// ===================== Lite stops here') + R('scene.js') + R('core3d.js') + R('ring.js') + R('layouts.js') + labmeta() + R('lab.js') + R('nav.js') + R('pilot.js') + R('deskbot.js') + R('bays-blender.js') + ''.join(R(b) for b in bays) + R('intro.js') + R('motion.js') + R('frame.js') + '</script>\n'
+''' + 'const DESKBOT_BOM = ' + R('../../../src/content/deskbot-bom.json').strip() + ';\n' + R('cases.js') + R('ui.js').replace('// ===================== Lite stops here', R('settings.js') + '\n// ===================== Lite stops here') + R('scene.js') + R('core3d.js') + R('ring.js') + R('layouts.js') + labmeta() + R('lab.js') + R('nav.js') + R('pilot.js') + R('deskbot.js') + R('bays-blender.js') + ''.join(R(b) for b in bays) + R('intro.js') + R('motion.js') + R('awards.js') + R('frame.js') + '</script>\n'
 open('../living-lab-v7.html', 'w').write(out)
 print(len(out), bays)
