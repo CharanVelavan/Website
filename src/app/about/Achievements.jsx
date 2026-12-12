@@ -1,5 +1,6 @@
 import Link from "next/link";
-import AwardList from "@/components/AwardList";
+import Image from "next/image";
+import { ArrowUpRight, FileText } from "lucide-react";
 import { awards } from "@/lib/award-pages";
 import profile from "@/content/profile.json";
 
@@ -14,31 +15,63 @@ const papers = profile.more.filter((item) => item.kind === "Paper").map((item) =
 );
 const contribution = profile.more.find((item) => item.kind === "ITU contribution");
 
+function Papers() {
+  return (
+    <section id="papers" className="bio-chapter" tabIndex={-1}>
+      <header className="bio-heading">
+        <h2>Published papers <sup>{papers.length}</sup></h2>
+      </header>
+      <ul className="bio-papers">
+        {papers.map(({ title, meta, url }) => (
+          <li key={url}>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              <span><FileText size={24} aria-hidden /> {meta}</span>
+              <h3>{title}</h3>
+              <span>DOI {url.split("doi.org/")[1]} <ArrowUpRight size={20} aria-hidden /></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {contribution && (
+        <a className="bio-contribution" href="/papers/buildathon-itu-fgainn-215.pdf">
+          <strong>{contribution.kind}</strong> {contribution.title} <ArrowUpRight size={20} aria-hidden />
+        </a>
+      )}
+    </section>
+  );
+}
+
 export default function Achievements() {
   return (
-    <section id="achievements">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2>Achievements <span data-count>{awards.length}</span></h2>
-        <Link className="py-2 text-sm font-semibold text-(--acc) hover:underline" href="/achievements">View all →</Link>
-      </div>
-      <AwardList compact />
-      <section id="papers" className="mt-16">
-        <h3 className="mb-6 text-2xl">Published papers <span data-count>{papers.length}</span></h3>
-        <ul className="grid gap-4 md:grid-cols-2">
-          {papers.map(({ title, meta, url }) => (
-            <li key={url} data-reveal>
-              <a className="flex h-full flex-col gap-4 rounded-2xl bg-(--tile) p-6" href={url} target="_blank" rel="noopener noreferrer">
-                <span className="text-sm text-(--sub)">{meta}</span>
-                <strong className="text-xl leading-tight font-semibold">{title}</strong>
-                <span className="mt-auto text-sm text-(--acc)">DOI {url.split("doi.org/")[1]} ↗</span>
-              </a>
-            </li>
-          ))}
+    <>
+      <section id="achievements" className="bio-chapter" tabIndex={-1}>
+        <header className="bio-heading">
+          <h2>Achievements <sup>{awards.length}</sup></h2>
+          <Link className="bio-link" href="/achievements">View all <ArrowUpRight size={18} aria-hidden /></Link>
+        </header>
+        <ul className="bio-awards">
+          {awards.map(({ href, title, gallery, year, category }) => {
+            const highlight = profile.highlights.find((item) => item.more === href);
+            return (
+              <li key={href} id={highlight ? `aw-${highlight.id}` : undefined} tabIndex={-1}>
+                <Link href={href}>
+                  <div className="bio-award-meta">
+                    <span className="bio-year">{year}</span>
+                    <span className="bio-category">{category}</span>
+                  </div>
+                  <div className="bio-cover">
+                    <Image src={gallery[0].src} alt="" fill sizes="144px"
+                      className={gallery[0].src.endsWith("Toastmasters.png") ? "object-contain p-2" : "object-cover"} />
+                  </div>
+                  <h3>{title}</h3>
+                  <ArrowUpRight size={24} aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
-        {contribution && <a href="/papers/buildathon-itu-fgainn-215.pdf" className="mt-4 inline-block py-2 text-(--sub)">
-          <span className="font-semibold">{contribution.kind}</span> · {contribution.title} ↗
-        </a>}
       </section>
-    </section>
+      <Papers />
+    </>
   );
 }

@@ -1,31 +1,35 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import profile from "@/content/profile.json";
 
 export default function Internships() {
   return (
-    <section id="internships" className="grid items-start gap-8 lg:grid-cols-[1fr_2.5fr]">
-      <h2 className="lg:sticky lg:top-24">Internships <span data-count>{profile.experience.length}</span></h2>
-      <div className="space-y-12">
+    <section id="internships" className="bio-chapter" tabIndex={-1}>
+      <header className="bio-heading">
+        <h2>Internships <sup>{profile.experience.length}</sup></h2>
+      </header>
+      <div className="bio-timeline">
         {profile.experience.map((job) => (
-          <article key={job.id} id={`xp-${job.id}`} data-reveal className="border-t border-(--line) pt-6">
-            <header className="flex flex-wrap items-center gap-4">
-              <Image src={`/img/${job.logo}`} alt="" width={96} height={60} unoptimized
-                className="h-16 w-24 rounded-xl border border-(--line) bg-white object-contain p-2" />
+          <article key={job.id} id={`xp-${job.id}`} tabIndex={-1}>
+            <header>
               <div>
-                <h3 className="mb-1 text-[21px]">{job.company}</h3>
-                <p className="text-(--sub)">{job.role}</p>
+                <p>{job.dates.replace(" - ", " – ")}</p>
+                <h3>{job.company}</h3>
               </div>
-              <p className="text-sm font-semibold text-(--acc) md:ml-auto">{job.dates.replace(" - ", " – ")}</p>
+              <div className="bio-employer">
+                <Image src={`/img/${job.logo}`} alt="" fill unoptimized className="object-contain" />
+              </div>
             </header>
-            <ul className="mt-6 list-disc space-y-2 pl-5 text-(--sub) marker:text-(--acc)">
+            <p>{job.role}</p>
+            <ul>
               {job.delivered.map((line) => (
                 <li key={line}>{job.id === "ssn" ? line.replace("; published in the Journal of Optics, 2024", ". Published in the Journal of Optics in 2025.") : line}</li>
               ))}
             </ul>
-            {job.note && <p className="mt-3 text-sm text-(--mute)">{job.note}</p>}
-            {job.link && <Link className="mt-3 inline-block py-2 text-sm font-semibold text-(--acc) hover:underline" href={`${job.link}/details`}>
-              View project →
+            {job.note && <small>{job.note}</small>}
+            {job.link && <Link className="bio-link" href={`${job.link}/details`}>
+              View project <ArrowUpRight size={18} aria-hidden />
             </Link>}
           </article>
         ))}

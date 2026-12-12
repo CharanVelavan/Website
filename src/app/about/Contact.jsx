@@ -1,6 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowUp, ArrowUpRight, Copy, Check, Download } from "lucide-react";
+
+function Signal() {
+  return (
+    <svg className="bio-signal" aria-hidden viewBox="0 0 600 520" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="1.25">
+      {Array.from({ length: 44 }, (_, i) => (
+        <path key={i} d={`M0 ${224 + i * 1.6} C 150 ${224 + i * 1.6} 132 ${38 + i * 12} 250 ${110 + i * 7} S 385 ${775 - i * 21} 488 ${274 - i * 3} Q 520 ${157 - i * 3} 600 ${240 + i * 1.4}`} />
+      ))}
+    </svg>
+  );
+}
 
 export default function Contact({ person }) {
   const [status, setStatus] = useState("");
@@ -15,18 +26,25 @@ export default function Contact({ person }) {
   }
 
   return (
-    <section id="contact" className="border-t border-(--line) py-20 md:py-32" data-reveal>
-      <h2 className="text-[clamp(40px,5vw,72px)]!">Let’s build <span className="text-(--acc)">together.</span></h2>
-      <p className="mt-5 text-(--sub)">Open to embedded, firmware and wireless engineering roles.</p>
-      <a href={`mailto:${person.email}`} className="mt-6 inline-block text-xl font-semibold">{person.email}</a>
-      <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-semibold">
-        <button type="button" onClick={copyEmail} className="rounded-full bg-(--acc) px-5 py-3 text-(--ai) hover:underline">Copy email</button>
-        <a href="/resume.pdf" target="_blank" rel="noopener" className="rounded-full bg-(--tile) px-5 py-3">Download CV ↗</a>
-        <a href={person.linkedin} className="p-3">LinkedIn ↗</a>
-        <a href={person.github} className="p-3">GitHub ↗</a>
-        <a href="#projects" className="p-3 md:ml-auto">Back to the grid ↑</a>
+    <section id="contact" className="bio-chapter" tabIndex={-1}>
+      <div className="bio-invite">
+        <Signal />
+        <h2>Let’s build <span>together.</span></h2>
+        <p>Open to embedded, firmware and wireless engineering roles.</p>
+        <a href={`mailto:${person.email}`}>{person.email} <ArrowUpRight aria-hidden /></a>
+        <div className="bio-actions">
+          <button type="button" onClick={copyEmail} className="bio-primary">
+            {status === "Email copied" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />} Copy email
+          </button>
+          <a href="/resume.pdf" target="_blank" rel="noopener">Download CV <Download size={18} aria-hidden /></a>
+        </div>
+        <small role="status">{status}</small>
       </div>
-      <p className="mt-2 min-h-5 text-sm text-(--sub)" role="status">{status}</p>
+      <footer>
+        <a href={person.linkedin}>LinkedIn <ArrowUpRight size={18} aria-hidden /></a>
+        <a href={person.github}>GitHub <ArrowUpRight size={18} aria-hidden /></a>
+        <a href="#projects">Back to the grid <ArrowUp size={18} aria-hidden /></a>
+      </footer>
     </section>
   );
 }

@@ -1,11 +1,13 @@
-import Contact from "./Contact";
-import Reveals from "./Reveals";
+import Image from "next/image";
+import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
+import profile from "@/content/profile.json";
+import Navigation from "./Navigation";
+import DeskBot from "./DeskBot";
+import Projects from "./Projects";
 import Internships from "./Internships";
 import Achievements from "./Achievements";
-import Projects from "./Projects";
-import Image from "next/image";
-import LabBar from "@/components/LabBar";
-import profile from "@/content/profile.json";
+import Contact from "./Contact";
+import "./about.css";
 
 const { person, logos } = profile;
 const title = "About Charan Velavan";
@@ -19,14 +21,13 @@ export const metadata = {
 function LogoGroup({ group, label }) {
   return (
     <div>
-      <h2 className="mb-3 text-sm! text-(--sub)">{label}</h2>
-      <ul className="flex flex-wrap items-center gap-3">
+      <h2>{label}</h2>
+      <ul>
         {logos.filter((logo) => logo.group === group).map(({ href, name, file, tip, scale, mono }) => (
           <li key={name}>
-            <a href={href} aria-label={`${name} · ${tip}`} title={tip}
-              className="flex h-16 w-24 items-center justify-center rounded-xl border border-(--line) bg-white hover:border-(--acc) sm:w-28">
-              <Image src={`/img/${mono ? file.replace(/\.png$/, '-black.png') : file}`} alt={name} width={82} height={36} unoptimized
-                style={{ scale }} className="h-9 w-20 object-contain" />
+            <a href={href} aria-label={`${name} · ${tip}`} title={tip}>
+              <Image src={`/img/${mono ? file.replace(/\.png$/, "-black.png") : file}`} alt={name}
+                fill unoptimized style={{ scale, objectFit: "contain" }} />
             </a>
           </li>
         ))}
@@ -36,25 +37,33 @@ function LogoGroup({ group, label }) {
 }
 
 function About() {
+  const [first, last] = person.name.split(" ");
   return (
-    <section id="about" className="pt-9 md:pt-16">
-      <div className="grid items-center gap-8 md:grid-cols-[1fr_30%] md:gap-16">
-        <div>
-          <p className="mb-5 text-sm font-semibold text-(--acc)">{person.jobTitle} · {person.location}</p>
-          <h1 className="text-[clamp(42px,5vw,76px)]!">Meet <span className="text-(--acc)">{person.name}.</span></h1>
-          <p className="mt-6 max-w-[29ch] text-[clamp(24px,2.25vw,34px)] leading-tight tracking-tight">
-            I build the whole system, from the board to the 5G link.
-          </p>
-          <p className="mt-5 max-w-[56ch] text-(--sub)">
-            I’m studying for an M.E. in Communication Systems at SSN College of Engineering.
-            At Grundfos, I build firmware that tracks CPU usage, memory and temperature,
-            and test hardware displays with Python and OpenCV.
-          </p>
+    <section id="about" tabIndex={-1}>
+      <div className="bio-story">
+        <div className="bio-intro">
+          <div className="bio-identity">
+            <Image src="/img/photo.webp" alt={person.name} width={58} height={58} preload unoptimized />
+            <div>
+              <strong>{person.jobTitle}</strong>
+              <span><MapPin size={14} aria-hidden /> {person.location}</span>
+            </div>
+          </div>
+          <h1><span><span>{first}</span></span>{" "}<span><span>{last}<b>.</b></span></span></h1>
+          <p>I build the whole system, from the board to the 5G link.</p>
+          <div className="bio-actions">
+            <a className="bio-primary" href="#projects">Explore projects <ArrowDown size={18} /></a>
+            <a href="#contact">Get in touch <ArrowUpRight size={18} /></a>
+          </div>
         </div>
-        <Image src="/img/photo.webp" alt={person.name} width={480} height={600} preload unoptimized
-          className="row-start-1 aspect-[4/5] w-36 rounded-3xl object-cover object-top md:col-start-2 md:w-full" />
+        <DeskBot />
+        <div className="bio-now">
+          <h2><span aria-hidden /> Right now</h2>
+          <p>At <a href="#xp-grundfos">Grundfos</a>, I build firmware that tracks CPU usage, memory and temperature. I also test hardware displays with Python and OpenCV.</p>
+          <p>I’m studying for an M.E. in Communication Systems at SSN College of Engineering.</p>
+        </div>
       </div>
-      <div className="mt-12 flex flex-wrap gap-x-16 gap-y-6">
+      <div className="bio-logos">
         <LogoGroup group="worked" label="Worked at" />
         <LogoGroup group="recognised" label="Recognised by" />
       </div>
@@ -64,21 +73,15 @@ function About() {
 
 export default function AboutPage() {
   return (
-    <>
-      <LabBar>
-        <nav aria-label="On this page" className="hidden gap-6 lg:flex">
-          {["About", "Projects", "Internships", "Achievements", "Papers", "Contact"].map((label) =>
-            <a className="py-3" key={label} href={`#${label.toLowerCase()}`}>{label}</a>)}
-        </nav>
-      </LabBar>
-      <main className="about-page mx-auto max-w-[1184px] px-5 md:px-8">
+    <div className="bio">
+      <Navigation />
+      <main className="bio-width">
         <About />
         <Projects />
         <Internships />
         <Achievements />
         <Contact person={person} />
-        <Reveals />
       </main>
-    </>
+    </div>
   );
 }
