@@ -11,8 +11,8 @@ const results = [];
 const ok = (name, cond, why) => { results.push(!!cond); console.log(cond ? `PASS ${name}` : `FAIL ${name}: ${why}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = TOUCH, init, settle = 800 } = {}) {
-  const c = await b.newContext({ viewport, isMobile: touch, hasTouch: touch });
+async function open(b, { viewport = VP || { width: 1440, height: 900 }, touch = TOUCH, init, settle = 800, reducedMotion } = {}) {
+  const c = await b.newContext({ viewport, isMobile: touch, hasTouch: touch, reducedMotion });
   // the boot terminal plays on a first visit only; the intro suite checks it
   await c.addInitScript(() => { try { localStorage.setItem('boot-seen', '1'); } catch (e) {} });
   if (init) await c.addInitScript(init);
@@ -492,6 +492,74 @@ const SUITES = {
     ok('reduced motion: no split', await q.evaluate(() => !!document.querySelector('#timeline h2') && !document.querySelector('.split')), 'split headings with reduced motion');
     await c.close();
   },
+  async evidence(b) {
+    const p = await open(b, { reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
+    const profile = require('../../../src/content/profile.json').more, projects = require('../models/lab.json').projects;
+    const stop = (k) => p.evaluate((k) => {
+      const r = document.querySelector('#evidence #papers').getBoundingClientRect();
+      scrollTo({ top: scrollY + r.top + k / 8 * (r.height - innerHeight), behavior: 'instant' });
+    }, k);
+    await stop(0);
+    await p.waitForFunction(() => window.__evidence?.w > 0.99, null, { timeout: 10000 }).catch(() => {});
+    const state = await p.evaluate(({ profile, projects }) => {
+      const wall = window.__evidence, rows = [...document.querySelectorAll('#evidence-list li')];
+      if (!wall?.group?.visible) return {};
+      const pos = wall.trace.geometry.attributes.position, camera = __cc.camera;
+      const v = camera.position.clone().set(-0.125, 1.775, -2.45).project(camera);
+      const match = profile.every(({ title, kind, meta, url }, i) => {
+        const item = wall.items[i], li = rows[i];
+        return item?.title === title && item.kind === kind && item.meta === meta && li?.querySelector('b').textContent === title &&
+          li.querySelector('small').textContent === kind + ' · ' + meta && (li.querySelector('a')?.getAttribute('href') ?? null) === url;
+      });
+      const wires = ['ba', 'tz', 'sw'].map((id, i) => {
+        const wire = wall.wires.find(w => w.project === id);
+        if (!wire || wall.items[i]?.project !== id) return false;
+        const start = camera.position.clone().fromBufferAttribute(pos, wire.first);
+        const end = camera.position.clone().fromBufferAttribute(pos, wire.last);
+        return start.distanceTo(wall.items[i].position) < 0.18 && end.distanceTo(camera.position.clone().fromArray(projects[id].center)) < 0.3;
+      });
+      return { match: match && rows.length === 8 && wall.items.length === 8 && wall.cards.count === 8 && wall.pins.count === 8 &&
+        wall.cards.material.map.isCanvasTexture, wires: wall.wires.length === 3 && wires.every(Boolean),
+        facing: v.z > -1 && v.z < 1 && Math.hypot(v.x, v.y) < 0.3 && camera.position.z > -2.45,
+        phone: innerWidth <= 860 || innerHeight <= 500 };
+    }, { profile, projects });
+    ok('eight pinned cards match the profile and HTML links', state.match, JSON.stringify(state));
+    ok('three wires connect their cards to the project centres', state.wires, JSON.stringify(state));
+    ok('pegboard faces the camera within 15% of centre', state.facing, JSON.stringify(state));
+    if (state.match && state.facing) {
+      const spot = await p.evaluate(() => {
+        const m = __evidence.cards.matrix.clone();
+        __evidence.cards.getMatrixAt(0, m);
+        const v = __cc.camera.position.clone().setFromMatrixPosition(m), z = v.z;
+        v.project(__cc.camera);
+        return { x: (1 + v.x) * innerWidth / 2, y: (1 - v.y) * innerHeight / 2, z };
+      });
+      if (TOUCH) await p.touchscreen.tap(spot.x, spot.y); else await p.mouse.move(spot.x, spot.y);
+      const raised = await p.waitForFunction(({ z, item }) => {
+        const { cards, tag } = __evidence, m = cards.matrix.clone();
+        cards.getMatrixAt(0, m);
+        return Math.abs(m.elements[14] - z - 0.06) < 0.001 && m.getMaxScaleOnAxis() > 1.05 &&
+          tag.getBoundingClientRect().height >= 44 && +getComputedStyle(tag).opacity > 0.9 &&
+          tag.textContent.includes(item.title) && tag.textContent.includes(item.meta) && tag.querySelector('a')?.getAttribute('href') === item.url;
+      }, { z: spot.z, item: profile[0] }, { timeout: 6000 }).then(() => true, () => false);
+      ok('hover or tap lifts the paper 6 cm and shows its linked caption', raised, JSON.stringify(spot));
+      if (state.phone) {
+        for (let k = 0; k < 8; k++) {
+          await stop(k + 1);
+          const focused = await p.waitForFunction(k => {
+            const wall = __evidence, v = wall.items[k].position.clone().project(__cc.camera);
+            const tags = document.querySelectorAll('#evidence .evidence-tag:not([hidden])');
+            return Math.hypot(v.x, v.y) < 0.1 && tags.length === 1 && tags[0].textContent.includes(wall.items[k].title) &&
+              tags[0].getBoundingClientRect().bottom > innerHeight * 0.85;
+          }, k, { timeout: 5000 }).then(() => true, () => false);
+          ok('phone frames card ' + (k + 1) + ' with one bottom caption', focused, profile[k].title);
+        }
+      }
+      if (REDUCED) ok('wire pulse stays still', await p.evaluate(() => __evidence.trace.material.uniforms.uT.value === 0), 'time advanced');
+    }
+    ok('no page errors (evidence)', !p.errs.length, p.errs.join(' | '));
+    await p.close();
+  },
   // the trophy shelf: four metal trophies on the right wall; the carousel's centre card turns the camera to its trophy
   async trophies(b) {
     const p = await open(b), phone = (VP || { width: 1440 }).width < 600;
@@ -520,6 +588,86 @@ const SUITES = {
     }
     ok('no page errors (trophies)', !p.errs.length, p.errs.join(' | '));
     await p.close();
+  },
+  async work(b) {
+    const jobs = require('../../../src/content/profile.json').experience;
+    const p = await open(b, { reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
+    const toWork = (i) => p.evaluate((i) => {
+      const stop = document.querySelectorAll('#experience [data-work-stop]')[i];
+      scrollTo({ top: stop.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+    }, i);
+    await toWork(0);
+    await p.waitForFunction(() => window.__work?.items.length === 4, null, { timeout: 30000 });
+    const layout = await p.evaluate(() => window.__work.items.map(({ id, root, plate }) => ({
+      id, x: root.position.x, y: root.position.y, z: root.position.z,
+      bench: root.parent === window.__work.group, copy: plate.userData.copy, texture: plate.material.map.isCanvasTexture
+    })));
+    ok('four stations in one row on one bench', layout.length === 4 && layout.every((s, i) =>
+      s.id === jobs[i].id && s.bench && s.y === layout[0].y && s.z === layout[0].z && (i === 0 || s.x > layout[i - 1].x)), JSON.stringify(layout));
+    ok('drawer plates match profile.json', layout.every(({ copy, texture }, i) => texture &&
+      [copy.company, copy.dates, copy.role, copy.result, copy.detail].every((s, k) =>
+        s === [jobs[i].company, jobs[i].dates, jobs[i].role, ...jobs[i].figure][k])), JSON.stringify(layout.map((s) => s.copy)));
+
+    const settled = (i) => p.waitForFunction((i) => {
+      const w = window.__work;
+      return w.active === i && w.items.every((s, k) => s.open === Number(k === i));
+    }, i, { timeout: 8000 }).then(() => true, () => false);
+    const phone = p.viewportSize().width < 700;
+    for (let i = 0; i < jobs.length; i++) {
+      await toWork(i);
+      const arrived = await settled(i);
+      const state = await p.evaluate((i) => {
+        const w = window.__work, s = w.items[i], camera = window.__cc.camera;
+        const screen = s.root.localToWorld(s.root.position.clone().set(0, 0.94, 0.1)).project(camera);
+        const { width, height } = s.plate.geometry.parameters;
+        const plateBottom = Math.max(...[-width / 2, width / 2].flatMap((x) => [-height / 2, height / 2].map((y) =>
+          (1 - s.plate.localToWorld(s.root.position.clone().set(x, y, 0)).project(camera).y) / 2)));
+        const card = s.stop.querySelector('.job').getBoundingClientRect();
+        return { x: (screen.x + 1) / 2, y: (1 - screen.y) / 2, z: screen.z, plateBottom,
+          cardTop: card.top / innerHeight, cardBottom: card.bottom / innerHeight,
+          drawers: w.items.map((s) => s.drawer.position.z), lights: w.items.map((s) => s.led.visible),
+          plates: w.items.map((s) => s.plate.visible), laptop: w.items[1].screen?.visible };
+      }, i);
+      ok(`${jobs[i].company} opens and powers on`, arrived && state.drawers.every((z, k) => k === i ? z > 0.25 : z === 0) &&
+        state.plates.every((on, k) => on === (k === i)) && state.lights.every((on, k) => on === (k === i)) && state.laptop === (i === 1), JSON.stringify(state));
+      ok(`${jobs[i].company} within 15% of screen centre`, Math.abs(state.x - 0.5) <= 0.15 && Math.abs(state.y - 0.5) <= 0.15 &&
+        Math.abs(state.z) < 1, JSON.stringify(state));
+      if (phone) ok(`${jobs[i].company} card fits below the station`, state.plateBottom < state.cardTop && state.cardBottom <= 1, JSON.stringify(state));
+    }
+    const frame = await p.evaluate(() => window.__renderer.info.render.frame);
+    const renders = await p.waitForFunction((n) => window.__renderer.info.render.frame > n, frame, { timeout: 3000 }).then(() => true, () => false);
+    ok('the room keeps drawing behind Experience', renders, 'renderer stopped while Experience covered the viewport');
+    ok('case study targets are at least 44 px high', await p.$$eval('#experience .job .btn', (links) =>
+      links.length > 0 && links.every((a) => a.getBoundingClientRect().height >= 44)), 'an experience link is under 44 px');
+    await p.evaluate((id) => { location.hash = 'xp-' + id; }, jobs[1].id);
+    ok('the company deep link opens its workstation', await settled(1), 'the laptop drawer did not open at its company link');
+
+    if (TOUCH) {
+      await toWork(0);
+      await settled(0);
+      const { width, height } = p.viewportSize(), cdp = await p.context().newCDPSession(p);
+      await cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height * 0.9, yDistance: -height * 0.73, speed: 850, gestureSourceType: 'touch' });
+      ok('a touch swipe moves to the next station', await settled(1), 'the laptop drawer did not open after swiping');
+      await cdp.detach();
+    }
+    await p.evaluate(() => document.querySelector('#timeline').scrollIntoView({ behavior: 'instant' }));
+    const left = await p.waitForFunction(() => window.__work.active === -1 && !window.__work.group.visible &&
+      window.__work.items.every((s) => s.open === 0), null, { timeout: 4000 }).then(() => true, () => false);
+    ok('all drawers close when leaving Experience', left, 'a drawer stayed open or the bench stayed visible');
+    ok('no page errors (work)', !p.errs.length, p.errs.join(' | '));
+    await p.context().close();
+
+    const c = await b.newContext({ viewport: VP || { width: 390, height: 844 }, isMobile: TOUCH, hasTouch: TOUCH });
+    await c.addInitScript(() => { localStorage.setItem('boot-seen', '1'); localStorage.setItem('lab-mode', 'lite'); });
+    const lite = await c.newPage(), liteErrors = [];
+    lite.on('pageerror', (e) => liteErrors.push(e.message));
+    await lite.goto(PAGE, { waitUntil: 'load' });
+    await lite.waitForFunction(() => document.body.classList.contains('lite'));
+    const html = await lite.$$eval('#experience .job', (cards) => cards.map((s) => s.innerText));
+    ok('Lite keeps the four full experience cards', html.length === 4 && jobs.every((job, i) =>
+      [job.company, job.role, job.dates, ...job.figure, ...job.delivered].every((value) => html[i].includes(value))), JSON.stringify(html));
+    ok('no page errors (work Lite)', !liteErrors.length, liteErrors.join(' | '));
+    await c.close();
   },
   // dark mode draws the night bake (models/lab-night.glb) on the room's meshes; light mode puts the day bake back
   async night(b) {
