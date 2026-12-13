@@ -26,13 +26,22 @@ async function check(browser, width, height, reduced = false, interrupt = false)
   };
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    if (interrupt) await page.keyboard.press('Shift');
+    // A click or key press must not stop the opening; a real scroll does (checked below).
+    if (interrupt) { await page.mouse.click(5, height / 2); await page.keyboard.press('Shift'); }
     assert.equal(await page.locator('section').first().getAttribute('id'), 'intro');
     assert.equal(await page.locator('#experience, #achievements, #papers').count(), 0);
     assert.deepEqual(await page.locator('.tnav a').evaluateAll(as => as.map(a => a.getAttribute('href'))),
       ['#lab', '/about#internships', '/about#achievements', '/about#papers']);
     await page.waitForSelector('body.lab-ready', { timeout: 90000 });
-    if (reduced || interrupt) {
+    if (interrupt) {
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.wheel(0, 120);
+      await page.waitForTimeout(600);
+      const y = await page.evaluate(() => scrollY);
+      await page.waitForTimeout(5600);
+      assert(await page.evaluate(y => !document.body.classList.contains('playing') && scrollY === y, y));
+      await at('#top');
+    } else if (reduced) {
       await page.waitForTimeout(6200);
       assert.equal(await page.evaluate(() => scrollY), 0);
       await at('#top');

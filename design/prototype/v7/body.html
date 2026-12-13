@@ -18,21 +18,15 @@
 </header>
 
 <script>
-// Listen before module imports and fonts settle. Input always wins, even during loading.
+// Start the opening before module imports and fonts settle. Only a real scroll stops it
+// (playOpening in intro.js), so a click, tap, key press or trackpad brush does not.
 (() => {
   const page = document.body;
   if (location.hash || location.pathname.startsWith('/projects/') || scrollY ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try { if (localStorage.getItem('lab-mode') === 'lite') return; } catch {}
-  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
-  const stop = () => {
-    page.classList.remove('playing');
-    inputs.forEach(type => removeEventListener(type, stop, true));
-    removeEventListener('pagehide', stop);
-  };
   page.classList.add('playing');
-  inputs.forEach(type => addEventListener(type, stop, { capture: true, passive: true }));
-  addEventListener('pagehide', stop);
+  addEventListener('pagehide', () => page.classList.remove('playing'), { once: true });
 })();
 </script>
 <section class="intro" id="intro" aria-labelledby="introName">
