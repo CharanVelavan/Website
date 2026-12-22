@@ -47,8 +47,8 @@ let THEME = THEMES.find((p) => p.id === store.get('lab-palette')) || THEMES[0];
 let themeMode = store.get('lab-theme') || 'auto';
 const themeHooks = [];
 // a theme or mode change cross-fades the page's colours over 240ms (the 3D world follows in scene.js)
-let themingT = 0;
-function crossFade() { if (reduced || !document.body.classList.contains('ready')) return; document.documentElement.classList.add('theming'); clearTimeout(themingT); themingT = setTimeout(() => document.documentElement.classList.remove('theming'), 300); }
+let themingT = 0, revealing = null;
+function crossFade() { if (revealing || reduced || !document.body.classList.contains('ready')) return; document.documentElement.classList.add('theming'); clearTimeout(themingT); themingT = setTimeout(() => document.documentElement.classList.remove('theming'), 300); }
 const isDark = () => themeMode === 'dark' || (themeMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 // the 3D world's colours for the current theme: ground, contour lines, link lines and packets
 const world3D = (dark) => tokens(THEME, dark);
@@ -63,6 +63,23 @@ function applyMode(m) {
   crossFade(); themeMode = m;
   if (m === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', m);
   syncThemeColor(); themeHooks.forEach((f) => f());
+}
+// light and dark: the new mode grows out of the pressed button as a circle, over a still image of the old one. While it
+// does, every colour jumps to its new value (toColor in scene.js too), so nothing is still fading inside the circle.
+// The Next.js pages have their own copy, src/lib/theme-reveal.js
+function revealMode(m, button) {
+  const next = m === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : m === 'dark';
+  if (reduced || !document.startViewTransition || next === isDark()) { applyMode(m); return; }
+  const b = button.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), root = document.documentElement;
+  const vt = document.startViewTransition(() => {
+    revealing = vt; root.classList.remove('theming'); root.classList.add('theme-snap');
+    applyMode(m); getComputedStyle(document.body).color; root.classList.remove('theme-snap');
+    if (!setPanel.hidden) renderSettings();
+  });
+  vt.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {}); // skipped by a second press
+  vt.finished.finally(() => { if (revealing === vt) revealing = null; });
 }
 applyThemeChoice(THEME); if (themeMode !== 'auto') applyMode(themeMode);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { crossFade(); syncThemeColor(); });
@@ -94,7 +111,7 @@ function toggleSettings(open = setPanel.hidden || setPanel.classList.contains('c
 // the sun/moon button in the bar: one press flips light and dark (Settings still offers System)
 const modeBtn = document.getElementById('modeBtn');
 const syncModeBtn = () => { const d = isDark(); modeBtn.classList.toggle('dark', d); modeBtn.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); };
-modeBtn.addEventListener('click', (e) => { e.stopPropagation(); const m = isDark() ? 'light' : 'dark'; applyMode(m); store.set('lab-theme', m); track('mode', { mode: m, via: 'bar' }); syncModeBtn(); if (!setPanel.hidden) renderSettings(); });
+modeBtn.addEventListener('click', (e) => { e.stopPropagation(); const m = isDark() ? 'light' : 'dark'; revealMode(m, modeBtn); store.set('lab-theme', m); track('mode', { mode: m, via: 'bar' }); });
 themeHooks.push(syncModeBtn); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncModeBtn); syncModeBtn();
 // a click that comes from Enter or Space has detail 0: the sheet then appears without animating
 setBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSettings(setPanel.hidden, e.detail === 0); });
@@ -104,7 +121,7 @@ setPanel.addEventListener('click', (e) => {
   if (th) { const p = THEMES.find((x) => x.id === th.dataset.themeId); applyThemeChoice(p); store.set('lab-palette', p.id); track('theme', { id: p.id }); }
   if (s) {
     const [k, v] = s.dataset.set.split(':');
-    if (k === 'mode') { applyMode(v); store.set('lab-theme', v); track('mode', { mode: v }); }
+    if (k === 'mode') { revealMode(v, s); store.set('lab-theme', v); track('mode', { mode: v }); }
     if (k === 'exp' && (v === 'lite') !== LITE) { store.set('lab-mode', v); track('experience', { to: v }); location.reload(); return; }
     if (k === 'sound' && (v === 'on') !== Sound.on) { Sound.toggle(); track('sound', { on: Sound.on }); }
     if (k === 'lab') { store.set('lab-layout', v); track('lab_layout', { to: v }); if (onLabLayout) onLabLayout(v); }

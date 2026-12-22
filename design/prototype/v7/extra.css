@@ -89,6 +89,10 @@ body.lite.proj .hero, body.lite.proj main, body.lite.proj footer.status { displa
 @keyframes sheetout { to { opacity: 0; transform: scale(.98); } }
 #settings.instant { animation: none; }
 html.theming, html.theming *, html.theming *::before { transition: background-color var(--dur-3) ease, color var(--dur-3) ease, border-color var(--dur-3) ease, fill var(--dur-3) ease !important; }
+/* the light/dark circle (revealMode in settings.js) */
+html.theme-snap, html.theme-snap *, html.theme-snap *::before, html.theme-snap *::after { transition: none !important; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 #settings[hidden] { display: none; }
 @keyframes sheetin { from { opacity: 0; transform: scale(.96) translateY(-6px); } }
 .shd { display: flex; align-items: center; gap: 12px; } .shd h2 { margin: 0; flex: 1; font-size: var(--t3); font-weight: 600; letter-spacing: 0; }
@@ -220,6 +224,8 @@ body.grid-open .ringch .card { visibility: hidden; }
   }
   /* narrow phones: five header pills in 354px. The back pill shows only its arrow (its name stays "Back to the lab") */
   @media (max-width: 400px) { header.bar .pill { padding: 0 11px; white-space: nowrap; } #backBtn .bl { display: none; } }
+  /* a case study adds the back pill: Contact makes room for it, so Settings stays on screen */
+  @media (max-width: 460px) { body.proj header.bar a[href="#contact"] { display: none; } }
   @media (max-width: 520px) { #labbar { max-width: calc(100vw - 16px); } #labbar button { padding: 0 9px; } #labbar [data-bar="out"], #labbar [data-bar="in"] { display: none; } }
   #lpanel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 64vh; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform var(--dur-3) cubic-bezier(.23,1,.32,1), max-height var(--dur-3) cubic-bezier(.23,1,.32,1), visibility 0s linear var(--dur-3); }
   /* the compact sheet: number, name and one row of buttons, so the project above stays in view; a tap grows it */

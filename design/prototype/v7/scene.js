@@ -23,7 +23,7 @@ function applyTheme() { darkTheme = new THREE.Color(css('--bg')).getHSL({}).l < 
 // the world's palette: daylight for photo-matched scenes, a dim studio in dark mode
 // a theme change moves every world colour to its new value over about 240ms, in step with the page's cross-fade
 const tweens = new Map(); let looked = false;
-function toColor(c, hex) { if (looked && !reduced) tweens.set(c, new THREE.Color(hex)); else { c.set(hex); tweens.delete(c); } }
+function toColor(c, hex) { if (looked && !reduced && !revealing) tweens.set(c, new THREE.Color(hex)); else { c.set(hex); tweens.delete(c); } }
 function stepTweens(dt) { if (!tweens.size) return; const k = damp(14, dt); tweens.forEach((to, c) => { c.lerp(to, k); if (Math.abs(c.r - to.r) + Math.abs(c.g - to.g) + Math.abs(c.b - to.b) < 0.003) { c.copy(to); tweens.delete(c); } }); }
 const ROUTE_BLUE = new THREE.Color(0.16, 0.52, 1.0);
 // the scissor to the part of el that is on screen; false when none of it is

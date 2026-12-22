@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpLeft, Gamepad2, Menu, Moon, Sun, X } from "lucide-react";
 import Lenis from "lenis";
+import { revealTheme } from "@/lib/theme-reveal";
 
 // The lab is a static HTML rewrite and needs a full document navigation.
 const lab = "/";
@@ -27,9 +28,9 @@ function ThemeButton() {
     };
   }, []);
 
-  function toggle() {
+  function toggle(event) {
     const mode = dark ? "light" : "dark";
-    document.documentElement.dataset.labTheme = mode;
+    revealTheme(event.currentTarget, () => { document.documentElement.dataset.labTheme = mode; });
     try {
       localStorage.setItem("lab-theme", mode);
     } catch {

@@ -291,6 +291,11 @@ html {
     animation: none;
   }
 }
+/* The theme toggle's circle (src/lib/theme-reveal.js) */
+html.theme-snap, html.theme-snap *, html.theme-snap *::before, html.theme-snap *::after { transition: none !important; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
 /* Sheet and biro, from design/prototype/v7/settings.js. Keep legacy pages isolated. */
 .lab-page {
   color-scheme: light dark;

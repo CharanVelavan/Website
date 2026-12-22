@@ -2,8 +2,10 @@
 
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
+import { flushSync } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sun, Moon } from "lucide-react";
+import { revealTheme } from "@/lib/theme-reveal";
 
 export default function ThemeToggle() {
     const [mounted, setMounted] = useState(false);
@@ -18,7 +20,7 @@ export default function ThemeToggle() {
 
     return (
         <button
-            onClick={() => setTheme(isDark ? "light" : "dark")}
+            onClick={(e) => revealTheme(e.currentTarget, () => flushSync(() => setTheme(isDark ? "light" : "dark")))}
             className="relative p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 transition-all hover:scale-110"
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
         >

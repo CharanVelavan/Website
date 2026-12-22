@@ -1,7 +1,8 @@
 /* Meet Charan and the shared portrait */
 .cur { display: inline-block; width: .6em; height: 1.1em; margin-left: 1px; vertical-align: -.2em; background: #E8E8E8; animation: boot-cur 1s steps(1) infinite; }
 @keyframes boot-cur { 50% { opacity: 0; } }
-.intro { position: relative; z-index: 3; height: 100svh; pointer-events: none; }
+/* clip: DeskBot's button leaves past the right edge with it, which would widen the page on phones and push the header off */
+.intro { position: relative; z-index: 3; height: 100svh; pointer-events: none; overflow-x: clip; }
 .intro-pin {
   position: sticky; top: 0; height: 100svh; box-sizing: border-box;
   max-width: 1360px; margin: 0 auto;

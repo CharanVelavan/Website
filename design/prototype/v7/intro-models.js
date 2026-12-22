@@ -98,7 +98,7 @@ function poseIntroModel(model, drift, enter, t) {
   model.visible = alpha > 0.005;
   if (!model.visible) return;
   const d = model.userData, { spec } = d;
-  if (alpha !== d.alpha || (alpha < 1 && document.documentElement.classList.contains('theming'))) {
+  if (alpha !== d.alpha || (alpha < 1 && (revealing || document.documentElement.classList.contains('theming')))) {
     d.alpha = alpha;
     for (const part of d.parts) part.mesh.material = alpha === 1 ? part.material :
       Array.isArray(part.material) ? part.material.map((m) => introFadeMaterial(m, alpha)) : introFadeMaterial(part.material, alpha);
