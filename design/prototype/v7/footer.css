@@ -1,7 +1,7 @@
 /* The footer is a flip-dot sign (footer.js): the dots sit straight on the page ground, with Scout on top of them. */
 footer.status {
   display: block; overflow-x: clip; pointer-events: auto; background: var(--bg); color: var(--ink);
-  padding-block: clamp(16px, 2.2vw, 28px) max(20px, env(safe-area-inset-bottom, 0px));
+  padding-block: clamp(16px, 2.2vw, 28px) 0;
   padding-inline: max(5vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 /* one sheet, the terminal and the sign, that slides over the lab while the lab stays put and dims (frame.js) */
@@ -10,6 +10,8 @@ body:not(.lite) #contact { min-height: 100vh; min-height: 100svh; padding-block:
 #shade { position: fixed; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; }
 body.proj #shade, body.lite #shade { display: none; }
 body:not(.lite) footer.status { margin-top: -36px; border-radius: 36px 36px 0 0; box-shadow: 0 -16px 60px rgba(0,0,0,.22), inset 0 1px 0 var(--line); }
+/* the page ends on a calm ASCII sea (ascii.js), edge to edge */
+footer.status > #sea { display: block; width: 100vw; max-width: none; height: 104px; margin: 14px calc(50% - 50vw) 0; pointer-events: none; }
 body.lite footer.status { background: none; }
 footer.status > * { max-width: 1240px; margin-inline: auto; }
 .sign { position: relative; padding-top: 56px; }
@@ -97,4 +99,4 @@ body:not(.proj) header.bar.away:not(:focus-within) { transform: translateY(calc(
   .sign-form input { padding: 0 32px 0 13px; font-family: var(--font-body); } .sign-form button { width: 34px; }
   .sign-form button::before, .sign-form button::after { left: 6px; width: 21px; }
 }
-@media print { .sign, .foot-tools { display: none; } }
+@media print { #sea, .sign, .foot-tools { display: none; } }

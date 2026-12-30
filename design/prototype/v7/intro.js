@@ -125,6 +125,7 @@ function introFrame(rawDt) {
     poseIntroModel(model, drift, enter, t);
   }
   introButtons(pin);
+  FIELD.step(pin, q);
   if (stripTo(introEl)) renderIntro();
 }
 

@@ -136,6 +136,7 @@ function setupFooter() {
     for (const [c, k] of [['held', 'held'], ['air', 'air'], ['walking', 'walk']]) bot.classList.toggle(c, m === k);
   }
   function land(speed) {
+    splash(wrap.getBoundingClientRect().left + S.x + SIZE / 2);
     if (S.opening) { S.opening = false; ripple(cell(), 0, 14); show(resting, cell()); say('Go on, throw me.', 5000); }
     else ripple(cell(), 0, clamp(speed / 60, 5, 40));
     if (S.thrown && speed > 700) say(pick(['Again!', 'Nice arm.', 'Logged as a bug.', 'That one hurt.']));
@@ -286,6 +287,7 @@ function setupFooter() {
   footer.querySelector('.sign-form').addEventListener('submit', (e) => {
     e.preventDefault(); track('sign_flash');
     if (reduced || S.mode === 'off' || S.opening) return;
+    splash(canvas.getBoundingClientRect().left);
     const now = performance.now();
     for (let i = 0; i < turn.length; i++) { hotFrom[i] = now + (i % cols + Math.floor(i / cols) * 0.6) * 620 / cols; hotTo[i] = hotFrom[i] + 210; }
     if (S.mode !== 'held' && S.mode !== 'air') { S.vx = 0; S.vy = -560; setMode('air'); }
