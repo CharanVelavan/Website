@@ -1,0 +1,100 @@
+/* The footer is a flip-dot sign (footer.js): the dots sit straight on the page ground, with Scout on top of them. */
+footer.status {
+  display: block; overflow-x: clip; pointer-events: auto; background: var(--bg); color: var(--ink);
+  padding-block: clamp(16px, 2.2vw, 28px) max(20px, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(5vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+/* one sheet, the terminal and the sign, that slides over the lab while the lab stays put and dims (frame.js) */
+/* the terminal's chapter is one screen, so the sheet's rounded edge already shows under it */
+body:not(.lite) #contact { min-height: 100vh; min-height: 100svh; padding-block: 76px 84px; }
+#shade { position: fixed; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; }
+body.proj #shade, body.lite #shade { display: none; }
+body:not(.lite) footer.status { margin-top: -36px; border-radius: 36px 36px 0 0; box-shadow: 0 -16px 60px rgba(0,0,0,.22), inset 0 1px 0 var(--line); }
+body.lite footer.status { background: none; }
+footer.status > * { max-width: 1240px; margin-inline: auto; }
+.sign { position: relative; padding-top: 56px; }
+#sign { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+
+.fscout {
+  position: absolute; left: 0; top: 0; z-index: 1; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 9px;
+  background: none; color: #3057cb; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fscout::before { content: ""; position: absolute; inset: -6px; } /* easier to catch */
+.fscout.held { cursor: grabbing; }
+.fscout svg { display: block; width: 48px; height: 48px; overflow: visible; pointer-events: none; transform-origin: 50% 10%; }
+.fscout:is(.held, .air) .scout-arm { visibility: visible; }
+:root[data-theme="dark"] .fscout { --eye: #cff6ff; --glow: drop-shadow(0 0 1px #65bfff); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fscout { --eye: #cff6ff; --glow: drop-shadow(0 0 1px #65bfff); } }
+.fscout-says {
+  position: absolute; left: 0; top: 0; z-index: 1; width: max-content; padding: 6px 11px; border-radius: 10px;
+  background: var(--tile); color: var(--ink); font: 12px/1.35 var(--font-code); pointer-events: none;
+  opacity: 0; transition: opacity var(--dur-2) var(--ease-out);
+}
+.fscout-says.on { opacity: 1; }
+
+.foot-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; padding-top: clamp(24px, 3vw, 40px); }
+.foot-links nav { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2.2vw, 32px); }
+.foot-links nav + nav { color: var(--mute); }
+.foot-tools { display: flex; align-items: center; gap: 8px; width: min(100%, 392px); }
+footer.status a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.foot-row a { font-size: var(--t3); font-weight: 600; letter-spacing: -.015em; }
+/* typing on the sign is the loud one: the page's colours swapped, with a patch of the sign's own dots that never sits still */
+.sign-form { position: relative; flex: 1; min-width: 0; }
+.sign-form input {
+  width: 100%; height: 48px; box-sizing: border-box; padding: 0 76px 0 20px; border: 0; border-radius: 999px;
+  background: var(--inv); color: var(--invfg); caret-color: var(--ac); font: 600 15px var(--font-code); letter-spacing: -.01em;
+}
+.sign-form input::placeholder { color: inherit; opacity: 1; }
+.sign-form button {
+  position: absolute; right: 8px; top: 2px; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--invfg); cursor: pointer;
+}
+.sign-form button::before, .sign-form button::after {
+  content: ""; position: absolute; left: 7px; top: 8px; width: 42px; height: 28px;
+  background: radial-gradient(circle, currentColor 2.3px, transparent 2.8px) 0 0 / 7px 7px; opacity: .22;
+}
+.sign-form button::after { color: var(--ac); opacity: 1; mask: linear-gradient(105deg, transparent 32%, #000 45% 55%, transparent 68%) 50% 0 / 300% 100% no-repeat; }
+.tool {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--tile); color: var(--ink); cursor: pointer;
+}
+footer.status a.tool { display: grid; }
+#footMode .moon, #footMode.dark .sun { display: none; }
+#footMode.dark .moon { display: block; }
+.foot-end { display: flex; align-items: center; justify-content: space-between; gap: 0 20px; flex-wrap: wrap; padding-top: clamp(16px, 2.5vw, 32px); color: var(--sub); }
+
+/* the header steps aside once the terminal card slides up under it (footer.js) */
+body:not(.proj) header.bar.away:not(:focus-within) { transform: translateY(calc(-100% - env(safe-area-inset-top, 0px))); }
+
+@media (hover: hover) and (pointer: fine) { footer.status a:hover, .tool:hover { color: var(--acc); } }
+@media (max-width: 680px) {
+  body:not(.lite) footer.status { margin-top: -28px; border-radius: 28px 28px 0 0; }
+  .foot-links, .foot-tools { width: 100%; }
+  .foot-links nav { gap: 0 clamp(12px, 3.6vw, 20px); }
+  .sign-form input { padding: 0 60px 0 16px; font-size: 16px; letter-spacing: -.05em; } /* 16px: iOS zooms into anything smaller */
+  .sign-form button { right: 3px; }
+  .foot-row a { font-size: var(--t2); }
+  .foot-end .lockup { width: 100%; padding-block: 8px 2px; }
+}
+@media (max-width: 365px) { header.bar { gap: 2px; padding-inline: 8px; } header.bar .right { gap: 2px; } header.bar .pill { padding-inline: 7px; } }
+@media (prefers-reduced-motion: no-preference) {
+  header.bar { transition: transform var(--dur-3) var(--ease-out); }
+  footer.status a { transition: color var(--dur-2) ease, transform var(--dur-1) var(--ease-out); }
+  footer.status a:active { transform: scale(.97); }
+  .sign-form button { transition: transform var(--dur-1) var(--ease-out); }
+  .tool { transition: color var(--dur-2) ease, transform var(--dur-1) var(--ease-out); }
+  :is(.sign-form button, .tool):active { transform: scale(.95); }
+  .sign-form button::after { animation: dots-run 2.2s linear infinite; }
+  .sign-form:focus-within button::after { animation-duration: .9s; }
+  .fscout.walking .scout-foot { animation: stride 180ms steps(2) infinite; }
+  .fscout.walking .scout-foot + .scout-foot { animation-direction: reverse; }
+  .fscout.held .scout-foot { animation: stride 140ms steps(2) infinite; }
+  .fscout.held .scout-foot + .scout-foot { animation-direction: reverse; }
+}
+@keyframes dots-run { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+@media (max-width: 365px) {
+  .sign-form input { padding: 0 32px 0 13px; font-family: var(--font-body); } .sign-form button { width: 34px; }
+  .sign-form button::before, .sign-form button::after { left: 6px; width: 21px; }
+}
+@media print { .sign, .foot-tools { display: none; } }

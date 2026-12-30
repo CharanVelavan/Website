@@ -1,4 +1,4 @@
-/* Meet Charan and the shared portrait */
+/* Greeting and the shared portrait */
 .cur { display: inline-block; width: .6em; height: 1.1em; margin-left: 1px; vertical-align: -.2em; background: #E8E8E8; animation: boot-cur 1s steps(1) infinite; }
 @keyframes boot-cur { 50% { opacity: 0; } }
 /* clip: DeskBot's button leaves past the right edge with it, which would widen the page on phones and push the header off */
@@ -15,10 +15,33 @@
 .islide { grid-area: 1 / 1; align-self: center; }
 .iname, .ihead { margin: 0; font-weight: 600; line-height: .98; letter-spacing: -.035em; color: var(--ink); }
 .iname { font-size: clamp(44px, 5.6vw, 88px); }
-.iname em { font-style: normal; color: var(--ac); }
+.iname > * { display: inline-block; }
+.iname em { font-style: normal; color: var(--ac); white-space: nowrap; }
+.iname em::after {
+  content: ""; display: inline-block; width: .38em; height: .075em;
+  margin-left: .09em; background: currentColor;
+}
 .ihead { max-width: 12ch; font-size: clamp(36px, 4.2vw, 64px); }
-.isub { margin: 16px 0 0; font: 400 var(--t3)/1.35 var(--font-body); color: var(--ink); max-width: 27ch; }
-.icreds { margin: 12px 0 0; color: var(--sub); font-size: var(--t1); line-height: 1.5; }
+.isub { margin: 16px 0 0; font: 400 var(--t3)/1.35 var(--font-body); color: var(--ink); max-width: 27ch; text-wrap: balance; }
+.icreds {
+  display: grid; gap: 14px; margin: 26px 0 0; padding: 0; list-style: none;
+  color: var(--sub); font: 400 clamp(12px, 1vw, 14px)/1.4 var(--font-code);
+}
+.icreds li { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; }
+.icreds img { max-width: 100%; height: auto; }
+.icreds span { padding-left: 16px; border-left: 1px solid var(--line); }
+:root[data-theme="dark"] .icreds img { filter: brightness(0) invert(.92); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .icreds img { filter: brightness(0) invert(.92); }
+}
+@media (max-width: 1010px), (max-height: 500px) and (orientation: landscape) {
+  .icreds { gap: 10px; margin-top: 16px; font-size: 12px; }
+  .icreds li { grid-template-columns: 80px 1fr; gap: 8px; }
+  .icreds span { padding-left: 8px; letter-spacing: -.025em; }
+}
+@media (max-width: 334px), (min-width: 861px) and (max-width: 900px) {
+  .icreds li { grid-template-columns: 72px 1fr; }
+}
 .intro-photo, .intro-origin { margin: 0; width: min(39%, 320px, 36svh); aspect-ratio: 4 / 5; position: relative; border-radius: 24px; overflow: hidden; background: var(--tile); box-shadow: 0 24px 64px -18px rgba(17,17,17,.4); transform: perspective(1100px) rotateY(var(--ry, -8deg)) rotateX(var(--rx, 4deg)) scale(var(--ps, 1)); opacity: var(--po, 1); }
 .intro-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .intro-photo figcaption { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 999px; background: var(--solid); font: 600 12px var(--font-body); color: var(--ink); }
@@ -50,10 +73,9 @@
   .intro-photo, .intro-origin { width: min(43%, 230px, 27svh); border-radius: 16px; }
   .intro-copy { grid-area: 2 / 1; }
   .intro-foot { grid-area: 3 / 1; }
-  .iname { font-size: clamp(36px, 11vw, 52px); }
+  .iname { font-size: clamp(30px, 9.5vw, 52px); }
   .ihead { font-size: clamp(30px, 8vw, 42px); max-width: none; }
   .isub { margin-top: 9px; font-size: var(--t2); }
-  .icreds { margin-top: 8px; }
   .intro-models button span { bottom: 0; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -64,6 +86,7 @@
   .intro-copy { min-height: 104px; }
   .iname, .ihead { font-size: 30px; }
   .isub { max-width: none; }
+  .icreds { margin-top: 9px; gap: 4px; }
 }
 
 /* About: a sheet from the right on a wide screen, from the bottom on a phone */
@@ -117,18 +140,22 @@ body.lite .intro-models, body.lite .iscroll { display: none; }
   body.lite .intro-pin { grid-template-rows: auto auto auto; }
 }
 
-/* Each pin gets one viewport of travel. Without JS, Lite, and reduced motion use normal document flow. */
-body.playing .iname, body.playing .isub, body.playing .icreds, body.playing .intro-foot {
-  animation: meet-in 900ms var(--ease-out) both;
+@media (prefers-reduced-motion: no-preference) {
+  body.playing :where(.iname > *, .isub, .icreds li, .intro-foot) {
+    animation: meet-in var(--dur-5) var(--ease-out) both;
+  }
+  body.playing .iname em { animation-delay: 160ms; }
+  body.playing .iname em::after { animation: cursor-blink 1.1s ease-in-out 480ms infinite; }
+  body.playing .isub { animation-delay: 360ms; }
+  body.playing .icreds li:first-child { animation-delay: 1530ms; }
+  body.playing .icreds li:last-child { animation-delay: 1650ms; }
+  body.playing .intro-foot { animation-delay: 1760ms; }
 }
-body.playing .isub { animation-delay: 250ms; }
-body.playing .icreds { animation-delay: 440ms; }
-body.playing .intro-foot { animation-delay: 620ms; }
-@keyframes meet-in { from { opacity: 0; transform: translateY(24px); } }
+@keyframes cursor-blink { 50% { opacity: .12; } }
+@keyframes meet-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) {
   .cur { animation: none; }
   .intro-pin { position: relative; }
-  body.playing :is(.iname, .isub, .icreds, .intro-foot) { animation: none; }
 }
 body.lab-flow .intro { height: 200svh; margin-bottom: -100svh; }
 body.lab-flow .hero-pin { position: sticky; top: var(--pin-top, 0px); }

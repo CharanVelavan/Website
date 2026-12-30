@@ -31,7 +31,8 @@ const labSection = document.getElementById('lab');
 // the camera holds the lab overview through the intro, then follows the plinths, flight path and contact
 const stopsEl = document.getElementById('stops');
 let homeStops, RN;
-const contactEl = document.getElementById('contact');
+// the terminal's chapter, and the footer sheet that slides over the lab under it
+const contactEl = document.getElementById('contact'), sheetEl = document.getElementById('footer'), shadeEl = document.getElementById('shade');
 function updateHomeStops() {
   RN = layId === 'lab' ? TOUR.length : plinths.length;
   stopsEl.innerHTML = '<i></i>'.repeat(RN);
@@ -248,8 +249,9 @@ function homeFrame(dt, t, sp) {
   const ending = layId === 'lab' && Math.max(scrollP, sp) > RN + 0.06;
   labCardEl.classList.toggle('in', !beforeLab && !ending);
   labCardEl.classList.toggle('departed', ending);
-  const contact = contactCard.getBoundingClientRect();
-  contactCard.classList.toggle('in', contact.top < innerHeight * 0.94 && (layId !== 'lab' || sp > RN + 0.32));
+  contactCard.classList.toggle('in', contactCard.getBoundingClientRect().top < innerHeight * 0.94 && (layId !== 'lab' || sp > RN + 0.32));
+  // the room dims as the footer covers it
+  shadeEl.style.opacity = 0.32 * clamp01(1 - sheetEl.getBoundingClientRect().top / innerHeight);
   // on a phone the picture rises above the chapter card; during the lab tour the card is just its title, so it rises less
   // with a project's overview open the picture centres in the space above its sheet (under the header)
   const sheet = phone && document.body.classList.contains('lp-open') ? document.getElementById('lpanel').offsetHeight : 0;

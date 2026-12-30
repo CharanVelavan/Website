@@ -18,8 +18,8 @@
 </header>
 
 <script>
-// Start the opening before module imports and fonts settle. Only a real scroll stops it
-// (playOpening in intro.js), so a click, tap, key press or trackpad brush does not.
+// Start the opening before module imports and fonts settle. A real scroll
+// (playOpening in intro.js) or deliberately interacting with Scout pauses it.
 (() => {
   const page = document.body;
   if (location.hash || location.pathname.startsWith('/projects/') || scrollY ||
@@ -36,9 +36,34 @@
     </div>
     <div class="intro-copy">
       <div class="islide" data-s="0">
-        <h2 class="iname" id="introName">Meet <em>Charan.</em></h2>
-        <p class="isub">I build the whole system, from the board to the 5G link.</p>
-        <p class="icreds">M.E. Communication Systems at SSN<br>Embedded R&amp;D intern at Grundfos</p>
+        <h2 class="iname" id="introName"><span>Hi, I’m</span> <em>Charan.</em></h2>
+        <p class="isub">I build things. <span class="claim">I’m <s aria-hidden="true">pretty</s><strong> DAMN</strong> good at it.</span></p>
+        <div class="scout-home">
+          <div id="scout">
+            <button type="button" aria-label="Talk to Scout, my pixel robot" aria-describedby="scout-speech">
+              <svg viewBox="0 0 16 16" width="40" height="40" shape-rendering="crispEdges" aria-hidden="true">
+                <g class="scout-head">
+                  <path fill="#90aeff" d="M9 0h2v1H9zM3 4h10v1H3zM2 5h1v1H2zM13 5h1v1h-1z"/>
+                  <path fill="#5982f5" d="M9 1h2v1H9zM8 2h1v1H8zM7 3h1v1H7zM3 5h10v1H3zM2 6h1v5H2zM13 6h1v5h-1zM3 11h3v1H3zM10 11h3v1h-3zM7 12h2v1H7z"/>
+                  <path fill="currentColor" d="M1 7h1v3H1zM14 7h1v3h-1zM2 11h1v1H2zM13 11h1v1h-1zM3 12h4v1H3zM9 12h4v1H9z"/>
+                  <g class="scout-eyes">
+                    <path fill="currentColor" d="M5 7h2v3H5zM9 7h2v3H9z"/>
+                    <path fill="#5982f5" d="M5 9h2v1H5zM9 9h2v1H9z"/>
+                  </g>
+                </g>
+                <path fill="currentColor" d="M6 13h4v1H6z"/>
+                <path class="scout-foot" fill="#5982f5" d="M5 14h2v1H5z"/>
+                <path class="scout-foot" fill="#5982f5" d="M9 14h2v1H9z"/>
+                <path class="scout-arm" fill="#5982f5" d="M13 12h2v-2h1V8h1v3h-1v1h-1v1h-2z"/>
+              </svg>
+            </button>
+            <span id="scout-speech" role="status"></span>
+          </div>
+        </div>
+        <ul class="icreds">
+          <li><img src="img/lg-grundfos.svg" alt="Grundfos" width="96" height="14"><span>Embedded R&amp;D Intern</span></li>
+          <li><img src="img/lg-ssn.png" alt="SSN" width="49" height="21"><span>M.E. Communication Systems</span></li>
+        </ul>
       </div>
     </div>
     <div class="intro-models">
@@ -59,10 +84,10 @@
   <div class="hero-grid">
     <div class="aside">
       <div class="profile" id="profile"><img src="img/photo.webp" alt="Charan Velavan"><div class="id"><small>Open to work</small><strong class="lockup">Charan Velavan <span class="ta" lang="ta">சரண் வேலவன்</span></strong><span>Embedded &amp; Firmware Engineer · M.E., SSN</span></div></div>
-      <h1>From circuit board <em>to 5G link.</em></h1>
+      <h1>I build things. <em>I'm <i>DAMN</i> good at it.</em></h1>
       <!--@phone-top-->
       <!--@creds-->
-      <p class="lede">I design embedded systems end to end: hardware, firmware, on-device AI and the wireless link that connects them. Then I test them in the field.</p>
+      <p class="lede">I work on embedded systems, from designing circuits and writing firmware to building robots and experimenting with on-device AI.</p>
       <div class="stack" role="group" aria-label="Filter projects by layer of the stack" id="stack"></div>
       <div class="skills" id="skills" aria-live="polite"></div>
     </div>
@@ -75,6 +100,7 @@
       <div class="work-head">
         <h3>Selected work <span id="summary">10 projects across 5 layers of the stack</span></h3><small>Click a project to open it</small>
         <h2 class="phone-selected">Selected work</h2>
+        <div class="scout-dock"></div>
       </div>
       <div class="bento" id="bento"></div>
     </div>
@@ -119,7 +145,41 @@
     </div>
   </section>
 </main>
-<footer class="status"><span class="lockup">Charan Velavan <span class="ta" lang="ta">சரண் வேலவன்</span></span><span id="clock">Chennai · IST</span><span>Last updated Dec 2026</span></footer>
+<div id="shade" aria-hidden="true"></div>
+<footer class="status" id="footer" aria-label="Footer">
+  <div class="sign">
+    <canvas id="sign" aria-hidden="true"></canvas>
+    <button type="button" class="fscout" aria-label="Scout, the pixel robot. Press to talk, or drag to throw him."></button>
+    <span class="fscout-says" role="status"></span>
+  </div>
+  <div class="foot-row">
+    <div class="foot-links">
+      <nav aria-label="Pages">
+        <a href="#lab" data-say="The lab">Work</a>
+        <a href="/about#internships" data-say="Where I work">Experience</a>
+        <a href="/about#achievements" data-say="We won!">Awards</a>
+        <a href="/about#papers" data-say="Read me">Papers</a>
+        <a href="/about" data-say="Meet Charan">About</a>
+      </nav>
+      <nav aria-label="Contact and profiles">
+        <a href="mailto:{{email}}" data-say="Say hello">Email</a>
+        <a href="{{github}}" target="_blank" rel="noopener" data-say="See my code">GitHub</a>
+        <a href="{{linkedin}}" target="_blank" rel="noopener" data-say="Connect">LinkedIn</a>
+        <a href="/resume.pdf" target="_blank" rel="noopener" data-say="Hire me" data-track="cv">Résumé</a>
+      </nav>
+    </div>
+    <div class="foot-tools">
+    <form class="sign-form">
+      <label class="vh" for="signText">Type on the sign</label>
+      <input id="signText" type="text" maxlength="14" placeholder="Type on the sign" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <button type="submit" aria-label="Flash the sign"></button>
+    </form>
+    <a class="tool" id="footMail" href="mailto:{{email}}" aria-label="Email me" data-say="Email it"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14.5" rx="3"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></a>
+    <button class="tool" type="button" id="footMode" data-say="Lights off"><svg class="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg></button>
+    </div>
+  </div>
+  <div class="foot-end"><span class="lockup">© 2026 Charan Velavan <span class="ta" lang="ta">சரண் வேலவன்</span></span><span id="clock">Chennai · IST</span><a href="#intro" data-say="Going up">Back to top</a></div>
+</footer>
 
 <!-- a project: one view that is a case study at the top and a 3D bay once you scroll -->
 <div id="proj">

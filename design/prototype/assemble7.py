@@ -137,11 +137,13 @@ head = '''<meta charset="utf-8">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 '''
 body = R('body.html')
+for key in ('email', 'linkedin', 'github'):
+    body = body.replace('{{' + key + '}}', html.escape(PROFILE['person'][key]))
 for name, render in (('about', about), ('phone-top', phone_top), ('phone-employers', phone_employers), ('phone-recognition', phone_recognition)):
     mark = f'<!--@{name}-->'
     assert body.count(mark) == 1, mark
     body = body.replace(mark, render())
-out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + R('extra.css') + R('intro.css') + '@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {\n' + R('proj-phone.css') + '}\n</style>\n' + body + '''<script type="importmap">
+out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + R('extra.css') + R('intro.css') + R('scout.css') + R('footer.css') + '@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {\n' + R('proj-phone.css') + '}\n</style>\n' + body + '''<script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
@@ -149,6 +151,6 @@ out = head + '<style>\n' + switzer() + anek() + R('base.css') + R('proj.css') + 
 } }
 </script>
 <script type="module">
-''' + 'const DESKBOT_BOM = ' + R('../../../src/content/deskbot-bom.json').strip() + ';\n' + R('cases.js') + R('ui.js').replace('// ===================== Lite stops here', R('settings.js') + '\n// ===================== Lite stops here') + R('scene.js') + R('core3d.js') + R('ring.js') + R('layouts.js') + labmeta() + R('lab.js') + R('nav.js') + R('pilot.js') + R('drive.js') + R('deskbot.js') + R('hub.js') + R('bays-blender.js') + ''.join(R(b) for b in bays) + R('intro.js') + R('intro-models.js') + R('motion.js') + R('frame.js') + '</script>\n'
+''' + 'const DESKBOT_BOM = ' + R('../../../src/content/deskbot-bom.json').strip() + ';\n' + R('cases.js') + R('ui.js').replace('// ===================== Lite stops here', R('settings.js') + R('scout.js') + R('footer.js') + '\n// ===================== Lite stops here') + R('scene.js') + R('core3d.js') + R('ring.js') + R('layouts.js') + labmeta() + R('lab.js') + R('nav.js') + R('pilot.js') + R('drive.js') + R('deskbot.js') + R('hub.js') + R('bays-blender.js') + ''.join(R(b) for b in bays) + R('intro.js') + R('intro-models.js') + R('motion.js') + R('frame.js') + '</script>\n'
 open('../living-lab-v7.html', 'w').write(out)
 print(len(out), bays)

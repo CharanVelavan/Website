@@ -1,0 +1,89 @@
+/* Reserve the corrected line and Scout's landing spot even during playback. */
+.claim { display: block; }
+.claim s { display: inline-block; position: relative; color: var(--mute); text-decoration: none; }
+.claim s::after {
+  content: ""; position: absolute; inset: 61% -3% auto; height: 2px; background: var(--ac);
+  transform: rotate(-6deg); transform-origin: left;
+}
+.claim strong { display: inline-block; color: var(--ac); font-weight: 600; font-style: italic; padding-right: .1em; margin-right: -.1em; white-space: pre; vertical-align: bottom; overflow: hidden; }
+.scout-home { height: 44px; margin-top: 12px; }
+.scout-home + .icreds { margin-top: 18px; }
+#scout { position: relative; width: 44px; z-index: 2; }
+#scout button {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 9px; background: transparent; color: #3057cb;
+  cursor: pointer; pointer-events: auto; touch-action: manipulation;
+}
+#scout svg { overflow: visible; }
+.scout-head { transform-origin: 8px 13px; }
+.scout-eyes { transform-origin: 8px 9px; translate: var(--look-x, 0) var(--look-y, 0); }
+.scout-arm { visibility: hidden; transform-origin: 13px 12px; }
+#scout button:is(:hover, :focus-visible) .scout-arm { visibility: visible; }
+:root[data-theme="dark"] #scout { --eye: #cff6ff; --glow: drop-shadow(0 0 1px #65bfff); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #scout { --eye: #cff6ff; --glow: drop-shadow(0 0 1px #65bfff); }
+}
+.scout-eyes { color: var(--eye, inherit); filter: var(--glow, none); }
+#scout-speech {
+  position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  width: max-content; max-width: min(26ch, calc(100vw - 130px)); padding: 8px 11px;
+  font: 12px/1.35 var(--font-code); color: var(--ink); background: var(--tile);
+  border: 1px solid var(--line); border-radius: 10px; pointer-events: none;
+}
+#scout-speech:empty { display: none; }
+#scout-speech::before {
+  content: ""; position: absolute; left: -5px; top: calc(50% - 4px); width: 8px; height: 8px;
+  background: inherit; border: solid var(--line); border-width: 0 0 1px 1px; transform: rotate(45deg);
+}
+body.lab-flow .work-head { position: relative; padding-right: 54px; }
+.scout-dock { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+.scout-dock svg { width: 32px; height: 32px; }
+.scout-dock #scout-speech { left: auto; right: calc(100% + 10px); background: var(--solid); }
+.scout-dock #scout-speech::before { left: auto; right: -5px; transform: rotate(225deg); }
+#scout.charging .scout-head { transform: translateY(1px); }
+#scout.charging .scout-eyes { transform: scaleY(.32); translate: none; }
+#scout.charging .scout-arm { visibility: hidden; }
+#scout.charging::after {
+  content: "z Z"; position: absolute; top: -4px; right: -4px;
+  color: var(--ac); font: 600 10px var(--font-code); pointer-events: none;
+}
+.scout-dock #scout.charging #scout-speech { display: none; }
+
+@media (max-width: 860px), (max-height: 660px) {
+  .scout-home { margin-top: 5px; }
+  .scout-home + .icreds { margin-top: 10px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .claim { display: inline; }
+  .scout-home { position: absolute; right: 0; top: 0; margin: 0; }
+  .scout-home #scout-speech { left: auto; right: calc(100% + 8px); max-width: 20ch; }
+  .scout-home #scout-speech::before { left: auto; right: -5px; transform: rotate(225deg); }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 550px) {
+  .scout-home #scout-speech { top: -6px; transform: translateY(-100%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.playing .claim { animation: meet-in 360ms var(--ease-out) 600ms both; }
+  body.playing .claim s::after { animation: cross-out 170ms ease-out 1170ms backwards; }
+  body.playing .claim strong { animation: correction 300ms steps(4) 1330ms backwards; }
+  body.playing .scout-home #scout { animation: walk-in 660ms steps(10) 770ms backwards; }
+  body.playing .scout-home #scout .scout-eyes { animation: look-up 680ms steps(2) 1120ms; }
+  body.playing .scout-foot { animation: stride 180ms steps(2) 770ms 4; }
+  body.playing .scout-foot + .scout-foot { animation-direction: reverse; }
+  #scout-speech:not(:empty) { animation: speak 180ms var(--ease-out); }
+  #scout:not(.charging) .scout-eyes { animation: blink 4.8s steps(1) infinite; }
+  #scout button:is(:hover, :focus-visible) .scout-arm { animation: wave 340ms steps(3) 3; }
+  #scout.nodding .scout-head { animation: nod 280ms steps(3) 2; }
+  #scout.charging svg { animation: charge 2s ease-in-out infinite; }
+}
+@keyframes cross-out { from { transform: rotate(-6deg) scaleX(0); } }
+@keyframes correction { from { max-width: 0; } to { max-width: 3.5em; } }
+@keyframes walk-in { from { opacity: 0; transform: translateX(-45px); } 30% { opacity: 1; } }
+@keyframes look-up { 25%, 80% { translate: 1px -1px; } }
+@keyframes stride { from { transform: translateY(-1px); } to { transform: translateY(1px); } }
+@keyframes speak { from { opacity: 0; transform: translateY(-50%) scale(.93); } }
+@keyframes blink { 48%, 96% { transform: scaleY(.3); } 51%, 99% { transform: none; } }
+@keyframes wave { 50% { transform: rotate(36deg); } }
+@keyframes nod { 50% { transform: translateY(1px) scaleY(.88); } }
+@keyframes charge { 50% { opacity: .62; } }

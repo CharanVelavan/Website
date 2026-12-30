@@ -81,6 +81,7 @@ function portraitFrame(top, q) {
   heroPin.style.transform = arriving ? 'translateY(' + -top + 'px)' : '';
   hero.style.setProperty('--reveal', reveal);
   hero.style.setProperty('--caption', 1 - smoothstep(q, 0.05, 0.28));
+  dockScout(q >= 0.7);
   introEl.style.setProperty('--copy', 1 - smoothstep(q, 0.06, 0.34));
   if (introEl.inert !== (q > 0.3)) introEl.inert = q > 0.3;
   if (!arriving) {
