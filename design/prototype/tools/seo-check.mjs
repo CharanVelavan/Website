@@ -1,6 +1,7 @@
 // node design/prototype/tools/seo-check.mjs: checks the pages site7.py built, as a search engine sees them before any
-// script runs: each has its own title, canonical URL, absolute share image and valid JSON-LD, the home page carries the
-// achievements and experience text, and every case study page carries its case study. Exits 1 on the first failure list.
+// script runs: each has its own title, canonical URL, absolute share image and valid JSON-LD, the home page names the
+// employers, every case study page carries its case study, and the résumé is a PDF. `npm run build` runs it, and a
+// failure (exit 1) stops the build.
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -29,8 +30,8 @@ function page(file, path) {
 
 const home = page('public/lab.html', '/');
 for (const t of [...profile.person.credentials, ...profile.logos.map((l) => l.tip)]) check(home.includes(t), `home: "${t}" is not in the HTML`);
-for (const w of profile.highlights) check(home.includes(w.title), `home: achievement "${w.title}" is not in the HTML`);
-for (const j of profile.experience) { check(home.includes(j.company), `home: ${j.company} is not in the HTML`); for (const d of j.delivered) check(home.includes(d), `home: "${d.slice(0, 40)}…" is not in the HTML`); }
+// what was delivered at each job, and the achievements, are on /about (React), so the home page only names the employers
+for (const j of profile.experience) check(home.includes(j.company), `home: ${j.company} is not in the HTML`);
 // a case study link on the home page opens the case in place (ui.js) instead of reloading the whole lab
 const labHtml = read('public/lab.html');
 for (const m of labHtml.matchAll(/<a [^>]*href="\/projects\/([\w-]+)"[^>]*>/g)) if (slugs.includes(m[1])) check(/data-open="\w+"/.test(m[0]), `home: ${m[0]} has no data-open`);
@@ -38,9 +39,11 @@ const built = readdirSync(root + 'public/projects').filter((f) => f.endsWith('.h
 check(built.sort().join() === [...slugs].sort().join(), `projects: built ${built} but lab-cases.json lists ${slugs}`);
 for (const s of slugs) {
   const t = page(`public/projects/${s}.html`, `/projects/${s}`);
-  check(/Built .{20,} Result .{10,} My part/.test(t), `${s}: the case study text is not in the HTML`);
+  // DeskBot's page is laid out differently: My part, without Built and Result
+  check((s === 'deskbot' ? /My part .{20,}/ : /Built .{20,} Result .{10,} My part/).test(t), `${s}: the case study text is not in the HTML`);
   // the page's own heading names the case before any script runs
   check(/<div id="pcap"><h1>[^<]+<\/h1>/.test(read(`public/projects/${s}.html`)), `${s}: #pcap h1 is empty`);
 }
+check(readFileSync(root + 'public/resume.pdf').subarray(0, 5).toString() === '%PDF-', 'public/resume.pdf is missing or is not a PDF');
 if (fails.length) { console.error(fails.join('\n')); process.exit(1); }
 console.log(`ok: home + ${slugs.length} case study pages`);

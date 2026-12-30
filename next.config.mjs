@@ -27,6 +27,12 @@ const nextConfig = {
       // website-legacy branch.
       ...ACHIEVEMENT_PROJECTS.map((slug) => ({ source: `/projects/${slug}`, destination: `/achievements/${slug}`, permanent: true })),
       { source: "/projects", destination: "/", permanent: true },
+      // The short address for the résumé. Temporary, so it can become a page of its own later.
+      { source: "/cv", destination: "/resume.pdf", permanent: false },
+      // The older résumé pages are out of date; /about and the PDF replace them.
+      { source: "/resume/internships", destination: "/about#internships", permanent: true },
+      { source: "/resume/publications", destination: "/about#papers", permanent: true },
+      { source: "/resume/:path*", destination: "/about", permanent: true },
     ];
   },
   // The home page is the 3D lab: a static page that design/prototype/site7.py builds into public/ before every build

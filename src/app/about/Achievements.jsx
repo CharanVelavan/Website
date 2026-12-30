@@ -5,8 +5,7 @@ import { awards } from "@/lib/award-pages";
 import CountUp from "@/components/reactbits/CountUp";
 import profile from "@/content/profile.json";
 
-// The Journal of Optics PDF and v7/cases.js give the publication year and DOI.
-// The older profile lists the submission year and links to the lab.
+// The profile links the THz paper to the lab. Here it gets its published title and DOI.
 const papers = profile.more.filter((item) => item.kind === "Paper").map((item) =>
   item.url === "/projects/thz-bandpass-filter" ? {
     title: "Design and implementation of miniaturized dual-mode terahertz bandpass filter based on swastik slotted fractals",

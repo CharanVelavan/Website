@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "python3 design/prototype/site7.py && next dev",
-    "build": "python3 design/prototype/site7.py && next build",
+    "build": "python3 design/prototype/site7.py && node design/prototype/tools/seo-check.mjs && next build",
     "start": "next start",
     "lint": "eslint"
   },
