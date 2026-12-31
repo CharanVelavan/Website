@@ -10,9 +10,13 @@
   document.head.append(css);
 
   let loading, dialog;
-  const load = () => (loading ||= fetch('/cv/pages.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((data) => { data.pages.forEach((p) => { new Image().src = p.src; }); return data; })
+  // the page data is small and comes early; the pictures wait until someone is about to open the résumé
+  const load = () => (loading ||= fetch('/cv/pages.json', { signal: AbortSignal.timeout(6000) })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .catch((e) => { loading = null; throw e; }));
+  const warm = () => load().then((data) => data.pages.forEach((p) => { new Image().src = p.src; })).catch(() => {});
+  const early = () => setTimeout(() => load().catch(() => {}), 1500);
+  if (document.readyState === 'complete') early(); else addEventListener('load', early, { once: true });
 
   const icon = (d) => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const SCOUT = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><g class="cv-head">
@@ -234,12 +238,12 @@
     opening = true;
     try {
       const data = await load();
-      if (!css.sheet) await new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
+      if (!css.sheet) await new Promise((ok, no) => { css.onload = ok; css.onerror = no; setTimeout(no, 6000); });
       // the React pages keep their theme on .lab-page
       const host = document.querySelector('.lab-page') || document.body;
       if (!dialog?.isConnected) { dialog = build(data); host.append(dialog); }
       dialog.present(from);
-    } catch (e) { location.href = PDF; } finally { opening = false; }
+    } catch (e) { location.href = PDF; /* too slow or missing: the plain PDF */ } finally { opening = false; }
   };
 
   // While the viewer is open the page's shortcuts stay quiet; Enter, the arrows and Escape are the browser's own and still
@@ -247,7 +251,7 @@
   for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => { if (dialog?.open) e.stopImmediatePropagation(); }, true);
 
   const link = (e) => e.target.closest?.(LINKS);
-  for (const type of ['pointerover', 'focusin']) document.addEventListener(type, (e) => { if (link(e)) load().catch(() => {}); }, { passive: true });
+  for (const type of ['pointerover', 'focusin']) document.addEventListener(type, (e) => { if (link(e)) warm(); }, { passive: true });
   document.addEventListener('click', (e) => {
     const a = link(e);
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
