@@ -73,13 +73,16 @@
     const MAX = 3, clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), ease = (t) => 1 - (1 - t) ** 3;
     let zoom = 1, moving = 0, depth = 0;
     const layout = (z) => pages.style.setProperty('--z', z);
+    function hold(z) {
+      zoom = clamp(z, 1, MAX);
+      zoomOut.setAttribute('aria-disabled', zoom <= 1); zoomIn.setAttribute('aria-disabled', zoom >= MAX); // not disabled: that would drop the focus
+      layout(zoom);
+    }
     // Move to a zoom and a scroll position together. where() reads the position from the page laid out at the new zoom.
     function moveTo(z, where) {
       cancelAnimationFrame(moving);
       const z0 = +pages.style.getPropertyValue('--z') || 1, x0 = scroller.scrollLeft, y0 = scroller.scrollTop, start = performance.now();
-      zoom = clamp(z, 1, MAX);
-      zoomOut.setAttribute('aria-disabled', zoom <= 1); zoomIn.setAttribute('aria-disabled', zoom >= MAX); // not disabled: that would drop the focus
-      layout(zoom);
+      hold(z);
       const [x, y] = where().map((v, i) => clamp(v, 0, i ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth));
       const at = (t) => { layout(z0 + (zoom - z0) * t); scroller.scrollTo({ left: x0 + (x - x0) * t, top: y0 + (y - y0) * t, behavior: 'instant' }); };
       if (calm()) return at(1);
@@ -93,6 +96,33 @@
     }
     zoomOut.onclick = () => setZoom(zoom - 0.5);
     zoomIn.onclick = () => setZoom(zoom + 0.5);
+    // a pinch on the trackpad zooms the résumé, not the browser, and keeps the spot under the pointer where it is
+    let grip;
+    function pinch(z, x, y) {
+      cancelAnimationFrame(moving);
+      // hold on to the same spot for the whole pinch: near an edge the page cannot follow at first, and catches up later
+      if (!grip || grip.x !== x || grip.y !== y || performance.now() - grip.at > 300) {
+        const sheet = sheets.findLast((s) => s.getBoundingClientRect().top <= y) || sheets[0], a = sheet.getBoundingClientRect();
+        grip = { x, y, sheet, fx: (x - a.left) / a.width, fy: (y - a.top) / a.height };
+      }
+      grip.at = performance.now();
+      hold(z);
+      const b = grip.sheet.getBoundingClientRect();
+      scroller.scrollBy({ left: b.left + grip.fx * b.width - x, top: b.top + grip.fy * b.height - y, behavior: 'instant' });
+    }
+    // Chrome, Edge and Firefox send a pinch as a wheel turn with Ctrl held (so Ctrl and a mouse wheel zoom too)
+    el.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      if (e.target.closest('.cv-win')) pinch(zoom * Math.exp(-clamp(e.deltaY * (e.deltaMode ? 16 : 1), -30, 30) * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+    // Safari on a Mac has its own events for it; on touch screens the browser's own pinch stays
+    if (!navigator.maxTouchPoints) {
+      let from = 1;
+      el.addEventListener('gesturestart', (e) => { e.preventDefault(); from = zoom; });
+      el.addEventListener('gesturechange', (e) => { e.preventDefault(); if (e.target.closest('.cv-win')) pinch(from * e.scale, e.clientX, e.clientY); });
+      el.addEventListener('gestureend', (e) => e.preventDefault());
+    }
     // the same lines stay in view while the window changes size
     scroller.addEventListener('scroll', () => { if (!resizing) depth = scroller.scrollTop / scroller.scrollHeight; }, { passive: true });
     let resizing = 0;
@@ -182,8 +212,7 @@
       win.style.transition = 'none';
       setFull(false);
       el.showModal();
-      cancelAnimationFrame(moving); zoom = 1; depth = 0; layout(1);
-      zoomOut.setAttribute('aria-disabled', true); zoomIn.setAttribute('aria-disabled', false);
+      cancelAnimationFrame(moving); depth = 0; hold(1);
       scroller.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       const box = win.getBoundingClientRect();
       win.style.transition = '';
