@@ -52,7 +52,7 @@ const internships = [
     logo: "/images/intern/ssn/logo.png",
     role: "Research Intern",
     type: "Internship",
-    duration: "Jun 2024 – Aug 2024 · 3 mos",
+    duration: "May 2024 – Aug 2024 · 4 mos",
     location: "Chennai, Tamil Nadu, India · On-site",
     description: [
       "Designed a dual-mode bandpass filter using fractal-based Swastik slots on a square patch resonator for THz applications at 3.88 THz.",

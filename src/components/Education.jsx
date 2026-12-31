@@ -8,13 +8,13 @@ const education = [
     degree: "M.E. Communication Systems",
     duration: "2025 – Present",
     institute: "SSN College of Engineering",
-    score: "CGPA: 8.3",
+    score: "CGPA: 8.24",
   },
   {
     degree: "B.E. Electronics & Communication Engineering",
     duration: "2021 – 2025",
     institute: "St. Joseph's College of Engineering",
-    score: "CGPA: 8.24",
+    score: "CGPA: 7.69",
   },
   {
     degree: "12th Grade",

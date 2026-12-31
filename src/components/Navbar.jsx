@@ -13,7 +13,7 @@ const navItems = [
   { href: "/about", label: "About", section: null },
   { href: "/projects", label: "Projects", section: null }, // Always go to projects page
   { href: "/achievements", label: "Achievements", section: null }, // Always go to achievements page
-  { href: "/resume", label: "Experience", section: null },
+  { href: "/about#internships", label: "Experience", section: null },
   { href: "/#contact", label: "Contact", section: "contact" },
 ];
 

@@ -11,8 +11,8 @@ const TABS = [
   { id: "hero", label: "Home", icon: Home, path: "/" },
   { id: "work", label: "Projects", icon: Briefcase, path: "/projects" },
   { id: "achievements", label: "Awards", icon: Award, path: "/achievements" },
-  { id: "internships", label: "Experience", icon: Building2, path: "/#internships" },
-  { id: "resume", label: "Resume", icon: FileText, path: "/resume" },
+  { id: "internships", label: "Experience", icon: Building2, path: "/about#internships" },
+  { id: "resume", label: "Resume", icon: FileText, path: "/cv" },
   { id: "contact", label: "Contact", icon: Mail, path: "/#contact" },
 ];
 
@@ -34,11 +34,15 @@ export default function MobileTabBar() {
   const getIsActive = (tab) => {
     if (tab.path === "/") return pathname === "/" && activeSection === "hero";
     if (tab.path.startsWith("/#")) return pathname === "/" && activeSection === tab.id;
-    if (tab.path === "/resume") return pathname.startsWith("/resume");
+    if (tab.id === "resume") return false; // it opens the PDF
     return pathname.startsWith(tab.path);
   };
 
   const handleTabPress = (tab) => {
+    if (tab.id === "resume") {
+      window.open(tab.path, "_blank", "noopener");
+      return;
+    }
     if (tab.path.startsWith("/#") || tab.path === "/") {
       if (pathname === "/") {
         scrollManager.scrollToSection(tab.id);

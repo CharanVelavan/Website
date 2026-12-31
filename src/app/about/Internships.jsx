@@ -36,7 +36,7 @@ export default function Internships() {
               <p>{job.role}</p>
               <ul>
                 {job.delivered.map((line) => (
-                  <li key={line}>{job.id === "ssn" ? line.replace("; published in the Journal of Optics, 2024", ". Published in the Journal of Optics in 2025.") : line}</li>
+                  <li key={line}>{line}</li>
                 ))}
               </ul>
               {job.note && <small>{job.note}</small>}

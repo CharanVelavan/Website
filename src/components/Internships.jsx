@@ -105,7 +105,7 @@ export default function Internships() {
                       Research Intern (THz RF)
                     </p>
                     <p className="mb-2 sm:mb-4 text-[9px] sm:text-xs uppercase tracking-widest text-gray-500">
-                      May 2024 – Jul 2024
+                      May 2024 – Aug 2024
                     </p>
                     <ul className="hidden sm:block list-disc space-y-1 pl-5 text-sm text-gray-600 dark:text-gray-400">
                       <li>Fractal-based THz bandpass filter design</li>
