@@ -1,5 +1,5 @@
 /* Greeting and the shared portrait */
-.cur { display: inline-block; width: .6em; height: 1.1em; margin-left: 1px; vertical-align: -.2em; background: #E8E8E8; animation: boot-cur 1s steps(1) infinite; }
+.cur { display: inline-block; width: .6em; height: 1.1em; margin-left: 1px; vertical-align: -.2em; background: currentColor; animation: boot-cur 1s steps(1) infinite; }
 @keyframes boot-cur { 50% { opacity: 0; } }
 /* clip: DeskBot's button leaves past the right edge with it, which would widen the page on phones and push the header off */
 .intro { position: relative; z-index: 3; height: 100svh; pointer-events: none; overflow-x: clip; }
@@ -118,17 +118,15 @@
   .intro-photo { transform: none; }
   #about[open], #about::backdrop, .iscroll i, .intro-photo .dot { animation: none; }
 }
-/* the ending: the contact card is the boot terminal again (intro.js types it in) */
-#contact .card.endterm { background: #0E0E10; color: #E8E8E8; padding-top: 0; overflow: hidden; border: 0; box-shadow: 0 24px 80px rgba(0,0,0,.28); }
-.endterm .tbar { display: flex; align-items: center; gap: 7px; margin: 0 -22px 4px; padding: 12px 14px; background: #1A1A1D; font: 600 12px var(--font-body); color: #8F8F95; }
+/* the ending: the contact card is the boot terminal again (intro.js types it in), in the colours of the theme */
+#contact .card.endterm { background: var(--solid); color: var(--ink); padding-top: 0; overflow: hidden; border: 0; box-shadow: 0 24px 80px rgba(0,0,0,.28); }
+.endterm .tbar { display: flex; align-items: center; gap: 7px; margin: 0 -22px 4px; padding: 12px 14px; background: var(--tile); font: 600 12px var(--font-body); color: var(--mute); }
 .endterm .tbar i { width: 11px; height: 11px; border-radius: 50%; background: #3A3A3F; }
 .endterm .tbar i:first-child { background: #FF5F57; } .endterm .tbar i:nth-child(2) { background: #FEBC2E; } .endterm .tbar i:nth-child(3) { background: #28C840; }
 .endterm .tbar span { margin: 0 auto; transform: translateX(-24px); }
-.endterm .ascii { margin: 0 0 14px; min-height: 8.6em; font: clamp(9px, 2.6vw, 14px)/1.12 var(--font-code); white-space: pre; overflow-x: auto; color: #6F95FF; }
-.endterm .ascii b { color: #6F95FF; font-weight: 600; } .endterm .ascii i { color: #E8E8E8; font: 600 1.6em var(--font-body); }
-.endterm p, .endterm .note { color: #B8B8BE; } .endterm .email { color: #FFFFFF; }
-.endterm .btn:not(.primary) { background: #232327; color: #E8E8E8; }
-.endterm kbd { background: #232327; color: #E8E8E8; border-color: #3A3A3F; }
+.endterm .ascii { margin: 0 0 14px; min-height: 8.6em; font: clamp(9px, 2.6vw, 14px)/1.12 var(--font-code); white-space: pre; overflow-x: auto; color: var(--ac); }
+.endterm .ascii b { color: var(--ac); font-weight: 600; } .endterm .ascii i { color: var(--ink); font: 600 1.6em var(--font-body); }
+.endterm p, .endterm .note { color: var(--sub); } .endterm .email { color: var(--ink); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 body.lite .intro { height: auto; pointer-events: auto; }
 body.lite .intro-pin { position: static; height: auto; grid-template-rows: auto auto; }
