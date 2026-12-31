@@ -1,4 +1,4 @@
-// Changes the theme with one of the shuffled transitions (public/theme/transitions.js, loaded by SiteShell).
+// Changes the theme with the chosen transition, a circle by default (public/theme/transitions.js, loaded by SiteShell).
 // change must update the DOM synchronously.
 export function revealTheme(button, dark, change) {
   if (window.ThemeFX) window.ThemeFX.play(button, dark, change);

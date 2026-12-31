@@ -64,7 +64,7 @@ function applyMode(m) {
   if (m === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', m);
   syncThemeColor(); themeHooks.forEach((f) => f());
 }
-// light and dark: one of the shuffled transitions plays (public/theme/transitions.js, which the Next.js pages share). While
+// light and dark: the chosen transition plays, the circle by default (public/theme/transitions.js, which the Next.js pages share). While
 // it does, every colour jumps to its new value (toColor in scene.js too), so nothing is still fading in the new theme.
 function revealMode(m, button) {
   const next = m === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : m === 'dark';

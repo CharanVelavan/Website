@@ -112,7 +112,7 @@ html.theme-snap, html.theme-snap *, html.theme-snap *::before, html.theme-snap *
 .seg { display: flex; border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: var(--tile); }
 .seg button { flex: 1; min-height: 40px; font: 600 var(--t1) var(--font-body); border: 0; background: transparent; color: var(--ink); border-radius: 999px; padding: 0 14px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--inv); color: var(--invfg); }
-/* the theme transitions in Settings: a tile per transition, dimmed when it is out of the shuffle */
+/* the theme transitions in Settings: a tile per transition, ringed when it is chosen */
 .fxlist { border-radius: 14px; background: var(--tile); }
 .fxlist summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 14px; font-size: var(--t1); font-weight: 600; cursor: pointer; list-style: none; }
 .fxlist summary::-webkit-details-marker { display: none; }
@@ -120,15 +120,13 @@ html.theme-snap, html.theme-snap *, html.theme-snap *::before, html.theme-snap *
 .fxlist[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .fxcount { flex: 1; text-align: right; font-weight: 400; color: var(--mute); }
 .fxbox { padding: 0 12px 12px; }
-.fxbox h4 { margin: 14px 2px 8px; font-size: var(--t1); font-weight: 600; color: var(--mute); }
-.fxall { display: flex; gap: 8px; } .fxall .pill { min-height: 44px; }
+.fxall { display: flex; gap: 8px; margin-bottom: 14px; } .fxall .pill { min-height: 44px; }
 .fxgrid { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 12px; }
 .fxgrid button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: var(--t1)/1.25 var(--font-body); text-align: left; cursor: pointer; }
 .fxt { aspect-ratio: 8 / 5; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
-.fxn { display: block; padding: 6px 2px 0; }
-.fxgrid button[aria-pressed="true"] .fxt { box-shadow: 0 0 0 2px var(--ac); }
-.fxgrid button[aria-pressed="false"] { color: var(--mute); } .fxgrid button[aria-pressed="false"] .fxt { opacity: .4; }
-#settings section p a { color: var(--acc); }
+.fxn { display: block; padding: 6px 2px 0; } .fxn small { display: block; font-size: var(--t1); color: var(--mute); }
+.fxgrid button[aria-pressed="true"] .fxt { box-shadow: 0 0 0 3px var(--ac); }
+.fxgrid button[aria-pressed="true"] .fxn { font-weight: 600; } .fxn small { font-weight: 400; }
 @media (hover: hover) and (pointer: fine) { .theme:hover { background: color-mix(in srgb, var(--tile) 70%, var(--ink) 8%); } }
 @media (max-width: 520px) { #settings { top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; width: auto; max-height: 80dvh; transform-origin: bottom center; animation-name: sheetup; } }
 @keyframes sheetup { from { opacity: 0; transform: translateY(24px); } }
