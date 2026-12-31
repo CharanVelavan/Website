@@ -1,10 +1,17 @@
 /* The résumé viewer (viewer.js). Its colours are the page's own theme variables. */
 #cv-view {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  overflow: hidden; box-sizing: border-box; background: var(--tile); color: var(--ink);
+  overflow: hidden; box-sizing: border-box; background: rgb(8 10 16 / 62%); color: var(--ink);
   font: 400 15px/1.45 Switzer, system-ui, sans-serif;
 }
-#cv-view[open] { display: flex; flex-direction: column; }
+#cv-view::backdrop { background: none; }
+/* the preview; .full takes the whole window */
+.cv-win {
+  --w: min(720px, 100% - 48px); --h: min(1010px, 100% - 64px);
+  position: absolute; left: calc((100% - var(--w)) / 2); top: calc((100% - var(--h)) / 2); width: var(--w); height: var(--h);
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: var(--tile); box-shadow: 0 30px 90px rgb(0 0 0 / 40%);
+}
+.cv-win.full { --w: 100%; --h: 100%; border-radius: 0; }
 #cv-view * { box-sizing: border-box; }
 #cv-view [hidden] { display: none; }
 #cv-view :is(button, .cv-bar a, .cv-acts a) {
@@ -19,12 +26,15 @@
 
 .cv-bar {
   display: flex; align-items: center; gap: 8px; flex: none; background: var(--bg); border-bottom: 1px solid var(--line);
-  padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
 }
-.cv-bar b { margin-right: auto; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+.full .cv-bar { padding-top: calc(8px + env(safe-area-inset-top)); }
+.cv-shrink, .full .cv-grow { display: none; }
+.cv-grow, .full .cv-shrink { display: grid; }
+.cv-bar b { flex: 1; min-width: 0; overflow: hidden; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
 
 .cv-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.cv-pages { position: relative; display: grid; gap: 16px; margin: 0 auto; padding: 24px 0 190px; }
+.cv-pages { position: relative; display: grid; gap: 16px; width: calc(min(100% - 48px, 880px) * var(--z, 1)); margin: 0 auto; padding: 24px 0 190px; }
 .cv-page { position: relative; overflow: hidden; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 14%), 0 12px 40px rgb(0 0 0 / 10%); }
 .cv-page img { display: block; width: 100%; height: 100%; max-width: none; }
 .cv-page a { position: absolute; border-radius: 4px; }
@@ -59,15 +69,16 @@
 @media (max-width: 700px) {
   .cv-bar { gap: 6px; }
   .cv-bar .cv-main span { display: none; }
-  .cv-pages { padding-top: 8px; gap: 8px; }
+  .cv-pages { width: calc((100% - 16px) * var(--z, 1)); padding-top: 8px; gap: 8px; }
+  /* a sheet that comes up from the bottom */
+  .cv-win { --w: 100%; --h: 88%; top: calc(100% - var(--h)); border-radius: 20px 20px 0 0; }
   .cv-guide { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
   #cv-view button.cv-scout { width: 48px; height: 48px; }
   .cv-scout svg { width: 46px; height: 46px; }
   .cv-says { flex: 1; width: auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #cv-view[open] { animation: cv-in .24s cubic-bezier(.23,1,.32,1); }
+  .cv-win { transition: left .42s var(--cv-ease), top .42s var(--cv-ease), width .42s var(--cv-ease), height .42s var(--cv-ease), border-radius .42s var(--cv-ease); --cv-ease: cubic-bezier(.23,1,.32,1); }
   .cv-eyes { animation: cv-blink 4.8s steps(1) infinite; }
 }
-@keyframes cv-in { from { opacity: 0; } }
 @keyframes cv-blink { 48%, 96% { transform: scaleY(.3); } 51%, 99% { transform: none; } }
