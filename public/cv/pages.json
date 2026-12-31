@@ -1,0 +1,123 @@
+{
+ "pdf": "6a8aa49f09e17d0b1ab3da05f21d1a9720ae426c01c54d37e1f4ce5634d103a4",
+ "email": "mailto:charanvelavan12@gmail.com",
+ "pages": [
+  {
+   "src": "/cv/1-6a8aa49f.webp",
+   "width": 594.96,
+   "height": 841.92,
+   "text": "Charan Velavan\nEmbedded Systems · Computer Vision & Edge AI · Embedded Testing · Software\ncharanvelavan.com charanvelavan12@gmail.com +91 98841 14700\nCharan Velavan CharanVelavan\nEXPERTISE\nPython C C++ JS RPi\nOpenCV TF sklearn Swift Flutter\nFastAPI Node.js Linux Docker AWS\nGrafana Influx Workers MATLAB Git\nEMBEDDED & TOOLS\nRenesas RX65N STM32\nThreadX RTOS UART · I²C\nHIL Testing YOLO · TFLite\nGhidra · JADX CST Studio Suite\nEDUCATION\nM.E., Communication Systems\nSSN College of Engineering, Chennai\nCGPA 8.24 / 10\nB.E., Electronics & Communication\nSt. Joseph’s College of Engineering,\nChennai\nCGPA 7.69 / 10\nCERTIFICATIONS\n2025 Cisco Networking Basics\n2024 DADB: 5G Technology\n2023 Qualcomm: Cellular Comm. & 5G\n2023 Qualcomm: 5G Primer\nPROFILE\nM.E. Communication Systems student and Grundfos R&D intern who builds\nintegrated systems end to end, from RTOS firmware and hardware-in-the-loop\ntest rigs to computer-vision pipelines, ML diagnostics and the desktop, mobile and\ncloud software around them. Strong in Python and C/C++ across RX65N/ThreadX,\nSTM32, Raspberry Pi and Hailo.\nEXPERIENCE\nGrundfos Apr 2026 – Present\nEmbedded R&D / Non-Functional Testing Intern\nDeveloped MCU telemetry tooling for Renesas RX65N on ThreadX RTOS (see\nproject below).\nBuilt a hardware-in-the-loop HMI automation framework: STM32 relay\nactuation, Python test orchestration and OpenCV display verification.\nReliability-focused non-functional testing of embedded systems. Specifics\nunder NDA.\nZOHO Corporation Jan 2025 – Jun 2025\nIntern · ManageEngine Endpoint Central\nResolved software deployment issues and managed 3,000+ software titles for\nasset governance.\nSSN College of Engineering May 2024 – Aug 2024\nResearch Intern · THz RF\nDesigned a dual-mode fractal bandpass filter at 3.88 THz for medical imaging in\nCST Studio Suite; published in the Journal of Optics, 2025.\nTechphosis Mar 2024 – May 2024\n5G Intern\nImplemented 5G O-RAN (CU/DU) with open-source tools and USRP B210 SDR;\nanalyzed RAN and core logs to optimize latency.\nFEATURED PROJECT\nMCU Telemetry & Metrics Collector Grundfos · 2026\nBuilt an embedded SDK for Renesas RX65N MCUs that snapshots vital\nmetrics (CPU, memory, temperature) and transmits them over a custom\nprotocol.\nDeveloped a host-side worker that reads data over UART and RS485,\nverifies data integrity and writes to InfluxDB for Grafana dashboards.\nCreated a cross-platform Flutter desktop application with an integrated\nworker, local database with data retention and an AI chat assistant for\nmetrics analysis.\nApplied statistical anomaly flags (MAD, EWMA) to collected metrics for\nearly detection of abnormal device behavior.\nEmbedded C ThreadX",
+   "links": [
+    {
+     "url": "https://www.charanvelavan.com/",
+     "label": "charanvelavan.com",
+     "x": 0.2118,
+     "y": 0.0846,
+     "w": 0.1588,
+     "h": 0.016
+    },
+    {
+     "url": "mailto:charanvelavan12@gmail.com",
+     "label": "charanvelavan12@gmail.com",
+     "x": 0.3933,
+     "y": 0.0846,
+     "w": 0.2269,
+     "h": 0.016
+    },
+    {
+     "url": "tel:+919884114700",
+     "label": "+91 98841 14700",
+     "x": 0.6429,
+     "y": 0.0846,
+     "w": 0.1387,
+     "h": 0.016
+    },
+    {
+     "url": "https://www.linkedin.com/in/charan-velavan-65881424b/",
+     "label": "Charan Velavan",
+     "x": 0.2118,
+     "y": 0.106,
+     "w": 0.1349,
+     "h": 0.0169
+    },
+    {
+     "url": "https://github.com/CharanVelavan",
+     "label": "CharanVelavan",
+     "x": 0.3694,
+     "y": 0.106,
+     "w": 0.1311,
+     "h": 0.0169
+    }
+   ]
+  },
+  {
+   "src": "/cv/2-6a8aa49f.webp",
+   "width": 594.96,
+   "height": 841.92,
+   "text": "Charan Velavan charanvelavan12@gmail.com · +91 98841 14700\nENGINEERING PROJECTS\nHMI Test Automation & Validation Platform · Mechatronics · Computer Vision 2026\nBuilt automated HMI functional validation: camera-based OCR and image processing, custom hardware with an\nSTM32-driven relay for button presses, and a calibration UI with virtual button simulation.\nDesigned a modular Python backend that commands the STM32 over UART using a custom low-latency protocol.\nDesigned button-inspection and robotic touchscreen test rigs in Fusion 360; Python-automated CAD assembly, BOM\nand clearance checks.\nMulti-camera vision prototype (calibration, perspective correction, image fusion) and Three.js 3D assembly viewers.\nFusion 360 Three.js\nDeskies 2026\nDesktop Companion App · Personal\nNative macOS app in Swift (SwiftUI, SpriteKit) with a\nmodular architecture and 450+ automated tests.\nEnd-to-end encrypted Duo chat (X25519, ChaCha20-\nPoly1305) via a Cloudflare Workers relay.\nLeading a Windows/Linux port in Rust and Tauri with\na native transparent overlay.\nRyze Tello Firmware RE Ongoing\nEmbedded Security Research\nComparative forensics of Standard vs EDU firmware:\nMA2x containers, entropy, secure-boot.\nGhidra, JADX and DEX/smali analysis of firmware and\napp protocols.\nInvestigating undocumented telemetry and\ndownward IR sensor interfaces.\nGhidra JADX\nBird’s AI GitHub ↗ Nokia · Oct 2024\n5G Search-and-Rescue Drone\nReal-time YOLO person detection on Raspberry Pi 5 +\nHailo, finding survivors from 50 m under tree cover;\nintegrated with commercial 5G radio at Nokia.\nYOLO\nEmotion Monitoring GitHub ↗ Nov 2023\nAICTE · ARM India · STMicroelectronics\nCustom DNN deployed with TensorFlow Lite on\nSTM32MP135F-DK for real-time emotion inference.\nSTM32\nNephele · Community Robot AWS · Sep 2024\nSwarm-coordinated robot with Llama 2 conversation, AWS Rekognition face recognition and serverless Lambda APIs for\nattendance and campus tours.\nPUBLICATIONS\nIEEE ICOEI 2025\n5G and Edge Computing Enabled Search and Rescue Drones\nJOURNAL OF OPTICS · 2025\nDual-Mode Fractal Bandpass Filter for 3.88 THz Medical\nImaging\n7.99 × 7.99 μm², 1.637 dB insertion loss, >38 dB return loss.\nView paper ↗\nAWARDS & LEADERSHIP\n2nd Place, ITU Buildathon 4.0, RPi 5 UAV network\nswitching\nWinner, AICTE Inventors Challenge 2023 (ARM · ST)\nWinner, Nokia 5G Use Case Deployment Ideathon\nDesign Mentor, Smart India Hackathon 2024\nTeam Lead & Finalist, SIH 2023 & 2022\nToastmasters: Club President (2026), VP Public Relations\n(2023), Area F4 winner",
+   "links": [
+    {
+     "url": "https://github.com/CharanVelavan/Bird-s-AI",
+     "label": "GitHub ↗",
+     "x": 0.1361,
+     "y": 0.5381,
+     "w": 0.0605,
+     "h": 0.0134
+    },
+    {
+     "url": "https://github.com/Akshay-b2369/emotionDetection",
+     "label": "GitHub ↗",
+     "x": 0.6933,
+     "y": 0.5381,
+     "w": 0.0605,
+     "h": 0.0134
+    },
+    {
+     "url": "https://drive.google.com/drive/folders/1PPlzI6TFg__JKcmDGB_aF-a2NkSaBIo6",
+     "label": "View paper ↗",
+     "x": 0.0479,
+     "y": 0.9389,
+     "w": 0.0971,
+     "h": 0.0151
+    }
+   ]
+  }
+ ],
+ "spots": {
+  "work": {
+   "page": 0,
+   "x": 0.335,
+   "y": 0.2996,
+   "w": 0.635,
+   "h": 0.1554
+  },
+  "featured": {
+   "page": 0,
+   "x": 0.335,
+   "y": 0.6942,
+   "w": 0.635,
+   "h": 0.2938
+  },
+  "projects": {
+   "page": 1,
+   "x": 0.03,
+   "y": 0.0644,
+   "w": 0.94,
+   "h": 0.7327
+  },
+  "awards": {
+   "page": 1,
+   "x": 0.03,
+   "y": 0.7931,
+   "w": 0.94,
+   "h": 0.1949
+  },
+  "contact": {
+   "page": 0,
+   "x": 0.03,
+   "y": 0.01,
+   "w": 0.94,
+   "h": 0.115
+  }
+ }
+}

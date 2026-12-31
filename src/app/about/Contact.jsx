@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUp, ArrowUpRight, Copy, Check, Download } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Copy, Check, FileText } from "lucide-react";
 import BlurText from "@/components/reactbits/BlurText";
 import AsciiChip from "./AsciiChip";
 import "./contact.css";
@@ -48,7 +48,7 @@ export default function Contact({ person }) {
             </span>
           </button>
           <a href="/resume.pdf" target="_blank" rel="noopener" {...magnet}>
-            <span>Download CV <Download size={18} aria-hidden /></span>
+            <span>View CV <FileText size={18} aria-hidden /></span>
           </a>
         </div>
         <small role="status">{status}</small>

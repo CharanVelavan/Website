@@ -171,7 +171,7 @@ const CMDS = {
   whoami: () => 'Charan Velavan, embedded and firmware engineer. M.E. Communication Systems, SSN.',
   ls: () => PROJECTS.map((p) => `${p.name.padEnd(24)} ${p.tags}`).join('\n'),
   stack: () => LAYERS.map(([, n, t]) => `${n.padEnd(22)} ${t}`).join('\n'),
-  cv: () => { open(CV_URL, '_blank', 'noopener'); return CV_URL; },
+  cv: () => { if (window.openResume) window.openResume(); else open(CV_URL, '_blank', 'noopener'); return CV_URL; },
   stats: () => { let a = []; try { a = JSON.parse(store.get('lab-events') || '[]'); } catch (e) {} const c = {}; a.forEach((e) => { const k = e.name + (e.id ? ' · ' + e.id : ''); c[k] = (c[k] || 0) + 1; }); return a.length ? 'this browser’s events:\n' + Object.entries(c).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${String(v).padStart(4)}  ${k}`).join('\n') : 'no events yet'; },
   contact: () => 'Charanvelavan12@gmail.com',
   clear: () => { termOut.textContent = ''; return null; },

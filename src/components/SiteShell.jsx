@@ -35,6 +35,8 @@ function LabShell({ children }) {
       <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,600&display=swap" precedence="default" />
       <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(${readLabTheme.toString()})()` }} />
       {children}
+      {/* opens the résumé inside the page (public/cv/) */}
+      <script async src="/cv/viewer.js" />
     </div>
   );
 }

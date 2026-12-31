@@ -82,7 +82,7 @@ All content is data-driven — no UI changes are needed to add entries.
 
 - **Add a project** — append an object with a unique `slug` to `src/lib/projects.js`. Place images in `public/images/projects/`.
 - **Add an achievement** — append to `src/lib/achievements.js`. Place images in `public/images/achievements/`.
-- **Resume assets** — update `public/resume.pdf` to refresh the downloadable resume.
+- **Resume assets** — replace `public/resume.pdf`, then run `uv run design/prototype/tools/resume-pages.py` to refresh the pages the résumé viewer shows (`public/cv/`). The build stops if they do not match.
 
 ---
 

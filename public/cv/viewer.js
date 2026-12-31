@@ -1,0 +1,173 @@
+// The résumé viewer, shared by the lab and the React pages. It opens on any plain click on a link to /resume.pdf; without
+// JavaScript, or with a modifier key, the link still opens the PDF. design/prototype/tools/resume-pages.py makes the page
+// pictures, the link areas and the spots Scout points at from public/resume.pdf.
+(() => {
+  if (window.openResume) return;
+  const PDF = '/resume.pdf', LINKS = 'a[href$="/resume.pdf"]:not([data-pdf])';
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/cv/viewer.css' });
+  document.head.append(css);
+
+  let loading, dialog;
+  const load = () => (loading ||= fetch('/cv/pages.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((data) => { data.pages.forEach((p) => { new Image().src = p.src; }); return data; })
+    .catch((e) => { loading = null; throw e; }));
+
+  const icon = (d) => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const SCOUT = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><g class="cv-head">
+    <path fill="#90aeff" d="M9 0h2v1H9zM3 4h10v1H3zM2 5h1v1H2zM13 5h1v1h-1z"/>
+    <path fill="#5982f5" d="M9 1h2v1H9zM8 2h1v1H8zM7 3h1v1H7zM3 5h10v1H3zM2 6h1v5H2zM13 6h1v5h-1zM3 11h3v1H3zM10 11h3v1h-3zM7 12h2v1H7z"/>
+    <path fill="currentColor" d="M1 7h1v3H1zM14 7h1v3h-1zM2 11h1v1H2zM13 11h1v1h-1zM3 12h4v1H3zM9 12h4v1H9z"/>
+    <g class="cv-eyes"><path fill="currentColor" d="M5 7h2v3H5zM9 7h2v3H9z"/><path fill="#5982f5" d="M5 9h2v1H5zM9 9h2v1H9z"/></g></g>
+    <path fill="currentColor" d="M6 13h4v1H6z"/><path fill="#5982f5" d="M5 14h2v1H5zM9 14h2v1H9z"/></svg>`;
+
+  // what Scout says, and the part of the résumé he points at
+  const TOUR = [
+    ['work', 'He’s at Grundfos right now, building firmware tools and test rigs. The rest is under NDA.'],
+    ['featured', 'This is the big one. A chip reports how it’s doing, and he built every step up to the dashboard.'],
+    ['projects', 'Drones, robots, a desktop pet. He doesn’t sit still.'],
+    ['awards', 'Two papers and a shelf of awards. I’d like some credit.'],
+    ['contact', 'He’s open to embedded, firmware and wireless roles. Say hello?']
+  ];
+
+  function build(data) {
+    const el = document.createElement('dialog');
+    el.id = 'cv-view';
+    el.setAttribute('aria-label', 'Résumé');
+    el.innerHTML = `<div class="cv-bar"><b>Résumé</b>
+        <button type="button" data-cv="out" aria-label="Zoom out">${icon('M5 12h14')}</button>
+        <button type="button" data-cv="in" aria-label="Zoom in">${icon('M5 12h14M12 5v14')}</button>
+        <a class="cv-main" href="${PDF}" download="Charan-Velavan-Resume.pdf" data-pdf aria-label="Download the résumé">${icon('M12 4v11m-5-5 5 5 5-5M5 20h14')}<span>Download</span></a>
+        <button type="button" data-cv="close" aria-label="Close the résumé">${icon('M6 6l12 12M18 6 6 18')}</button></div>
+      <div class="cv-scroll" tabindex="0" role="group" aria-label="Résumé pages"><div class="cv-pages"></div></div>
+      <div class="cv-guide"><button type="button" class="cv-scout" aria-label="Scout, the pixel robot. Press for a tour of the résumé.">${SCOUT}</button>
+        <div class="cv-says"><p role="status"></p><div class="cv-acts"></div></div></div>`;
+    const scroller = el.querySelector('.cv-scroll'), pages = el.querySelector('.cv-pages');
+    const guide = el.querySelector('.cv-guide'), bot = el.querySelector('.cv-scout'), says = el.querySelector('.cv-says');
+    const line = says.querySelector('p'), acts = says.querySelector('.cv-acts');
+    const zoomOut = el.querySelector('[data-cv="out"]'), zoomIn = el.querySelector('[data-cv="in"]');
+    const place = (node, b) => { for (const [k, v] of [['left', b.x], ['top', b.y], ['width', b.w], ['height', b.h]]) node.style[k] = v * 100 + '%'; };
+
+    const sheets = data.pages.map((p, i) => {
+      const sheet = document.createElement('div');
+      sheet.className = 'cv-page';
+      sheet.style.aspectRatio = `${p.width} / ${p.height}`;
+      const img = Object.assign(new Image(), { src: p.src, alt: `Résumé, page ${i + 1} of ${data.pages.length}`, draggable: false });
+      const text = Object.assign(document.createElement('div'), { className: 'cv-text', textContent: p.text });
+      sheet.append(img, text);
+      for (const l of p.links) {
+        const a = Object.assign(document.createElement('a'), { href: l.url });
+        a.setAttribute('aria-label', l.label);
+        if (/^http/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+        place(a, l); sheet.append(a);
+      }
+      pages.append(sheet);
+      return sheet;
+    });
+    const spot = Object.assign(document.createElement('div'), { className: 'cv-spot' });
+
+    // ---------- zoom: 1 fits the page to the window ----------
+    const MAX = 3;
+    let zoom = 1;
+    const fit = () => Math.min(scroller.clientWidth - (scroller.clientWidth < 700 ? 16 : 48), 880);
+    function setZoom(z, keep = true) {
+      const cx = (scroller.scrollLeft + scroller.clientWidth / 2) / scroller.scrollWidth, cy = (scroller.scrollTop + scroller.clientHeight / 2) / scroller.scrollHeight;
+      zoom = Math.min(MAX, Math.max(1, z));
+      pages.style.width = fit() * zoom + 'px';
+      // aria-disabled, not disabled: a disabled button would drop the focus out of the dialog
+      zoomOut.setAttribute('aria-disabled', zoom <= 1); zoomIn.setAttribute('aria-disabled', zoom >= MAX);
+      if (keep) scroller.scrollTo({ left: cx * scroller.scrollWidth - scroller.clientWidth / 2, top: cy * scroller.scrollHeight - scroller.clientHeight / 2, behavior: 'instant' });
+    }
+    zoomOut.onclick = () => setZoom(zoom - 0.5);
+    zoomIn.onclick = () => setZoom(zoom + 0.5);
+    addEventListener('resize', () => { if (el.open) setZoom(zoom); });
+
+    // ---------- Scout ----------
+    let step = -1;
+    function say(text, buttons = []) {
+      line.textContent = text;
+      acts.replaceChildren(...buttons.map(([label, act, main]) => {
+        const b = document.createElement(typeof act === 'string' ? 'a' : 'button');
+        if (typeof act === 'string') b.href = act; else { b.type = 'button'; b.onclick = act; }
+        if (main) b.className = 'cv-main';
+        b.textContent = label;
+        return b;
+      }));
+      says.hidden = !text;
+      if (!text || calm()) return;
+      says.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      bot.querySelector('.cv-head').animate([{ transform: 'none' }, { transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 280, iterations: 2, easing: 'steps(3)' });
+    }
+    function point(name) {
+      const s = data.spots[name], sheet = sheets[s.page];
+      const small = scroller.clientWidth < 700;
+      setZoom(small ? Math.min(2.4, scroller.clientWidth * 0.95 / (s.w * fit())) : 1, false);
+      sheet.append(spot); place(spot, s);
+      const left = sheet.offsetLeft + (s.x + s.w / 2) * sheet.offsetWidth - scroller.clientWidth / 2;
+      scroller.scrollTo({ left, top: sheet.offsetTop + s.y * sheet.offsetHeight - 20, behavior: calm() ? 'instant' : 'smooth' });
+    }
+    function go(n) {
+      step = n;
+      const [name, text] = TOUR[n], last = n === TOUR.length - 1;
+      point(name);
+      say(text, last ? [['Email him', data.email, true], ['Done', rest]] : [['Next', () => go(n + 1), true], ['Stop', rest]]);
+      // the buttons were replaced: keep keyboard users in the tour
+      acts.firstChild.focus({ preventScroll: true });
+    }
+    function rest() { step = -1; spot.remove(); say(''); setZoom(1); bot.focus({ preventScroll: true }); }
+    const offer = () => say('Hi, I’m Scout. Want the quick tour?', [['Show me', () => go(0), true], ['No thanks', rest]]);
+    bot.onclick = () => { if (step >= 0) go((step + 1) % TOUR.length); else if (says.hidden) offer(); else go(0); };
+
+    // he hops over from wherever he is standing on the page, or in from the side
+    function arrive() {
+      says.hidden = true;
+      const from = [...document.querySelectorAll('.fscout, #scout button')].map((b) => b.getBoundingClientRect())
+        .find((r) => r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth);
+      if (calm()) return offer();
+      const to = bot.getBoundingClientRect(), x = from ? from.left - to.left : -to.right - 20, y = from ? from.top - to.top : 0;
+      bot.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: `translate(${x * 0.45}px, ${Math.min(y, 0) - 70}px)`, offset: 0.5 }, { transform: 'none' }],
+        { duration: 620, delay: 160, fill: 'backwards', easing: 'ease-in-out' }).finished.then(() => { if (el.open && says.hidden) offer(); }, () => {});
+    }
+
+    // ---------- the page behind stays still ----------
+    for (const type of ['touchstart', 'touchmove', 'pointerdown', 'pointermove']) el.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener('wheel', (e) => { e.stopPropagation(); if (!e.target.closest('.cv-scroll')) e.preventDefault(); }, { passive: false });
+    el.querySelector('[data-cv="close"]').onclick = () => el.close();
+    el.addEventListener('close', () => { step = -1; spot.remove(); });
+
+    el.show_ = () => {
+      el.showModal();
+      setZoom(1, false);
+      scroller.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      scroller.focus({ preventScroll: true });
+      arrive();
+    };
+    return el;
+  }
+
+  let opening = false;
+  window.openResume = async () => {
+    if (opening || dialog?.open) return;
+    opening = true;
+    try {
+      const data = await load();
+      if (!css.sheet) await new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
+      // the React pages keep their theme on .lab-page
+      const host = document.querySelector('.lab-page') || document.body;
+      if (!dialog?.isConnected) { dialog = build(data); host.append(dialog); }
+      dialog.show_();
+    } catch (e) { location.href = PDF; } finally { opening = false; }
+  };
+
+  // While the viewer is open the page's shortcuts stay quiet; Enter, the arrows and Escape are the browser's own and still
+  // work. The lab catches some keys on the window as they come in, so this has to be added first: this file loads first.
+  for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => { if (dialog?.open) e.stopImmediatePropagation(); }, true);
+
+  const link = (e) => e.target.closest?.(LINKS);
+  for (const type of ['pointerover', 'focusin']) document.addEventListener(type, (e) => { if (link(e)) load().catch(() => {}); }, { passive: true });
+  document.addEventListener('click', (e) => {
+    if (!link(e) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.openResume();
+  });
+})();

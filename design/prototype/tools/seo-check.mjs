@@ -2,7 +2,8 @@
 // script runs: each has its own title, canonical URL, absolute share image and valid JSON-LD, the home page names the
 // employers, every case study page carries its case study, and the résumé is a PDF. `npm run build` runs it, and a
 // failure (exit 1) stops the build.
-import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -45,5 +46,9 @@ for (const s of slugs) {
   check(/<div id="pcap"><h1>[^<]+<\/h1>/.test(read(`public/projects/${s}.html`)), `${s}: #pcap h1 is empty`);
 }
 check(readFileSync(root + 'public/resume.pdf').subarray(0, 5).toString() === '%PDF-', 'public/resume.pdf is missing or is not a PDF');
+// the résumé viewer shows pictures of the PDF's pages: they must be made from this PDF
+const cv = JSON.parse(read('public/cv/pages.json'));
+check(cv.pdf === createHash('sha256').update(readFileSync(root + 'public/resume.pdf')).digest('hex'), 'public/cv is out of date: run `uv run design/prototype/tools/resume-pages.py`');
+for (const p of cv.pages) check(existsSync(root + 'public' + p.src), `${p.src} is missing`);
 if (fails.length) { console.error(fails.join('\n')); process.exit(1); }
 console.log(`ok: home + ${slugs.length} case study pages`);
