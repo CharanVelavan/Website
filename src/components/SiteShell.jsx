@@ -37,6 +37,7 @@ function LabShell({ children }) {
       {children}
       {/* opens the résumé inside the page (public/cv/) */}
       <script async src="/cv/viewer.js" />
+      <script async src="/theme/transitions.js" />
     </div>
   );
 }
@@ -51,6 +52,7 @@ export default function SiteShell({ children }) {
       <Navbar />
       <MobileTabBar />
       {children}
+      <script async src="/theme/transitions.js" />
     </ThemeProvider>
   );
 }

@@ -89,7 +89,7 @@ def page(path, title, desc, image, ld, lite='', cap=None):
         assert b.count(pc) == 1, pc
         b = b.replace(pc, f'<div id="pcap"><h1>{e(cap["name"])}</h1><span class="sb">{e(cap["sub"])}</span><span class="tg">{e(cap["tg"])}</span></div>')
     return absolute('<!doctype html><html lang="en"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-                    + head + meta + '<style>[hidden]{display:none!important}</style>\n<script defer src="/cv/viewer.js"></script>\n</head><body>\n' + b + '</body></html>\n')
+                    + head + meta + '<style>[hidden]{display:none!important}</style>\n<script defer src="/cv/viewer.js"></script>\n<script defer src="/theme/transitions.js"></script>\n</head><body>\n' + b + '</body></html>\n')
 
 desc = 'Charan Velavan, embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Ten projects in an interactive 3D lab.'
 home_ld = {'@context': 'https://schema.org', '@graph': [

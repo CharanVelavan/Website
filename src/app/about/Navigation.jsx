@@ -30,7 +30,7 @@ function ThemeButton() {
 
   function toggle(event) {
     const mode = dark ? "light" : "dark";
-    revealTheme(event.currentTarget, () => { document.documentElement.dataset.labTheme = mode; });
+    revealTheme(event.currentTarget, !dark, () => { document.documentElement.dataset.labTheme = mode; });
     try {
       localStorage.setItem("lab-theme", mode);
     } catch {
