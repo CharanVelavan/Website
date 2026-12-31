@@ -61,6 +61,7 @@ function About() {
 export default function AboutPage() {
   return (
     <div className="bio">
+      <script async src="/count.js" />
       <a className="bio-skip" href="#about">Skip to content</a>
       <Navigation />
       <main className="bio-width">

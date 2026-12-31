@@ -96,7 +96,8 @@ home_ld = {'@context': 'https://schema.org', '@graph': [
     {'@type': 'ProfilePage', '@id': f'{SITE}/#page', 'url': f'{SITE}/', 'name': 'Charan Velavan', 'mainEntity': {'@id': PERSON['@id']}},
     PERSON,
     {'@type': 'WebSite', '@id': f'{SITE}/#website', 'url': f'{SITE}/', 'name': 'Charan Velavan', 'publisher': {'@id': PERSON['@id']}}]}
-open(os.path.join(PUBLIC, 'lab.html'), 'w').write(page('/', HOME_TITLE, desc, 'home.png', home_ld))
+# the home page counts its visits (public/count.js); the case study pages do not
+open(os.path.join(PUBLIC, 'lab.html'), 'w').write(page('/', HOME_TITLE, desc, 'home.png', home_ld).replace('</head>', '<script defer src="/count.js"></script>\n</head>', 1))
 
 # ---------- one page per case study ----------
 os.makedirs(os.path.join(PUBLIC, 'projects'), exist_ok=True)
