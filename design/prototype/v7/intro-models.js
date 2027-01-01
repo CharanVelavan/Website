@@ -99,6 +99,7 @@ function introFadeMaterial(material, alpha) {
   }
   fade.opacity = material.opacity * alpha;
   if (fade.color) fade.color.copy(material.color);
+  if (material.map) fade.map = material.map; // the theme's
   return fade;
 }
 

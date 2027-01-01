@@ -57,10 +57,35 @@ function stopKey(name) {
 
 // ---------- the room: the baked model, plus invisible stand-ins to pick, walk on and bump into ----------
 const labRoom = { walls: [], walkables: [], picks: [], nodes: {}, mats: [], baked: [], ready: false, mixer: null, clipDur: 5, baT: 0, base: {} };
-// the room decodes with its own Draco and KTX2 workers, shut (loader.shut) once it's on the GPU
+// ---------- the room's files ----------
+// A laptop loads the geometry once (lab-geo.glb) and, beside it, the atlases of the theme in use, as AVIF (packed by
+// tools/atlases.mjs). On a slow link half-size atlases come first and the full ones replace them, all in one frame. Phones
+// (KTX2), ?glb= and browsers without AVIF take a whole model instead: its atlases are read the same way.
+const WHOLE_ROOM = mobile || /[?&]glb=/.test(location.search);
+let avif = null; // whether the packs can be used: asked once
+const canAvif = () => avif ??= WHOLE_ROOM ? Promise.resolve(false) : new Promise((res) => {
+  const i = new Image(); i.onload = i.onerror = () => res(i.height === 1);
+  i.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAABcAAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQAMAAAAABNjb2xybmNseAACAAIABoAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAAB9tZGF0EgAKCBgABogQEDQgMgkQAAAAB8dSLfI=';
+});
+const wholeRoom = (theme) => theme === 'night' ? LAB_GLB.replace(/\.glb$/, '-night.glb') : LAB_GLB;
+const packOf = (theme, half) => theme === 'night' ? (half ? 'models/lab-night-half.glb' : 'models/lab-night-av.glb') : half ? 'models/lab-day-half.glb' : 'models/lab-day.glb';
+// how fast the link is, from the 3D engine's own download. It shares the link with the page, so it reads a little under half
+// the real speed (10 Mbps reads 3.9, 15 reads 6, 25 reads 11, 50 reads 25): 5 is a link of about 11 Mbps, above which the
+// full atlases arrive soon enough. An engine from the cache says nothing, but then the atlases are most likely cached too
+const SLOW_MBPS = 5;
+function slowLink() {
+  const forced = (location.search.match(/[?&]half=([01])/) || [])[1]; if (forced) return forced === '1';
+  const e = performance.getEntriesByType('resource').find((x) => x.name.endsWith('/three.module.js')), ms = e ? e.responseEnd - e.responseStart : 0;
+  window.__mbps = e && e.transferSize > 50000 && ms > 0 ? e.encodedBodySize * 8 / 1000 / ms : null;
+  return window.__mbps !== null && window.__mbps < SLOW_MBPS;
+}
+// fetched whole rather than through loader.load, whose progress stream copies the 10 MB file chunk by chunk on the main thread
+const fetchRoom = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer(); });
+const glbJSON = (buf) => { const n = new DataView(buf).getUint32(12, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n))), 28 + n]; };
+
 // The atlases are decoded and drawn once in a worker. A bitmap made that way uploads in under 1 ms; one decoded for the
 // page is converted during the upload instead, which held the page for about half a second over the 11 atlases. The pixels
-// are the same. Without OffscreenCanvas, or if a worker fails, an atlas loads through three's own loader (plain)
+// are the same. Without OffscreenCanvas, or if a worker fails, the page decodes them itself
 const ATLAS_WORKER = `onmessage = async ({ data: { id, blob } }) => {
   try {
     const b = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -68,10 +93,17 @@ const ATLAS_WORKER = `onmessage = async ({ data: { id, blob } }) => {
     const bitmap = c.transferToImageBitmap(); postMessage({ id, bitmap }, [bitmap]);
   } catch (e) { postMessage({ id }); }
 }`;
-function atlasLoader(plain) {
-  if (!plain.isImageBitmapLoader || !('OffscreenCanvas' in window)) return plain;
+const SAFARI = /^((?!chrome|android).)*safari/i.test(navigator.userAgent); // three keeps Safari off bitmaps too
+async function decodeInPage(blob) {
+  if (!SAFARI && 'createImageBitmap' in window) return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const url = URL.createObjectURL(blob), img = new Image(); img.src = url;
+  try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+  return img;
+}
+function atlasPool() {
+  if (SAFARI || !('OffscreenCanvas' in window)) return { decode: decodeInPage, shut() {} };
   const src = URL.createObjectURL(new Blob([ATLAS_WORKER], { type: 'text/javascript' })), jobs = new Map(); let n = 0, broken = false;
-  const settle = (id, bitmap) => { const j = jobs.get(id); if (!j) return; jobs.delete(id); if (bitmap) j.done(bitmap); else j.plainly(); };
+  const settle = (id, bitmap) => { const j = jobs.get(id); if (!j) return; jobs.delete(id); if (bitmap) j.res(bitmap); else decodeInPage(j.blob).then(j.res, j.rej); };
   const workers = Array.from({ length: 4 }, () => {
     const w = new Worker(src);
     w.onmessage = ({ data }) => settle(data.id, data.bitmap);
@@ -79,21 +111,13 @@ function atlasLoader(plain) {
     return w;
   });
   return {
-    isImageBitmapLoader: true,
-    load(url, done, progress, fail) {
-      const plainly = () => plain.load(url, done, progress, fail);
-      fetch(url).then((r) => r.blob()).then((blob) => {
-        if (broken) { plainly(); return; }
-        const id = n++; jobs.set(id, { done, plainly }); workers[id % workers.length].postMessage({ id, blob });
-      }).catch(plainly);
-    },
-    dispose() { workers.forEach((w) => w.terminate()); URL.revokeObjectURL(src); },
+    decode: (blob) => broken ? decodeInPage(blob) : new Promise((res, rej) => { const id = n++; jobs.set(id, { blob, res, rej }); workers[id % workers.length].postMessage({ id, blob }); }),
+    shut() { workers.forEach((w) => w.terminate()); URL.revokeObjectURL(src); },
   };
 }
-async function roomLoader() {
-  const draco = new DRACOLoader().setDecoderPath(dracoLoader.decoderPath);
-  const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
-  let atlases = null;
+// the room decodes with its own Draco, KTX2 and atlas workers, shut once it's on the GPU
+async function roomDecoder() {
+  const draco = new DRACOLoader().setDecoderPath(dracoLoader.decoderPath), pool = atlasPool(); let ktx2 = null;
   if (LAB_GLB.includes('-phone')) {
     const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
     // the formats come from the context's extension list, read in the page. detectSupport would ask for six extensions,
@@ -102,18 +126,33 @@ async function roomLoader() {
     // list in place for UASTC, so ETC1S took BC7 (16 bytes a block) on phones with it. The atlases are RGB, and ETC2
     // holds ETC1S exactly at half the bytes to upload and half the GPU memory, so the desktop formats count only without it
     const exts = renderer.getContext().getSupportedExtensions() || [], has = (e) => exts.includes(e), etc2 = has('WEBGL_compressed_texture_etc');
-    const ktx2 = new KTX2Loader().setWorkerLimit(2).setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
+    ktx2 = new KTX2Loader().setWorkerLimit(2).setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
     ktx2.workerConfig = { astcSupported: has('WEBGL_compressed_texture_astc'), etc1Supported: false, etc2Supported: etc2, dxtSupported: !etc2 && has('WEBGL_compressed_texture_s3tc'), bptcSupported: !etc2 && has('EXT_texture_compression_bptc'), pvrtcSupported: false };
-    loader.setKTX2Loader(ktx2);
-  } else loader.register((parser) => { parser.textureLoader = atlases = atlasLoader(parser.textureLoader); return { name: 'atlases' }; });
-  loader.shut = () => { draco.dispose(); if (loader.ktx2Loader) loader.ktx2Loader.dispose(); if (atlases && atlases.dispose) atlases.dispose(); };
-  return loader;
+  }
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  async function atlas(name, blob) {
+    let t;
+    if (blob.type === 'image/ktx2') { const url = URL.createObjectURL(blob); try { t = await ktx2.loadAsync(url); } finally { URL.revokeObjectURL(url); } } else { t = new THREE.Texture(await pool.decode(blob)); t.needsUpdate = true; }
+    t.name = name; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso;
+    return t;
+  }
+  return {
+    // a file's atlases, by name
+    async atlases(buf) {
+      const [json, bin] = glbJSON(buf);
+      return new Map(await Promise.all(json.images.map(async ({ name, mimeType, bufferView }) => { const v = json.bufferViews[bufferView]; return [name, await atlas(name, new Blob([new Uint8Array(buf, bin + (v.byteOffset || 0), v.byteLength)], { type: mimeType }))]; })));
+    },
+    // the model, wearing them. The plugin takes the place of three's own two, so nothing is decoded twice
+    model(buf, atlases) {
+      const loader = new GLTFLoader().setDRACOLoader(draco), [json] = glbJSON(buf);
+      const loadTexture = async (i) => { const { extensions: e = {}, source } = json.textures[i]; return (await atlases).get(json.images[(e.EXT_texture_webp || e.KHR_texture_basisu || { source }).source].name); };
+      for (const name of ['atlases', 'EXT_texture_webp', 'KHR_texture_basisu']) loader.register(() => ({ name, loadTexture }));
+      return loader.parseAsync(buf, '');
+    },
+    shut() { draco.dispose(); pool.shut(); if (ktx2) ktx2.dispose(); },
+  };
 }
-// fetched whole rather than through loader.load, whose progress stream copies the 10 MB file chunk by chunk on the main thread
-function fetchRoom(loader, url, done) {
-  return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then((buf) => { stepUp(3); return buf; }).then((buf) => loader.parse(buf, THREE.LoaderUtils.extractUrlBase(url), (gltf) => done(gltf, loader), (err) => console.warn('lab model', err))).catch((err) => console.warn('lab model', err));
-}
+const uploadAtlas = (t) => t.isCompressedTexture ? uploadInBands(t) : renderer.initTexture(t);
 function buildRoom(g) {
   const inv = new THREE.MeshBasicMaterial({ visible: false });
   const proxy = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), inv); m.position.set(x, y, z); g.add(m); return m; };
@@ -121,17 +160,25 @@ function buildRoom(g) {
   labRoom.walls = [proxy(7.3, 2.8, 0.15, 0, 1.4, -2.675), proxy(0.15, 2.8, 5.35, -3.575, 1.4, 0), proxy(0.15, 2.8, 5.35, 3.575, 1.4, 0)];
   Object.entries(EXHIBITS).forEach(([id, e]) => { const [a, b] = e.box; const m = proxy(b[0] - a[0] + 0.06, b[1] - a[1] + 0.04, b[2] - a[2] + 0.06, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.userData.id = id; labRoom.picks.push(m); });
   // the room's own decoders: their WebAssembly heaps grow to fit the 8K atlases and never shrink (about 400 MB on a phone)
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   // Meet Charan shares the baked room nodes. Start fetching immediately.
   const start = async () => {
-    const loader = await roomLoader();
-    fetchRoom(loader, LAB_GLB, onRoom);
+    const theme = isDark() ? 'night' : 'day', packed = await canAvif(), half = packed && slowLink(), decoder = await roomDecoder();
+    try {
+      const model = fetchRoom(packed ? 'models/lab-geo.glb' : wholeRoom(theme)), pack = packed ? fetchRoom(packOf(theme, half)) : model;
+      Promise.all([model, pack]).then(() => stepUp(3), () => {});
+      const atlases = pack.then((buf) => decoder.atlases(buf)), gltf = model.then((buf) => decoder.model(buf, atlases));
+      const [room, set] = await Promise.all([gltf, atlases]);
+      await onRoom(room, set, theme, decoder);
+      if (half) sharpen(theme);
+    } catch (err) {
+      decoder.shut(); console.warn('lab model', err);
+      if (packed && !labRoom.ready && !labRoom.baked.length) { avif = Promise.resolve(false); start(); } // the packs failed: the whole model may not
+    }
   };
   // the room's reflection map, baked offline (tools/envbake.js) and decoded off the main thread; null falls back to capturing it here
   let envP = Promise.resolve(null);
   if (!ENV_BAKE) envP = loadEnv();
-  const onRoom = async (gltf, loader) => {
-
+  const onRoom = async (gltf, set, theme, decoder) => {
     const glossy = [], glass = [];
     gltf.scene.traverse((o) => {
       labRoom.nodes[o.name] = o;
@@ -141,15 +188,15 @@ function buildRoom(g) {
         if (!ga.normal) o.geometry.computeVertexNormals(); o.renderOrder = 2;
         o.material = new THREE.MeshPhysicalMaterial({ color: m.color, transparent: true, opacity: m.opacity, roughness: 0.04, metalness: 0, depthWrite: false, fog: false, envMapIntensity: 0.6 }); glass.push(o);
       } else {
-        if (m.map) m.map.anisotropy = aniso; o.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false, fog: false }); labRoom.mats.push(o.material); labRoom.baked.push(o);
+        o.userData.atlas = m.map && m.map.name; o.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false, fog: false }); labRoom.mats.push(o.material); labRoom.baked.push(o);
         if (ga.color && ga.normal) { o.geometry.setAttribute('gloss', ga.color); o.geometry.deleteAttribute('color'); glossy.push(o); }
       }
     });
     // while the hero still covers the screen: upload the atlases (before anything draws the room, which would upload them
     // in one piece), then the reflection map, then the shaders and vertex buffers, so the first lab frame doesn't stall
-    const maps = new Set(); gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) maps.add(o.material.map); });
-    for (const t of maps) { if (t.isCompressedTexture) await uploadInBands(t); else renderer.initTexture(t); }
-    loader.shut(); stepUp(4);
+    for (const t of set.values()) await uploadAtlas(t);
+    sets[theme] = set;
+    decoder.shut(); stepUp(4);
     let env = await envP;
     if (env) { await nextFrame(); renderer.initTexture(env); } else env = captureEnv(gltf.scene);
     addGloss(env, glossy, glass);
@@ -165,42 +212,48 @@ function buildRoom(g) {
     }
     { const lk = looked; looked = false; tintRoom(); looked = lk; } // the first tint is instant
     labRoom.ready = true; document.body.classList.add('lab-ready'); stepUp(5); startDeskBots(g);
-    if (isDark()) loadNight();
+    tintRoom(); // the theme may have changed while the room loaded
   };
   start();
 }
-// dark mode: the day bake dimmed to a cool night until the night bake exists (design/plan/v9-lab-plan.md 4.2)
+// dark mode: the day bake dimmed to a cool night until the night bake is there (design/plan/v9-lab-plan.md 4.2)
 const ROOM_NIGHT = '#7A8296';
-// dark mode draws the night bake (design/blender/night.py): its atlases and UVs go onto the same meshes, matched by
-// name. It is fetched the first time the theme turns dark; until then, and for any mesh it lacks, the day bake is tinted
-const NIGHT_GLB = LAB_GLB.replace(/\.glb$/, '-night.glb');
-let night = null;
-function loadNight() {
-  if (night || !labRoom.ready) return;
-  night = 'loading';
-  roomLoader().then((loader) => fetchRoom(loader, NIGHT_GLB, (gltf) => {
-    const by = new Map(); gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) by.set(o.name, o); });
-    night = new Map();
-    for (const o of labRoom.baked) {
-      const n = by.get(o.name), uv = n?.geometry.attributes.uv;
-      if (!uv || uv.count !== o.geometry.attributes.uv.count) continue;
-      night.set(o, { map: n.material.map, uv, dayMap: o.material.map, dayUv: o.geometry.attributes.uv });
-    }
-    for (const { map } of night.values()) renderer.initTexture(map);
-    loader.shut();
-    tintRoom();
-  }));
+// dark mode draws the night bake (design/blender/night.py): its atlases go onto the same meshes, whose UVs they share.
+// The room loads with the atlases of the theme in use; the other theme's are fetched the first time it is switched to, and
+// until they arrive the ones it has stand in (by night, dimmed)
+const sets = { day: null, night: null }, loadingSet = {};
+async function readSet(url) {
+  const decoder = await roomDecoder();
+  try { return await decoder.atlases(await fetchRoom(url)); } finally { decoder.shut(); }
+}
+function loadSet(theme) {
+  return loadingSet[theme] ??= (async () => {
+    const packed = await canAvif();
+    const set = await readSet(packed ? packOf(theme) : wholeRoom(theme)).catch((err) => { if (!packed) throw err; return readSet(wholeRoom(theme)); });
+    for (const t of set.values()) await uploadAtlas(t);
+    sets[theme] = set; tintRoom();
+  })().catch((err) => { console.warn('lab atlases', err); setTimeout(() => { loadingSet[theme] = null; }, 5000); }); // try again on a later switch
+}
+// a slow link's half-size atlases give way to the full ones: every texture keeps its place in the materials and gets its
+// new picture in the same task, so no frame shows soft and sharp parts together
+async function sharpen(theme) {
+  for (let wait = 2000; ; wait *= 2) {
+    try {
+      const full = await readSet(packOf(theme));
+      for (const [name, t] of sets[theme]) { t.dispose(); t.source = full.get(name).source; t.needsUpdate = true; }
+      for (const t of sets[theme].values()) renderer.initTexture(t);
+      window.__sharp = Math.round(performance.now()); return;
+    } catch (err) { console.warn('lab atlases', err); if (wait > 60000) return; await new Promise((res) => setTimeout(res, wait)); }
+  }
 }
 function tintRoom() {
-  const dark = isDark();
-  if (dark) loadNight();
-  const swap = night instanceof Map ? night : null;
+  const dark = isDark(), want = dark ? 'night' : 'day', set = sets[want] || sets.day || sets.night;
+  if (labRoom.ready && !sets[want]) loadSet(want);
   labRoom.baked.forEach((o) => {
-    const n = swap?.get(o), lit = dark && n;
-    if (n) { o.material.map = lit ? n.map : n.dayMap; o.geometry.setAttribute('uv', lit ? n.uv : n.dayUv); }
-    toColor(o.material.color, !dark || lit ? '#FFFFFF' : ROOM_NIGHT);
+    if (set && o.userData.atlas) o.material.map = set.get(o.userData.atlas);
+    toColor(o.material.color, dark && set !== sets.night ? ROOM_NIGHT : '#FFFFFF');
   });
-  window.__night = swap ? [...swap].filter(([o, n]) => o.material.map === n.map).length : 0;
+  window.__night = dark && sets.night ? labRoom.baked.filter((o) => o.userData.atlas).length : 0;
 }
 themeHooks.push(tintRoom); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tintRoom);
 // A compressed atlas goes to the GPU a band of rows at a time, about 1 MB a frame: in one piece a 4096 atlas held a

@@ -66,3 +66,12 @@ The prototype is waiting on sign-off. Open decisions are listed at the end of th
 4. Decided: add a Tamil name lockup (Anek Tamil, loaded only for those letters).
 5. Phase 0 (live-site fixes) is done in `src/`, not yet committed or deployed.
 6. Confirm the draft "What went wrong" entries and the Nephele LiDAR and ROS2 text.
+
+## After a new bake or a change to the opening
+
+- `node design/prototype/tools/atlases.mjs` splits `models/lab.glb` and `lab-night.glb` into what a laptop loads: the geometry
+  once, and each theme's atlases as AVIF at full and half size. It needs the original bakes in `design/blender/out/` and
+  `out_night/`, which are not in Git. An atlas is only replaced when it scores at least as well as the WebP it replaces.
+- `node design/prototype/tools/outlines.js http://localhost:3000/` traces the opening's outlines again. Run it when
+  `introModels`, the opening's camera or the room changes.
+- `?half=1` and `?half=0` on the home page force or skip the half-size atlases that slow connections see first.
