@@ -187,6 +187,31 @@ heroScene.add(introSky.clone(), introKey.clone(), introRim.clone());
 heroCam.position.set(0, 0.27, 0.46);
 heroCam.lookAt(0, 0.125, 0);
 let heroBot;
+// Like Scout, he watches the cursor, and looks around by himself once it has been still for 3 s. Touch has no cursor.
+const heroAim = { k: 0, yaw: 0, pitch: 0, body: 0, near: 0, x: 0, y: 0, moved: -Infinity, t: 0 };
+addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  heroAim.x = e.clientX; heroAim.y = e.clientY; heroAim.moved = performance.now();
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { heroAim.moved = -Infinity; });
+function aimHeroBot(slot, t) {
+  const a = heroAim, dt = Math.min(t - a.t, 0.05), r = slot.getBoundingClientRect();
+  a.t = t;
+  const dx = a.x - r.left - r.width / 2, dy = a.y - r.top - r.height * 0.3; // from his eyes
+  const near = Math.abs(dx) < r.width / 2 && a.y > r.top && a.y < r.bottom;
+  // he stays attentive while the cursor rests on him
+  const awake = a.moved > -Infinity && (near || performance.now() - a.moved < 3000) && tileProgress < 0.26; // until the tile labels have faded
+  a.k += ((awake ? 1 : 0) - a.k) * damp(awake ? 6 : 2, dt);
+  if (!awake) return a;
+  const reach = Math.max(r.width, 160); // how far in front of him the cursor is, in px
+  const yaw = THREE.MathUtils.clamp(Math.atan2(dx, reach), -1.25, 1.25);
+  const pitch = THREE.MathUtils.clamp(0.1 - Math.atan2(dy, reach) * 0.5, -0.349, 0.349);
+  a.yaw += (yaw - a.yaw) * damp(9, dt);
+  a.pitch += (pitch - a.pitch) * damp(9, dt);
+  a.body += (yaw * 0.55 - a.body) * damp(4, dt); // the body follows the head
+  a.near += (near - a.near) * damp(6, dt);
+  return a;
+}
 function heroBotFrame(t) {
   if (!deskBots.model || (!reduced && INTRO.q < 0.8)) return;
   const slot = bento.querySelector('.bot-view');
@@ -199,7 +224,7 @@ function heroBotFrame(t) {
   const scale = 1 - smoothstep(tileProgress, 0.84, 1);
   heroBot.mount.scale.setScalar(scale);
   heroBot.mount.position.y = 0.125 * (1 - scale);
-  presentDeskBot(heroBot, t, tileProgress, introPtr.x, introPtr.y);
+  presentDeskBot(heroBot, t, tileProgress, introPtr.x, introPtr.y, aimHeroBot(slot, t));
   renderer.autoClear = false;
   renderer.clearDepth();
   renderer.render(heroScene, heroCam);

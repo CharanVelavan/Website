@@ -85,17 +85,30 @@ function poseDeskBot(bot, t, yaw, pitch, gaze, lift, blend = 1) {
 
 // The hero and Meet use the same slow orbit and a scroll-driven look and nod.
 // Rotate the parent, leaving the imported model's forward axis intact.
-function presentDeskBot(bot, t, progress, x, y) {
+// aim (the hero only) hands the pose over to the cursor: k is how much, 0 to 1.
+function presentDeskBot(bot, t, progress, x, y, aim) {
   if (reduced || deskBotMotion.matches) return;
-  const turn = progress * 1.25;
-  bot.mount.rotation.y = -0.48 + 0.4 * Math.sin(t * 0.25) + turn;
-  poseDeskBot(bot, t, 0.5 * Math.sin(t * 0.5) + x * 0.32 - turn * 0.6,
-    0.14 - 0.1 * Math.sin(t * 0.33) - y * 0.11 - 0.2 * Math.sin(progress * Math.PI),
-    x - progress, 0.54 - 0.4 * Math.sin(t * 0.7));
-  if (bot.angle !== turn) {
-    const delta = (turn - bot.angle) * 0.085;
+  const { lerp, clamp } = THREE.MathUtils;
+  const turn = progress * 1.25, k = aim ? aim.k : 0;
+  const orbit = -0.48 + 0.4 * Math.sin(t * 0.25);
+  let yaw = 0.5 * Math.sin(t * 0.5) + x * 0.32 - turn * 0.6;
+  let pitch = 0.14 - 0.1 * Math.sin(t * 0.33) - y * 0.11 - 0.2 * Math.sin(progress * Math.PI);
+  let gaze = x - progress, lift = 0.54 - 0.4 * Math.sin(t * 0.7), spin = turn;
+  if (k) {
+    // the body turns part of the way on its tracks, and the head does the rest
+    spin += (aim.body - orbit) * k;
+    yaw = lerp(yaw, aim.yaw - aim.body, k);
+    pitch = lerp(pitch, aim.pitch, k);
+    gaze = lerp(gaze, clamp(aim.yaw, -1, 1), k);
+    // with the cursor on him, he waves
+    lift = lerp(lift, 0.3 + aim.near * (0.45 + 0.25 * Math.sin(t * 7)), k);
+  }
+  bot.mount.rotation.y = orbit + spin;
+  poseDeskBot(bot, t, yaw, pitch, gaze, lift);
+  if (bot.angle !== spin) {
+    const delta = (spin - bot.angle) * 0.085;
     stepDeskBotTracks(bot, -delta, delta);
-    bot.angle = turn;
+    bot.angle = spin;
   }
 }
 
