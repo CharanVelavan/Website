@@ -217,7 +217,7 @@ export function mountDeskBot(canvas, onReady) {
   rim.position.set(-5, 1, -2);
   scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0x9fb6dc, 0.23));
 
-  const decoder = new DRACOLoader().setDecoderPath("/vendor/three/examples/jsm/libs/draco/gltf/");
+  const decoder = new DRACOLoader().setDecoderPath(process.env.VENDOR_BASE + "/three/examples/jsm/libs/draco/gltf/");
   decoder.setWorkerLimit(2);
   const figure = canvas.closest("figure");
   const story = figure.parentElement;
@@ -289,7 +289,7 @@ export function mountDeskBot(canvas, onReady) {
   }, options);
   canvas.addEventListener("lostpointercapture", () => { drag = null; }, options);
 
-  new GLTFLoader().setDRACOLoader(decoder).loadAsync("/models/deskbot/deskbot-lite.glb")
+  new GLTFLoader().setDRACOLoader(decoder).loadAsync(process.env.MODELS_BASE + "/deskbot/deskbot-lite.glb")
     .then(({ scene: model }) => {
       if (disposed) return dispose(model);
       scene.add(model);

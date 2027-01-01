@@ -3,7 +3,7 @@
 # public/projects/<slug>.html (served at /projects/<slug>), and copies the lab's img/, media/, og/ and models/ into
 # public/. Switzer is inlined here from Fontshare (assemble7.py), so all of that is git-ignored.
 # Each case study includes the plain HTML that Lite mode shows.
-import html, json, os, re, shutil, subprocess, sys
+import hashlib, html, json, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
 PUBLIC = os.path.join(ROOT, 'public')
@@ -70,6 +70,43 @@ head, body = s[:cut], s[cut:]
 # the lab's own files are fetched from the site root, so pages under /projects/ find them too
 absolute = lambda t: re.sub(r'''(["'`(])(img|media|models|og|deskbot)/''', r'\1/\2/', t)
 
+# ---------- three.js, served from the site (some company networks block jsDelivr) ----------
+# three's own minified build, under the name the import map uses. The same versions the import map names (package.json pins them); only the modules the lab imports, and theirs, are copied
+NM, VENDOR = os.path.join(ROOT, 'node_modules'), os.path.join(PUBLIC, 'vendor')
+JSM = os.path.join(NM, 'three', 'examples', 'jsm')
+todo = [os.path.join(JSM, p) for p in ('environments/RoomEnvironment.js', 'geometries/RoundedBoxGeometry.js', 'loaders/DRACOLoader.js', 'loaders/GLTFLoader.js', 'loaders/KTX2Loader.js')]
+seen = set()
+while todo:
+    p = os.path.normpath(todo.pop())
+    if p in seen: continue
+    seen.add(p)
+    todo += [os.path.join(os.path.dirname(p), m) for m in re.findall(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""", open(p).read())]
+copies = [(p, os.path.join(VENDOR, 'three', 'examples', 'jsm', os.path.relpath(p, JSM))) for p in seen]
+copies += [(os.path.join(NM, 'three', 'build', 'three.module.min.js'), os.path.join(VENDOR, 'three', 'build', 'three.module.js')),
+           (os.path.join(NM, 'camera-controls', 'dist', 'camera-controls.module.min.js'), os.path.join(VENDOR, 'camera-controls.module.min.js'))]
+copies += [(os.path.join(JSM, 'libs', d, f), os.path.join(VENDOR, 'three', 'examples', 'jsm', 'libs', d, f))
+           for d, fs in (('draco/gltf', ('draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js')), ('basis', ('basis_transcoder.js', 'basis_transcoder.wasm'))) for f in fs]
+for a, b in copies:
+    os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copyfile(a, b)
+
+# ---------- addresses that change with the content ----------
+# The page asks for its files at /v/<hash of the folder>/<folder>/..., which next.config.mjs serves from /<folder>/ and
+# lets browsers keep for a year without asking again: a changed file gets a new address. The plain addresses still work.
+def digest(files):
+    h = hashlib.sha256()
+    for name, f in sorted(files):
+        h.update(name.encode() + b'\0' + hashlib.sha256(open(f, 'rb').read()).digest())
+    return h.hexdigest()[:10]
+
+def folder(d):
+    top = os.path.join(HERE, d)
+    return digest((os.path.relpath(os.path.join(r, f), top), os.path.join(r, f)) for r, _, fs in os.walk(top) for f in fs if f != '.DS_Store')
+
+VERSIONS = {d: folder(d) for d in ('img', 'media', 'models')} | {'vendor': digest((os.path.relpath(b, VENDOR), b) for _, b in copies)}
+# next.config.mjs reads it, so the React pages share the lab's copies of the models and decoders
+json.dump(VERSIONS, open(os.path.join(PUBLIC, 'asset-versions.json'), 'w'))
+versioned = lambda t: re.sub(r'''(["'`(])/(img|media|models|vendor)/''', lambda m: f'{m[1]}/v/{VERSIONS[m[2]]}/{m[2]}/', t)
+
 def metadata(path, title, desc, image, ld):
     meta = (f'<title>{e(title)}</title>\n<meta name="description" content="{e(desc)}">\n'
             f'<link rel="canonical" href="{SITE}{path}">\n<meta property="og:type" content="website">\n'
@@ -88,8 +125,8 @@ def page(path, title, desc, image, ld, lite='', cap=None):
         pc = '<div id="pcap"><h1></h1><span class="sb"></span><span class="tg"></span></div>'
         assert b.count(pc) == 1, pc
         b = b.replace(pc, f'<div id="pcap"><h1>{e(cap["name"])}</h1><span class="sb">{e(cap["sub"])}</span><span class="tg">{e(cap["tg"])}</span></div>')
-    return absolute('<!doctype html><html lang="en"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-                    + head + meta + '<style>[hidden]{display:none!important}</style>\n<script defer src="/cv/viewer.js"></script>\n<script defer src="/theme/transitions.js"></script>\n</head><body>\n' + b + '</body></html>\n')
+    return versioned(absolute('<!doctype html><html lang="en"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+                    + head + meta + '<style>[hidden]{display:none!important}</style>\n<script defer src="/cv/viewer.js"></script>\n<script defer src="/theme/transitions.js"></script>\n</head><body>\n' + b + '</body></html>\n'))
 
 desc = 'Charan Velavan, embedded systems engineer: RTOS firmware, hardware-in-the-loop testing, edge AI and 5G. Ten projects in an interactive 3D lab.'
 home_ld = {'@context': 'https://schema.org', '@graph': [
@@ -109,25 +146,6 @@ for c in cases:
           'description': summary, 'url': f'{SITE}{path}', 'image': f'{SITE}/img/{c["photo"]}.webp', 'keywords': c['tg'],
           'author': {k: PERSON[k] for k in ('@type', '@id', 'name', 'url')}}
     open(os.path.join(PUBLIC, 'projects', f'{c["slug"]}.html'), 'w').write(page(path, f'{c["name"]} · Charan Velavan', summary, image, ld, c['doc'], c))
-
-# ---------- three.js, served from the site (some company networks block jsDelivr) ----------
-# the same versions the import map names (package.json pins them); only the modules the lab imports, and theirs, are copied
-NM, VENDOR = os.path.join(ROOT, 'node_modules'), os.path.join(PUBLIC, 'vendor')
-JSM = os.path.join(NM, 'three', 'examples', 'jsm')
-todo = [os.path.join(JSM, p) for p in ('environments/RoomEnvironment.js', 'geometries/RoundedBoxGeometry.js', 'loaders/DRACOLoader.js', 'loaders/GLTFLoader.js', 'loaders/KTX2Loader.js')]
-seen = set()
-while todo:
-    p = os.path.normpath(todo.pop())
-    if p in seen: continue
-    seen.add(p)
-    todo += [os.path.join(os.path.dirname(p), m) for m in re.findall(r"""from\s+['"](\.{1,2}/[^'"]+)['"]""", open(p).read())]
-copies = [(p, os.path.join(VENDOR, 'three', 'examples', 'jsm', os.path.relpath(p, JSM))) for p in seen]
-copies += [(os.path.join(NM, 'three', 'build', 'three.module.js'), os.path.join(VENDOR, 'three', 'build', 'three.module.js')),
-           (os.path.join(NM, 'camera-controls', 'dist', 'camera-controls.module.min.js'), os.path.join(VENDOR, 'camera-controls.module.min.js'))]
-copies += [(os.path.join(JSM, 'libs', d, f), os.path.join(VENDOR, 'three', 'examples', 'jsm', 'libs', d, f))
-           for d, fs in (('draco/gltf', ('draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js')), ('basis', ('basis_transcoder.js', 'basis_transcoder.wasm'))) for f in fs]
-for a, b in copies:
-    os.makedirs(os.path.dirname(b), exist_ok=True); shutil.copyfile(a, b)
 
 for d in ('img', 'media', 'og', 'models', 'deskbot'):
     shutil.copytree(os.path.join(HERE, d), os.path.join(PUBLIC, d), dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.json', '.DS_Store'))

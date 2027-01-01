@@ -58,9 +58,42 @@ function stopKey(name) {
 // ---------- the room: the baked model, plus invisible stand-ins to pick, walk on and bump into ----------
 const labRoom = { walls: [], walkables: [], picks: [], nodes: {}, mats: [], baked: [], ready: false, mixer: null, clipDur: 5, baT: 0, base: {} };
 // the room decodes with its own Draco and KTX2 workers, shut (loader.shut) once it's on the GPU
+// The atlases are decoded and drawn once in a worker. A bitmap made that way uploads in under 1 ms; one decoded for the
+// page is converted during the upload instead, which held the page for about half a second over the 11 atlases. The pixels
+// are the same. Without OffscreenCanvas, or if a worker fails, an atlas loads through three's own loader (plain)
+const ATLAS_WORKER = `onmessage = async ({ data: { id, blob } }) => {
+  try {
+    const b = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const c = new OffscreenCanvas(b.width, b.height); c.getContext('2d', { alpha: false }).drawImage(b, 0, 0); b.close();
+    const bitmap = c.transferToImageBitmap(); postMessage({ id, bitmap }, [bitmap]);
+  } catch (e) { postMessage({ id }); }
+}`;
+function atlasLoader(plain) {
+  if (!plain.isImageBitmapLoader || !('OffscreenCanvas' in window)) return plain;
+  const src = URL.createObjectURL(new Blob([ATLAS_WORKER], { type: 'text/javascript' })), jobs = new Map(); let n = 0, broken = false;
+  const settle = (id, bitmap) => { const j = jobs.get(id); if (!j) return; jobs.delete(id); if (bitmap) j.done(bitmap); else j.plainly(); };
+  const workers = Array.from({ length: 4 }, () => {
+    const w = new Worker(src);
+    w.onmessage = ({ data }) => settle(data.id, data.bitmap);
+    w.onerror = () => { broken = true; [...jobs.keys()].forEach((id) => settle(id)); };
+    return w;
+  });
+  return {
+    isImageBitmapLoader: true,
+    load(url, done, progress, fail) {
+      const plainly = () => plain.load(url, done, progress, fail);
+      fetch(url).then((r) => r.blob()).then((blob) => {
+        if (broken) { plainly(); return; }
+        const id = n++; jobs.set(id, { done, plainly }); workers[id % workers.length].postMessage({ id, blob });
+      }).catch(plainly);
+    },
+    dispose() { workers.forEach((w) => w.terminate()); URL.revokeObjectURL(src); },
+  };
+}
 async function roomLoader() {
   const draco = new DRACOLoader().setDecoderPath(dracoLoader.decoderPath);
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+  let atlases = null;
   if (LAB_GLB.includes('-phone')) {
     const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
     // the formats come from the context's extension list, read in the page. detectSupport would ask for six extensions,
@@ -72,8 +105,8 @@ async function roomLoader() {
     const ktx2 = new KTX2Loader().setWorkerLimit(2).setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
     ktx2.workerConfig = { astcSupported: has('WEBGL_compressed_texture_astc'), etc1Supported: false, etc2Supported: etc2, dxtSupported: !etc2 && has('WEBGL_compressed_texture_s3tc'), bptcSupported: !etc2 && has('EXT_texture_compression_bptc'), pvrtcSupported: false };
     loader.setKTX2Loader(ktx2);
-  }
-  loader.shut = () => { draco.dispose(); if (loader.ktx2Loader) loader.ktx2Loader.dispose(); };
+  } else loader.register((parser) => { parser.textureLoader = atlases = atlasLoader(parser.textureLoader); return { name: 'atlases' }; });
+  loader.shut = () => { draco.dispose(); if (loader.ktx2Loader) loader.ktx2Loader.dispose(); if (atlases && atlases.dispose) atlases.dispose(); };
   return loader;
 }
 // fetched whole rather than through loader.load, whose progress stream copies the 10 MB file chunk by chunk on the main thread
@@ -146,7 +179,6 @@ function loadNight() {
   if (night || !labRoom.ready) return;
   night = 'loading';
   roomLoader().then((loader) => fetchRoom(loader, NIGHT_GLB, (gltf) => {
-    loader.shut();
     const by = new Map(); gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) by.set(o.name, o); });
     night = new Map();
     for (const o of labRoom.baked) {
@@ -155,6 +187,7 @@ function loadNight() {
       night.set(o, { map: n.material.map, uv, dayMap: o.material.map, dayUv: o.geometry.attributes.uv });
     }
     for (const { map } of night.values()) renderer.initTexture(map);
+    loader.shut();
     tintRoom();
   }));
 }
@@ -556,7 +589,7 @@ const barEl = document.createElement('div'); barEl.id = 'labbar'; barEl.setAttri
 barEl.innerHTML = `<button type="button" id="enterBtn" data-bar="enter"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14V3.5L8 1.5l6 2V14M6 14V9h4v5"/></svg> Enter the lab</button><button type="button" data-bar="all" aria-expanded="false" aria-controls="lgrid"><span aria-hidden="true">▦</span> All projects</button><button type="button" data-bar="tour" aria-pressed="false"></button><button type="button" data-bar="out" aria-label="Zoom out">−</button><button type="button" data-bar="in" aria-label="Zoom in">+</button><button type="button" data-bar="reset"><span aria-hidden="true">⟲</span> Reset view</button><button type="button" data-bar="skip">Skip <span aria-hidden="true">↓</span></button><span class="hint">Drag to look · Click the floor to move · Click a project</span><span class="hint in">Drag to look · Click a ring to move · Esc to leave</span>`;
 document.body.appendChild(barEl);
 const gridEl = document.createElement('div'); gridEl.id = 'lgrid'; gridEl.hidden = true; gridEl.setAttribute('role', 'dialog'); gridEl.setAttribute('aria-label', 'All projects');
-gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt=""><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>11 and 12 · Coming soon on the top shelf</p>';
+gridEl.innerHTML = Object.keys(EXHIBITS).filter((id) => !SHELF_IDS.includes(id)).sort((a, b) => tourStopOf(a) - tourStopOf(b)).map((id) => { const P = PROJECTS.find((q) => q.id === id); return `<button type="button" data-lp="${id}"><img src="img/${CASES[id].photo}.webp" alt="" loading="lazy"><span><b>${P.n}</b> ${CASES[id].short || P.name}</span></button>`; }).join('') + '<p>11 and 12 · Coming soon on the top shelf</p>';
 document.body.appendChild(gridEl);
 function toggleGrid(on) { gridEl.hidden = !on; document.body.classList.toggle('grid-open', on); barEl.querySelector('[data-bar="all"]').setAttribute('aria-expanded', String(on)); if (on) gridEl.querySelector('button').focus(); }
 gridEl.addEventListener('click', (e) => { const b = e.target.closest('[data-lp]'); if (b) { toggleGrid(false); selectProject(b.dataset.lp); } });

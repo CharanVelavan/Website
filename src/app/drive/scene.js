@@ -23,7 +23,7 @@ export function mountCourse(canvas, controls, setStatus) {
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const bot = startPose();
-  const draco = new DRACOLoader().setDecoderPath("/vendor/three/examples/jsm/libs/draco/gltf/");
+  const draco = new DRACOLoader().setDecoderPath(process.env.VENDOR_BASE + "/three/examples/jsm/libs/draco/gltf/");
   let model, pose, frame, last, disposed = false;
   let heading = bot.yaw;
 
@@ -104,7 +104,7 @@ export function mountCourse(canvas, controls, setStatus) {
   window.addEventListener("resize", resize);
   resize();
   theme();
-  new GLTFLoader().setDRACOLoader(draco).loadAsync("/models/deskbot/deskbot.glb")
+  new GLTFLoader().setDRACOLoader(draco).loadAsync(process.env.MODELS_BASE + "/deskbot/deskbot.glb")
     .then(({ scene: robot }) => {
       if (disposed) return dispose(robot);
       pose = rig(robot);
