@@ -260,7 +260,9 @@ function homeFrame(dt, t, sp) {
   phRise += ((sheet ? THREE.MathUtils.clamp((sheet - 60) / innerHeight, 0, 0.6) : document.body.classList.contains('touring') ? 0.16 : rest) - phRise) * (reduced ? 1 : damp(4, dt));
   const screen = { x: 0, y: 0, w: innerWidth, h: innerHeight }, fov = phone ? 60 : 38;
   const rise = phone ? screen.h * phRise * clamp01((sp - 0.3) / 0.5) : 0;
-  camera.near = 0.005;
+  // 3 cm, as in the project views: at 5 mm the depth buffer can't tell surfaces 2 mm apart at the far side of the room,
+  // and the framed photo, the screens and the floor broke up into black patches
+  camera.near = 0.03;
   setView(screen, 0, fov, rise);
   const cam = LAY.camera ? LAY.camera(homeCam(sp), dt, sp) : homeCam(sp);
   if (layId === 'lab' && beforeLab && tileProgress > 0) {
