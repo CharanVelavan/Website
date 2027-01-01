@@ -3,6 +3,17 @@
 #proj { display: none; }
 body.proj #proj { display: block; }
 body.proj .hero, body.proj .intro, body.proj main, body.proj footer.status, body.proj #veil, body.proj .dots { display: none; }
+/* a project link, until the case study opens (html[data-deep], body.html): its photo and title where they will be (geomDesk
+   and geomPhone in frame.js), and grey bars for the panel */
+:root[data-deep] body:not(.proj) :is(.hero, .intro, main, footer.status, #veil, .dots, #proj > :not(#pphoto, #pcap, #rail), #rail > *) { display: none; }
+:root[data-deep] body:not(.proj) #proj { display: block; --pw: min(1240px, 100vw - 64px); --ph: min(720px, 100vh - 140px); --px: calc((100vw - var(--pw)) / 2); }
+:root[data-deep] body:not(.proj) :is(#pphoto, #pcap) { left: calc(var(--px) + 10px); top: 80px; width: calc(var(--pw) * .46 - 10px); height: calc(var(--ph) - 20px); border-radius: 16px; }
+:root[data-deep] body:not(.proj) #rail { left: calc(var(--px) + var(--pw) * .46 + 12px); top: 76px; width: calc(var(--pw) * .54 - 18px); height: calc(var(--ph) - 12px); }
+:root[data-deep] body:not(.proj) #rail::after {
+  content: ""; position: absolute; left: 18px; right: 18px; top: 24px; height: 302px; opacity: 1;
+  background: linear-gradient(var(--tile) 0 0) 0 0 / 30% 16px, linear-gradient(var(--tile) 0 0) 0 52px / 55% 16px, linear-gradient(var(--tile) 0 0) 0 92px / 100% 130px, linear-gradient(var(--tile) 0 0) 0 234px / 100% 68px;
+  background-repeat: no-repeat;
+}
 #backBtn { display: none; }
 body.proj #backBtn { display: inline-flex; }
 body.proj #stage { z-index: 1; }

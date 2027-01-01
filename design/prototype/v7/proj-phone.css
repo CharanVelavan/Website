@@ -10,6 +10,8 @@
   body.proj #pplate::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--bg), transparent); }
   #pcap { padding: 14px 16px; }
   #ptrack { padding-top: var(--T0, 480px); }
+  :root[data-deep] body:not(.proj) :is(#pphoto, #pcap) { left: 16px; top: 60px; width: calc(100vw - 32px); height: 36vh; border-radius: 20px; }
+  @media (max-height: 759px) { :root[data-deep] body:not(.proj) :is(#pphoto, #pcap) { height: 30vh; } }
   .ps { height: auto; padding: 0 12px 44vh; }
   #ps-cs { padding: 0 16px 6vh; min-height: 30vh; }
   #ps-recog { padding-bottom: 16vh; }

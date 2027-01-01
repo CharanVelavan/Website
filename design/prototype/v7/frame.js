@@ -82,7 +82,7 @@ function open3D(id, fromEl, sec) {
   const C = CASES[id], cell = fromEl && fromEl.closest && fromEl.closest('.cell'), from = cell && !reduced ? rectOf(cell.querySelector('.ph')) : null;
   const prevB = route && BAYS[route]; if (prevB && prevB.leave) prevB.leave();
   route = id; ensureBay(id); renderProject(C);
-  document.body.classList.add('proj'); setScope(); layoutProject();
+  document.body.classList.add('proj'); delete document.documentElement.dataset.deep; setScope(); layoutProject();
   help.hidden = true; selTab = 'overview'; shownTab = null; shownLabel = -1; shownHash = -1; spinYaw = 0; spinVel = 0;
   const i = sec ? C.secs.findIndex((s) => s.id === sec) : -1;
   scrollTo(0, i > 0 ? Math.max(0, secTarget(psecs[i])) : 0);

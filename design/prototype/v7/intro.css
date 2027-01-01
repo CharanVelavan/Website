@@ -10,7 +10,40 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
   grid-template-rows: minmax(0, 1fr) auto; gap: 14px 32px;
 }
-.intro-stage { grid-area: 1 / 2; display: grid; place-items: center; }
+.intro-stage { grid-area: 1 / 2; display: grid; place-items: center; position: relative; }
+/* Bring-up: while the room loads, outlines stand exactly where the five objects will appear (placed by the same rule as
+   introLayout in intro.js), and a row of LEDs lights as each loading step finishes: html[data-up] counts them. The pulse
+   and the fades are opacity on whole elements, so they keep moving while the page is busy. */
+.intro-outlines { position: absolute; inset: 0; display: none; container-type: size; pointer-events: none; --u: min(23cqw, 28cqh); }
+:root[data-up] .intro-outlines { display: block; }
+.intro-outlines svg {
+  position: absolute; left: var(--x); top: var(--y); width: calc(var(--u) * var(--s)); height: calc(var(--u) * var(--s));
+  translate: -50% -50%; overflow: visible; transition: opacity var(--dur-4) ease;
+}
+.intro-outlines .landed { opacity: 0; }
+.intro-outlines path { fill: none; stroke: var(--mute); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: opacity var(--dur-4) ease; }
+.intro-outlines .dash { stroke-dasharray: 5 4; }
+.intro-outlines .full { fill: var(--tile); fill-opacity: 1; transition-property: opacity, fill-opacity; }
+:root:is([data-up="1"], [data-up="2"]) .intro-outlines .full { fill-opacity: 0; }
+.intro-outlines .in { stroke-width: 1; stroke: color-mix(in srgb, var(--mute) 65%, var(--bg)); }
+:root[data-up="1"] .intro-outlines :is(.full, .in) { opacity: 0; }
+.intro-outlines .slim { display: none; }
+.bringup { display: none; gap: 16px; padding: 7px 14px; border-radius: 999px; background: var(--bg); color: var(--mute); font: 400 12px/1 var(--font-code); transition: opacity var(--dur-5) ease 700ms; }
+:root[data-up] .bringup { display: inline-flex; }
+:root[data-up="5"] .bringup { opacity: 0; }
+.bringup span { display: inline-flex; align-items: center; gap: 7px; }
+.bringup span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background-color var(--dur-2) ease; }
+:root[data-up="1"] .bringup :nth-child(-n+1), :root[data-up="2"] .bringup :nth-child(-n+2), :root[data-up="3"] .bringup :nth-child(-n+3),
+:root[data-up="4"] .bringup :nth-child(-n+4), :root[data-up="5"] .bringup span { color: var(--ink); }
+:root[data-up="1"] .bringup :nth-child(-n+1)::before, :root[data-up="2"] .bringup :nth-child(-n+2)::before, :root[data-up="3"] .bringup :nth-child(-n+3)::before,
+:root[data-up="4"] .bringup :nth-child(-n+4)::before, :root[data-up="5"] .bringup span::before { background: var(--ac); box-shadow: 0 0 6px var(--ac); }
+/* on a fast visit the room is there before these would show */
+@keyframes bringup-in { from { opacity: 0; } }
+@keyframes bringup-pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: no-preference) {
+  .intro-outlines svg, .bringup { animation: bringup-in var(--dur-4) ease 250ms backwards; }
+  :root:not([data-up="5"]) .intro-outlines { animation: bringup-pulse 1.8s ease-in-out 700ms 14; }
+}
 .intro-copy { grid-area: 1 / 1; display: grid; align-self: center; position: relative; z-index: 2; }
 .islide { grid-area: 1 / 1; align-self: center; }
 .iname, .ihead { margin: 0; font-weight: 600; line-height: .98; letter-spacing: -.035em; color: var(--ink); }
@@ -73,6 +106,11 @@
   .intro-photo, .intro-origin { width: min(43%, 230px, 27svh); border-radius: 16px; }
   .intro-copy { grid-area: 2 / 1; }
   .intro-foot { grid-area: 3 / 1; }
+  .intro-outlines { --u: min(19cqw, 29cqh); }
+  .intro-outlines .wide { display: none; }
+  .intro-outlines .slim { display: inline; }
+  .bringup { font-size: 0; gap: 9px; padding: 7px 10px; }
+  .bringup span { gap: 0; }
   .iname { font-size: clamp(30px, 9.5vw, 52px); }
   .ihead { font-size: clamp(30px, 8vw, 42px); max-width: none; }
   .isub { margin-top: 9px; font-size: var(--t2); }
@@ -81,6 +119,7 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .intro-pin { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); gap: 4px; }
   .intro-stage { width: min(100%, 600px); justify-self: center; }
+  :root[data-up] .intro-outlines { display: none; } /* traced upright, so they don't fit a phone on its side: the LEDs do */
   .intro-photo, .intro-origin { width: auto; height: min(86%, 26svh); }
   .intro-photo figcaption { display: none; }
   .intro-copy { min-height: 104px; }
@@ -142,12 +181,12 @@ body.lite .intro-models, body.lite .iscroll { display: none; }
   body.playing :where(.iname > *, .isub, .icreds li, .intro-foot) {
     animation: meet-in var(--dur-5) var(--ease-out) both;
   }
-  body.playing .iname em { animation-delay: 160ms; }
-  body.playing .iname em::after { animation: cursor-blink 1.1s ease-in-out 480ms infinite; }
-  body.playing .isub { animation-delay: 360ms; }
-  body.playing .icreds li:first-child { animation-delay: 1530ms; }
-  body.playing .icreds li:last-child { animation-delay: 1650ms; }
-  body.playing .intro-foot { animation-delay: 1760ms; }
+  body.playing .iname em { animation-delay: 90ms; }
+  body.playing .iname em::after { animation: cursor-blink 1.1s ease-in-out 300ms infinite; }
+  body.playing .isub { animation-delay: 200ms; }
+  body.playing .icreds li:first-child { animation-delay: 620ms; }
+  body.playing .icreds li:last-child { animation-delay: 700ms; }
+  body.playing .intro-foot { animation-delay: 780ms; }
 }
 @keyframes cursor-blink { 50% { opacity: .12; } }
 @keyframes meet-in { from { opacity: 0; transform: translateY(12px); } }
@@ -170,7 +209,7 @@ body.lab-flow .hero.arriving .profile {
 }
 body.lab-flow .arriving .profile .intro-photo { box-shadow: 0 24px 64px -18px rgba(17,17,17,.35); }
 body.lab-flow .arriving :is(.aside > :not(.profile), .work, .cue) { opacity: var(--reveal); }
-body.lab-flow .intro-copy, body.lab-flow .intro-foot { opacity: var(--copy, 1); }
+body.lab-flow :is(.intro-copy, .intro-foot, .intro-stage) { opacity: var(--copy, 1); }
 body.lab-flow .hero[inert], body.lab-flow .intro[inert] * { pointer-events: none; }
 body.lab-flow .hero.flying { overflow: clip; }
 body.lab-flow .flying :is(.aside, .work-top, .work-head, .cue, .cap, .bot-tile > :not(.ph), .nowc, .live) { opacity: var(--labels); }
@@ -198,7 +237,7 @@ body.lab-flow .flying .ph img { transform: none; }
   .endterm .know-more:is(:hover, :focus-visible) span { transform: translateX(4px); }
 }
 body.lab-flow .hero.landed { visibility: hidden; }
-body.lab-flow .intro[inert] .intro-models { visibility: hidden; }
+body.lab-flow .intro[inert] :is(.intro-models, .intro-stage) { visibility: hidden; }
 body.lab-flow .intro[inert] .intro-foot { animation: none; }
 body.lab-flow .hero-pin { overflow-anchor: none; }
 

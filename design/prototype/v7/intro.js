@@ -48,7 +48,12 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tintIntro)
 const heroPin = hero.querySelector('.hero-pin');
 const origin = document.createElement('div');
 origin.className = 'intro-origin';
-const opening = { start: performance.now(), glide: 0, y: 0 };
+// The opening follows the load. Its clock counts from the start of the visit, or from when a tab opened in the background
+// is first looked at: the glide waits until the greeting can be read (1.8 s after it is painted) and the objects have been
+// there for 0.6 s, but never past 3.8 s. If the engine itself is later than that, the page stays where it is
+const opening = { zero: 0, glide: 0, y: 0 }, OPEN_READ = 1800, OPEN_SEEN = 600, OPEN_LAST = 3800, OPEN_GLIDE = 900;
+if (document.hidden) document.addEventListener('visibilitychange', () => { opening.zero = performance.now(); }, { once: true });
+else if (performance.now() > OPEN_LAST) document.body.classList.remove('playing');
 if (!reduced) {
   document.body.classList.add('lab-flow');
   introPhoto.replaceWith(origin);
@@ -65,11 +70,13 @@ function playOpening(now) {
     document.body.classList.remove('playing');
     return;
   }
-  const elapsed = now - opening.start;
-  // Give late meshes time to settle, but never block the page on a download.
-  if (elapsed < 3400 || (elapsed < 4600 && (INTRO.objects.length < 5 || now - INTRO.loaded < 1300))) return;
-  if (!opening.glide) opening.glide = now;
-  const k = clamp01((now - opening.glide) / 1300);
+  if (!opening.glide) {
+    const painted = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? opening.zero + 400;
+    const seen = INTRO.objects.length === introModels.length && now - INTRO.loaded > OPEN_SEEN;
+    if (now < painted + OPEN_READ || (!seen && now < opening.zero + OPEN_LAST)) return;
+    opening.glide = now;
+  }
+  const k = clamp01((now - opening.glide) / OPEN_GLIDE);
   opening.y = Math.round(hero.offsetTop * ease(k));
   scrollTo({ top: opening.y, behavior: 'instant' });
   if (k === 1) document.body.classList.remove('playing');
@@ -120,8 +127,7 @@ function introFrame(rawDt) {
   introCam.updateMatrixWorld();
   const drift = smoothstep(q, 0.06, 0.55);
   for (const model of INTRO.objects) {
-    const enter = document.body.classList.contains('playing') ?
-      smoothstep(performance.now() - model.userData.loaded, 0, 820) : 1;
+    const enter = smoothstep(performance.now() - model.userData.loaded, 0, 500);
     poseIntroModel(model, drift, enter, t);
   }
   introButtons(pin);

@@ -1,3 +1,16 @@
+<script>
+// Before the first paint: the saved theme, and which stand-in this visit shows while the 3D engine and the room load.
+// data-up counts the loading steps that have finished (1 page, 2 engine, 3 model, 4 textures, 5 room ready) and the
+// opening draws them. A project link has data-deep instead: the project's photo and title, until the case study opens.
+(() => {
+  const root = document.documentElement, get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const theme = get('lab-theme'), mode = get('lab-mode'), c = navigator.connection;
+  if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+  if (mode === 'lite' || (mode !== '3d' && ((c && c.saveData) || navigator.deviceMemory <= 2))) return; // as ui.js decides
+  if (location.pathname.startsWith('/projects/')) root.dataset.deep = '';
+  else if (!location.hash.startsWith('#/projects/')) root.dataset.up = 1;
+})();
+</script>
 <a class="skip" href="#main">Skip to content</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
@@ -22,9 +35,14 @@
 // (playOpening in intro.js) or deliberately interacting with Scout pauses it.
 (() => {
   const page = document.body;
-  if (location.hash || location.pathname.startsWith('/projects/') || scrollY ||
+  if (!document.documentElement.dataset.up || location.hash || scrollY ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  try { if (localStorage.getItem('lab-mode') === 'lite') return; } catch {}
+  // once a session (a reload plays it again): coming back from another page, the greeting stays until you scroll
+  try {
+    const again = sessionStorage.getItem('met'), nav = performance.getEntriesByType('navigation')[0];
+    sessionStorage.setItem('met', '1');
+    if (again && !(nav && nav.type === 'reload')) return;
+  } catch {}
   page.classList.add('playing');
   addEventListener('pagehide', () => page.classList.remove('playing'), { once: true });
 })();
@@ -32,6 +50,8 @@
 <section class="intro" id="intro" aria-labelledby="introName">
   <div class="intro-pin">
     <div class="intro-stage">
+      <div class="intro-outlines" aria-hidden="true">
+<!--@outlines-->      </div>
       <figure class="intro-photo" id="introPhoto"><img src="img/photo.webp" alt="Charan Velavan" width="480" height="600"><figcaption><span class="dot" aria-hidden="true"></span> Chennai</figcaption></figure>
     </div>
     <div class="intro-copy">
@@ -75,6 +95,7 @@
     </div>
     <div class="intro-foot">
       <button type="button" class="btn primary" id="aboutBtn" aria-haspopup="dialog" aria-controls="about">More about me</button>
+      <span class="bringup" aria-hidden="true"><span>page</span><span>engine</span><span>model</span><span>textures</span><span>ready</span></span>
       <span class="iscroll" aria-hidden="true">Scroll <i></i></span>
     </div>
   </div>

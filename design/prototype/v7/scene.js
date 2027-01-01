@@ -1,4 +1,5 @@
 // ===================== 3D world =====================
+stepUp(2);
 const canvas = document.getElementById('stage');
 const mobile = narrow() || (navigator.hardwareConcurrency || 8) <= 4;
 // phones antialias too: without it edges stair-step even at 3.5x, and a Nord 4 holds 60 fps at every stop with 4x MSAA at

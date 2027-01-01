@@ -124,6 +124,9 @@ def page(path, title, desc, image, ld, lite='', cap=None):
     if cap:
         pc = '<div id="pcap"><h1></h1><span class="sb"></span><span class="tg"></span></div>'
         assert b.count(pc) == 1, pc
+        ph = '<div id="pphoto" aria-hidden="true"><img src="" alt=""></div>'
+        assert b.count(ph) == 1, ph
+        b = b.replace(ph, f'<div id="pphoto" aria-hidden="true"><img src="img/{e(cap["photo"])}.webp" style="object-position:{e(cap["pos"])}" alt=""></div>')
         b = b.replace(pc, f'<div id="pcap"><h1>{e(cap["name"])}</h1><span class="sb">{e(cap["sub"])}</span><span class="tg">{e(cap["tg"])}</span></div>')
     return versioned(absolute('<!doctype html><html lang="en"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
                     + head + meta + '<style>[hidden]{display:none!important}</style>\n<script defer src="/cv/viewer.js"></script>\n<script defer src="/theme/transitions.js"></script>\n</head><body>\n' + b + '</body></html>\n'))

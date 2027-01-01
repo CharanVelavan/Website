@@ -112,7 +112,7 @@ async function roomLoader() {
 // fetched whole rather than through loader.load, whose progress stream copies the 10 MB file chunk by chunk on the main thread
 function fetchRoom(loader, url, done) {
   return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then((buf) => loader.parse(buf, THREE.LoaderUtils.extractUrlBase(url), (gltf) => done(gltf, loader), (err) => console.warn('lab model', err))).catch((err) => console.warn('lab model', err));
+    .then((buf) => { stepUp(3); return buf; }).then((buf) => loader.parse(buf, THREE.LoaderUtils.extractUrlBase(url), (gltf) => done(gltf, loader), (err) => console.warn('lab model', err))).catch((err) => console.warn('lab model', err));
 }
 function buildRoom(g) {
   const inv = new THREE.MeshBasicMaterial({ visible: false });
@@ -149,7 +149,7 @@ function buildRoom(g) {
     // in one piece), then the reflection map, then the shaders and vertex buffers, so the first lab frame doesn't stall
     const maps = new Set(); gltf.scene.traverse((o) => { if (o.isMesh && o.material.map) maps.add(o.material.map); });
     for (const t of maps) { if (t.isCompressedTexture) await uploadInBands(t); else renderer.initTexture(t); }
-    loader.shut();
+    loader.shut(); stepUp(4);
     let env = await envP;
     if (env) { await nextFrame(); renderer.initTexture(env); } else env = captureEnv(gltf.scene);
     addGloss(env, glossy, glass);
@@ -164,7 +164,7 @@ function buildRoom(g) {
       labRoom.mixer.setTime(0);
     }
     { const lk = looked; looked = false; tintRoom(); looked = lk; } // the first tint is instant
-    labRoom.ready = true; document.body.classList.add('lab-ready'); startDeskBots(g);
+    labRoom.ready = true; document.body.classList.add('lab-ready'); stepUp(5); startDeskBots(g);
     if (isDark()) loadNight();
   };
   start();

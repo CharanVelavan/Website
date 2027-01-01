@@ -137,6 +137,8 @@ head = '''<meta charset="utf-8">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 '''
 body = R('body.html')
+assert body.count('<!--@outlines-->') == 1
+body = body.replace('<!--@outlines-->', R('intro-outlines.html')) # traced by tools/outlines.js
 for key in ('email', 'linkedin', 'github'):
     body = body.replace('{{' + key + '}}', html.escape(PROFILE['person'][key]))
 for name, render in (('about', about), ('phone-top', phone_top), ('phone-employers', phone_employers), ('phone-recognition', phone_recognition)):

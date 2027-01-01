@@ -11,6 +11,6 @@ const document = { createElement: () => ({ canPlayType: () => 'probably' }) };
 const bom = JSON.parse(readFileSync(new URL('../../../src/content/deskbot-bom.json', import.meta.url), 'utf8'));
 const { CASES } = new Function('document', 'DESKBOT_BOM', `${v7('cases.js')}\n${docHTML}\nObject.values(CASES).forEach((c) => { c.doc = docHTML(c); });\nreturn { CASES };`)(document, bom);
 
-const out = Object.values(CASES).map((c) => ({ slug: c.slug, id: c.id, name: c.name, sub: c.sub, tg: c.tg, quick: c.quick, photo: c.photo, doc: c.doc }));
+const out = Object.values(CASES).map((c) => ({ slug: c.slug, id: c.id, name: c.name, sub: c.sub, tg: c.tg, quick: c.quick, photo: c.photo, pos: c.pos || '50% 42%', doc: c.doc }));
 for (const c of out) if (!c.slug || !c.doc.includes('<article')) throw new Error(`case ${c.id} did not render`);
 process.stdout.write(JSON.stringify(out));

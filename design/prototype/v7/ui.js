@@ -10,6 +10,9 @@ const liteWhy = !hasWebGL() ? 'no WebGL' : store.get('lab-mode') === 'lite' ? 'c
   : navigator.connection && navigator.connection.saveData ? 'data saver' : navigator.deviceMemory && navigator.deviceMemory <= 2 ? 'low memory' : null;
 const LITE = !!liteWhy;
 document.body.classList.toggle('lite', LITE);
+// the loading steps the opening shows (body.html); Lite has none
+const stepUp = (n) => { const d = document.documentElement.dataset; if (d.up) d.up = Math.max(d.up, n); };
+if (LITE) { delete document.documentElement.dataset.up; delete document.documentElement.dataset.deep; }
 // the 3D/Lite choice lives in Settings (settings.js); switching reloads the page
 ['cvBtn', 'cvBtn2'].forEach((id) => { document.getElementById(id).href = CV_URL; });
 

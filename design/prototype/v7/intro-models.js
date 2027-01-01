@@ -60,9 +60,18 @@ function addIntroModel(spec, source) {
   if (spec.id === 'p10') pivot.userData.bot = deskBotJoints(model, true);
   introScene.add(pivot);
   INTRO.loaded = pivot.userData.loaded = performance.now() + INTRO.objects.length * 75;
-  INTRO.objects.push(pivot);
+  INTRO.objects.push(pivot); landOutline(spec.id, INTRO.loaded);
   introLayoutDirty = true;
 }
+
+// the traced outline (intro-outlines.html) that stands where an object will be: it fades as the object fades in over it
+function landOutline(id, at = performance.now()) {
+  const outline = introEl.querySelector(`[data-outline="${id}"]`);
+  if (!outline) return;
+  outline.style.transitionDelay = Math.max(0, at - performance.now()) + 150 + 'ms';
+  outline.classList.add('landed');
+}
+deskBots.lite.catch(() => landOutline('p10'));
 
 function loadIntroModels() {
   if (!introBotAdded && deskBots.model) {
@@ -72,9 +81,10 @@ function loadIntroModels() {
   if (introModelsStarted || !labRoom.ready) return;
   introModelsStarted = true;
   for (const spec of introModels) {
-    if (spec.node) addIntroModel(spec, labRoom.nodes[spec.node]);
+    if (!spec.node) continue;
+    addIntroModel(spec, labRoom.nodes[spec.node]);
+    if (!INTRO.objects.some((o) => o.name === spec.id)) landOutline(spec.id); // not in the model: don't leave its outline behind
   }
-
 }
 
 function introFadeMaterial(material, alpha) {
@@ -107,11 +117,13 @@ function poseIntroModel(model, drift, enter, t) {
   model.quaternion.copy(d.rotation);
   model.scale.setScalar(d.pixels);
   if (reduced) return;
-  if (d.bot) presentDeskBot(d.bot, t, INTRO.q, introPtr.x, introPtr.y);
+  // it appears exactly where its outline was, so the floating (and DeskBot's own clock) starts from rest once it has landed
+  const age = Math.max(0, performance.now() - d.loaded);
+  if (d.bot) presentDeskBot(d.bot, 1 + age / 1000, INTRO.q, introPtr.x, introPtr.y);
   const i = introModels.indexOf(spec);
-  model.position.y += Math.sin(t * 1.1 + i * 1.7) * 0.06 + (0.5 - spec.y) * drift * 9 - (1 - enter) * 0.85;
-  model.position.x += (drift * 7 + 0.7 * (1 - enter)) * Math.sign(spec.x - 0.5);
-  model.rotateY((drift + enter - 1) * 0.9 * (i % 2 ? 1 : -1));
+  model.position.y += Math.sin(t * 1.1 + i * 1.7) * 0.06 * smoothstep(age, 500, 2500) + (0.5 - spec.y) * drift * 9;
+  model.position.x += drift * 7 * Math.sign(spec.x - 0.5);
+  model.rotateY(drift * 0.9 * (i % 2 ? 1 : -1));
 }
 
 const introModelButtons = Object.fromEntries([...introEl.querySelectorAll('[data-intro-model]')]

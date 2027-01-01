@@ -64,12 +64,12 @@ body.lab-flow .work-head { position: relative; padding-right: 54px; }
   .scout-home #scout-speech { top: -6px; transform: translateY(-100%); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body.playing .claim { animation: meet-in 360ms var(--ease-out) 600ms both; }
-  body.playing .claim s::after { animation: cross-out 170ms ease-out 1170ms backwards; }
-  body.playing .claim strong { animation: correction 300ms steps(4) 1330ms backwards; }
-  body.playing .scout-home #scout { animation: walk-in 660ms steps(10) 770ms backwards; }
-  body.playing .scout-home #scout .scout-eyes { animation: look-up 680ms steps(2) 1120ms; }
-  body.playing .scout-foot { animation: stride 180ms steps(2) 770ms 4; }
+  body.playing .claim { animation: meet-in 360ms var(--ease-out) 300ms both; }
+  body.playing .claim s::after { animation: cross-out 170ms ease-out 750ms backwards; }
+  body.playing .claim strong { animation: correction 300ms steps(4) 880ms backwards; }
+  body.playing .scout-home #scout { animation: walk-in 560ms steps(10) 420ms backwards; }
+  body.playing .scout-home #scout .scout-eyes { animation: look-up 560ms steps(2) 700ms; }
+  body.playing .scout-foot { animation: stride 140ms steps(2) 420ms 4; }
   body.playing .scout-foot + .scout-foot { animation-direction: reverse; }
   #scout-speech:not(:empty) { animation: speak 180ms var(--ease-out); }
   #scout:not(.charging) .scout-eyes { animation: blink 4.8s steps(1) infinite; }

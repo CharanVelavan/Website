@@ -41,6 +41,7 @@ function setupScout() {
     }
     clearTimeout(idle);
     idle = setTimeout(() => {
+      if (!document.body.classList.contains('lab-ready')) { wake(); return; } // he doesn't doze off while the lab is loading
       scout.classList.add('charging');
       speech.textContent = 'Zzz… charging ⚡';
     }, 18000);
@@ -73,7 +74,7 @@ function setupScout() {
     clearTimeout(look);
     clearTimeout(greeting);
     if (visible && !location.hash && !scrollY && scout.parentElement === home) {
-      greeting = setTimeout(greet, reduced || LITE ? 0 : 1720);
+      greeting = setTimeout(greet, reduced || LITE ? 0 : 1250);
     }
     if (reduced || LITE) return;
     if (visible) {
